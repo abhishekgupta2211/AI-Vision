@@ -1,0 +1,170 @@
+{
+  "generated_by": "docs/capacity/model.py",
+  "inputs": {
+    "ai_fps": {
+      "tag": "E",
+      "value": 3
+    },
+    "ai_node_vcpu": {
+      "tag": "E",
+      "value": 4
+    },
+    "ai_processes_x_threads_factor": {
+      "tag": "E",
+      "value": 2
+    },
+    "ai_share_of_forwarded": {
+      "tag": "E",
+      "value": 0.5
+    },
+    "ai_target_load": {
+      "tag": "E",
+      "value": 0.6
+    },
+    "channels_per_tenant": {
+      "S10": 16,
+      "S100": 24,
+      "S1000": 32,
+      "tag": "E"
+    },
+    "decode_track_vcpu_per_camera": {
+      "tag": "E",
+      "value": 0.04
+    },
+    "detector_latency_ms_f32": {
+      "source": "YOLOX-Tiny 416 OpenVINO 2 threads, third-party host (pinned default)",
+      "tag": "L",
+      "value": 34.2
+    },
+    "edges_per_site": {
+      "S10": 1.0,
+      "S100": 1.0,
+      "S1000": 1.1,
+      "tag": "E"
+    },
+    "forwarded_share": {
+      "tag": "E",
+      "value": 0.6
+    },
+    "hours_per_month": {
+      "tag": "E",
+      "value": 730
+    },
+    "media_node_pps": {
+      "tag": "E",
+      "value": 50000
+    },
+    "media_streams_per_node_at_fill": {
+      "source": "300 publishers + 300 readers per 8 vCPU node x 70 % placement fill (D-146), until L4-A",
+      "tag": "E",
+      "value": 210
+    },
+    "packets_per_stream_per_s": {
+      "tag": "E",
+      "value": 60
+    },
+    "recorders_per_site": {
+      "S10": 1.0,
+      "S100": 1.2,
+      "S1000": 1.3,
+      "tag": "E"
+    },
+    "sites_per_tenant": {
+      "S10": 1.2,
+      "S100": 2.0,
+      "S1000": 2.5,
+      "tag": "E"
+    },
+    "spare_rule": {
+      "tag": "E",
+      "value": "N+1, or +10 % above 10 nodes"
+    },
+    "stream_kbps": {
+      "tag": "E",
+      "value": 512
+    },
+    "tenants": {
+      "S10": 10,
+      "S100": 100,
+      "S1000": 1000,
+      "tag": "E"
+    },
+    "tiles_per_viewer": {
+      "tag": "E",
+      "value": 6
+    },
+    "viewer_coincidence": {
+      "tag": "E",
+      "value": 0.6
+    },
+    "viewers_per_tenant": {
+      "tag": "E",
+      "value": 2
+    },
+    "wire_overhead": {
+      "tag": "E",
+      "value": 1.08
+    }
+  },
+  "measured_on_this_pc": {},
+  "results": {
+    "ai_cameras_per_4vcpu_node": 9.79,
+    "scenarios": {
+      "S10": {
+        "ai_cameras": 48,
+        "ai_cpu_nodes_f32": 5,
+        "ai_cpu_nodes_f32_provisioned": 6,
+        "connected_cameras": 160,
+        "edges": 12,
+        "egress_mbps": 40,
+        "egress_tb_month": 13.1,
+        "forwarded_cameras": 96,
+        "inferences_per_s": 144,
+        "ingest_mbps": 53,
+        "ingest_tb_month": 17,
+        "media_nodes": 1,
+        "media_nodes_provisioned": 2,
+        "peak_tiles": 72,
+        "recorders": 12,
+        "sites": 12
+      },
+      "S100": {
+        "ai_cameras": 720,
+        "ai_cpu_nodes_f32": 74,
+        "ai_cpu_nodes_f32_provisioned": 82,
+        "connected_cameras": 2400,
+        "edges": 200,
+        "egress_mbps": 398,
+        "egress_tb_month": 130.8,
+        "forwarded_cameras": 1440,
+        "inferences_per_s": 2160,
+        "ingest_mbps": 796,
+        "ingest_tb_month": 262,
+        "media_nodes": 7,
+        "media_nodes_provisioned": 8,
+        "peak_tiles": 720,
+        "recorders": 240,
+        "sites": 200
+      },
+      "S1000": {
+        "ai_cameras": 9600,
+        "ai_cpu_nodes_f32": 981,
+        "ai_cpu_nodes_f32_provisioned": 1080,
+        "connected_cameras": 32000,
+        "edges": 2750,
+        "egress_mbps": 3981,
+        "egress_tb_month": 1307.9,
+        "forwarded_cameras": 19200,
+        "inferences_per_s": 28800,
+        "ingest_mbps": 10617,
+        "ingest_tb_month": 3488,
+        "media_nodes": 92,
+        "media_nodes_provisioned": 102,
+        "peak_tiles": 7200,
+        "recorders": 3250,
+        "sites": 2500
+      }
+    }
+  },
+  "status": "ESTIMATE: no capacity or price claim before L4-A/B/C (P9)"
+}
