@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: Phase 0 clarifications (2026-11-26)
+
+- **Changed:** D: free space re-measured with PowerShell: 158,248,349,696 bytes (147.38 GiB) free at 16:57 IST, after an earlier same-day reading of 13.7 GiB. The bootstrap requires at least 10 GiB free.
+- **Added to the manifest:**
+  - section 10: provenance of the theseus-rs PostgreSQL build (official git source with commit check, public CI, Sigstore-signed SLSA provenance and SBOM attestations for the exact digest) and of the FFmpeg-Builds build (official FFmpeg release/9.0 commit, public CI, published before the repository transfer, no signed attestation);
+  - section 11: install gates that re-verify all 88 pins against live metadata immediately before installation and block anything outside the manifest.
+- **Tests run:** none (metadata only, no downloads).
+- **Label:** AWAITING OWNER APPROVAL
+
 ## Unreleased: Phase 0 final safety review (2026-11-26)
 
 - **Added:** hash-pinned lock files, as data only:

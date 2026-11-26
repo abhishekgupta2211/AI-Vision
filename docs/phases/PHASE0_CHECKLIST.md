@@ -11,7 +11,7 @@
 | Consistency review | docs/delivery/REVIEW_LOG.md section 7: all automated checks pass |
 | Present tools (no download) | Python 3.11.3 (not used for the project), Node 24.13, pnpm 11.11, git 2.51, Microsoft Edge 158 (for WHEP and Playwright `channel: msedge`) |
 | Missing tools | uv, Python 3.13, PostgreSQL, MediaMTX, FFmpeg, Caddy, detector weights, Python and npm packages (section 5) |
-| Hardware | i5-1135G7 (4 cores, 8 threads), 7.97 GB RAM (about 0.8-1.2 GB free), Iris Xe, **13.7 GiB free on D:** (measured 2026-11-26; the earlier 144 GB figure was wrong or out of date). Pagefile on D:. No GPU, no Docker, no admin rights, no recorder |
+| Hardware | i5-1135G7 (4 cores, 8 threads), 7.97 GB RAM (about 0.8-1.2 GB free), Iris Xe, **147.38 GiB free on D:** (re-measured 2026-11-26 16:57 IST; an earlier reading the same day showed 13.7 GiB, so free space fluctuates and the bootstrap requires at least 10 GiB free). Pagefile on D:. No GPU, no Docker, no admin rights, no recorder |
 
 ## 2. Gate G0 (from gates.yaml)
 
@@ -146,7 +146,7 @@ Node 24.13 and pnpm 11.11 are already installed and stay as they are. Upgrading 
 | Tools and model (5.1) | 231.8 MB | about 650 MB |
 | Python wheels (5.2) | 194.6 MB | about 650 MB in `.local/.venv` |
 | npm (5.3) | about 200 MB (estimate) | about 510 MB in the pnpm store |
-| **Total** | **about 626 MB** (corrected in the manifest: about 560-630 MB) | **about 1.8 GB** (corrected in the manifest: 2.0-3.0 GB expected, 13.7 GiB free) |
+| **Total** | **about 626 MB** (corrected in the manifest: about 560-630 MB) | **about 1.8 GB** (corrected in the manifest: 1.9-2.9 GB expected, 147.38 GiB free at re-measurement) |
 
 ### 5.5 Not needed in Phase 0 (deferred; not requested now)
 

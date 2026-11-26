@@ -14,7 +14,7 @@ Sizes use decimal units: 1 MB = 1,000,000 bytes. Disk and RAM ranges are estimat
 | Phase 0 working data | none | PostgreSQL scratch data 0.06-0.20 GB, Next build output 0.02-0.10 GB, logs, synthetic test video and benchmark traces 0.05-0.30 GB |
 | **Total** | **about 530-600 MB** | **about 1.9-2.9 GB expected (worst case about 3.7 GB); plus 0.3-0.5 GB temporarily during installation** |
 
-Drive D: has 13.7 GiB free of 231.9 GiB, measured 2026-11-26. The earlier audit's 144 GB figure was wrong or out of date. The system-managed pagefile also lives on D: (17.4 GB allocated, peak use 8.0 GB) and can grow, so at least 6.5 GB of D: should stay free. After Phase 0, about 10.7 GiB will remain free.
+Drive D: free space was re-measured with PowerShell on 2026-11-26 at 16:57 IST: **158,248,349,696 bytes free (147.38 GiB) of 249,024,212,992 bytes (231.92 GiB)**, 36.5 % used, NTFS, healthy. Two readings about 30 minutes earlier showed only 13.7 GiB free, so about 134 GiB was freed in between (the pagefile allocation stayed at 17,408 MB). The original audit's figure of about 144 GB matches today's reading. Because free space can change, the bootstrap re-measures D: first and refuses to start below 10 GiB free: about 3.7 GB worst case for Phase 0, plus 6.5 GB headroom for the system-managed pagefile on D:, which can grow.
 
 ## 2. Administrator rights, background services, ports and network
 
@@ -474,5 +474,59 @@ Memory is measured as private bytes or unique set size per process tree, and the
   - uv, pnpm and Caddy data are kept under `D:\AI Vision`.
   - The npm install time is fixed by release age.
   - RAM ranges are corrected upwards, with the Profile M total now 1.06-2.27 GB.
-  - D: free space is corrected to 13.7 GiB, and the pagefile is noted.
+  - D: free space re-measured: 147.38 GiB free at 16:57 IST after an earlier dip to 13.7 GiB. The bootstrap re-checks it and needs at least 10 GiB free. The pagefile is noted.
 - **Pre-flight results:** VC++ runtime present; Smart App Control off; no reserved-port conflicts.
+
+## 10. Provenance of the PostgreSQL and FFmpeg builds (checked 2026-11-26)
+
+All facts below come from the GitHub REST API, the build scripts in each repository, the official project download pages and the Sigstore attestation API. No release asset was fetched.
+
+### PostgreSQL 18.7.0: theseus-rs/postgresql-binaries
+
+| Aspect | Evidence |
+|---|---|
+| Publisher | GitHub organisation `theseus-rs` ("Theseus", created 2023-12-09; not a verified organisation; no public members). Repository `theseus-rs/postgresql-binaries` (id 746919647, created 2024-01-22, 83 stars, active, not a fork). A community project, not the PostgreSQL Global Development Group, so it is used for development only (production database choice: P11a) |
+| Source | `scripts/fetch-source.sh` clones the official repository `https://git.postgresql.org/git/postgresql.git` over verified TLS. It checks that the checked-out commit equals the release tag's commit, and records a SHA-256 of the source archive and of any patch in `source-input.json` |
+| Build | Public GitHub Actions workflow (`release.yml` calling `build.yml`) on a Windows runner. It compiles with MSVC and meson (`scripts/build-windows.sh`), with dependencies from vcpkg. The release author is `github-actions[bot]` |
+| Signed provenance | **Two Sigstore-signed attestations exist for this exact file digest.** One is an SPDX SBOM attestation whose subject is `postgresql-18.7.0-x86_64-pc-windows-msvc.zip`, sha256 `64948bd8…01f7`. The other is a SLSA v1 build-provenance attestation: workflow `.github/workflows/release.yml` at `refs/tags/18.7.0`, builder `build.yml@refs/tags/18.7.0`, source commit `37a2683dfc8293d6a82df271a2edc8a0e78c57cf`, run 43269105625. Both carry a Sigstore certificate and a transparency-log entry. The repository's own `verify-public.yml` runs `gh attestation verify` on its releases |
+| Licence files | Repository `LICENSE`: PostgreSQL License. `build-windows.sh` copies upstream `COPYRIGHT` (the PostgreSQL licence) and `source-input.json` into the packaged folder. The release also publishes `.zip.spdx.json` (SBOM listing bundled third-party licences) and `.zip.manifest.json` (file manifest). After extraction I confirm that `COPYRIGHT` is present and record it in the evidence |
+| SHA-256 sources | (1) The GitHub release-asset digest, computed by GitHub at upload. (2) The publisher's `postgresql-18.7.0-x86_64-pc-windows-msvc.zip.sha256` asset. (3) The Sigstore attestations, which name the same digest. All three agree on `64948bd862b2f9c253067d3476e971b8b31291376fb004c5c7d5d016509401f7` |
+| Why chosen | The alternatives from postgresql.org are EDB's: the interactive installer (needs admin, installs a Windows service, pgAdmin and StackBuilder) or EDB's binaries zip, which is about 371.5 MB with no published checksum. Building from source needs the multi-GB Visual Studio build tools, and Docker/WSL is unavailable without admin. theseus-rs gives an exact 18.7.0 build in 49.8 MB, built in public CI from the official source with commit checks, a published checksum, an SBOM and signed SLSA provenance, and it runs without admin. After download and before extraction, the signed provenance is also checked with `gh attestation verify <zip> --repo theseus-rs/postgresql-binaries`, using the GitHub CLI already on this PC to read public data only |
+
+### FFmpeg n9.0.2-39-g7adfbe40dc LGPL shared: FFmpeg-Builds/FFmpeg-Builds (formerly BtbN/FFmpeg-Builds)
+
+| Aspect | Evidence |
+|---|---|
+| Publisher | Repository id 292087234, created 2020-09-01 under the GitHub user `BtbN` (12,046 stars), and transferred to the new organisation `FFmpeg-Builds` (created 2026-11-07; not verified; no public members). `github.com/BtbN/FFmpeg-Builds` redirects to it. Every recent commit, including those after the transfer (2026-11-07 to 2026-11-25), is authored by `BtbN`, so the same maintainer continues. ffmpeg.org's official download page lists "Windows builds by BtbN" and links to `github.com/BtbN/FFmpeg-Builds/releases`. FFmpeg's MAINTAINERS file names Timo Rothenpieler (widely known as BtbN) as a maintainer and security-report contact |
+| Pinned asset | Published 2026-10-31 by `github-actions[bot]`, **before** the transfer, while the repository was still under BtbN; the release notes still link to BtbN URLs. GitHub's asset digest is fixed at upload and is unaffected by the transfer. Month-end builds are kept for two years |
+| Source | `build.sh` clones the official mirror `https://github.com/FFmpeg/FFmpeg.git`. `addins/9.0.sh` selects branch `release/9.0`. The version `n9.0.2-39-g7adfbe40dc` is commit `7adfbe40dcde598f93a6963d2f7b22cd75202ccc` (2026-10-30) in FFmpeg/FFmpeg, 39 commits ahead of tag `n9.0.2` and 0 behind, so it sits on the release branch |
+| Build | Public GitHub Actions workflow `build.yml` (daily schedule), all build scripts public. `checksums.sha256` is produced with `sha256sum` in the same release job |
+| Licence files | Repository `LICENSE`: MIT (build scripts). `variants/defaults-lgpl.sh` sets `--enable-version3` and `LICENSE_FILE="COPYING.LGPLv3"`, and `build.sh` copies that file into the package as `LICENSE.txt`, so the binaries are LGPL-3.0-or-later. The `lgpl` variants omit GPL-only libraries such as libx264 and libx265 (README). After extraction I confirm that `LICENSE.txt` is the LGPLv3 text and that `ffmpeg -version` shows no `--enable-gpl` |
+| SHA-256 sources | (1) The GitHub release-asset digest. (2) The publisher's `checksums.sha256`. Both agree on `e907b01fa4783913151237e37df2a10fa97d99a1598a021bf59d4ae62ffed4c0`, and the same value was recorded in the earlier research. **No Sigstore attestation exists** (the API returns 404), so these sources protect against corruption and mirror tampering but not against a compromised publisher |
+| Why chosen | ffmpeg.org publishes source only and lists two Windows builders. gyan.dev builds are GPLv3 (they include x264/x265), which conflicts with the project's LGPL-only rule for code that may reach the edge, and are not served as immutable GitHub release assets. BtbN's builds are the officially linked option with an LGPL shared variant, public reproducible scripts, a two-year retained month-end URL and published checksums. Building FFmpeg ourselves needs a cross-compilation toolchain that is not justified for Phase 0 |
+| Residual risk and mitigation | The new organisation has no public members and the builds are not signed. In Phase 0, FFmpeg is used only locally (synthetic test video, fallback pump, frame decoding) and is never redistributed. Edge packaging in Phase 8 re-evaluates the source, for example by building our own LGPL FFmpeg from the same public scripts. Risk recorded for the register |
+
+## 11. Install gates: re-verification immediately before installation, and nothing outside the manifest
+
+Each install step starts with a fresh check and fails closed. The gates run in this order and stop at the first failure, with a report to the owner:
+
+1. **Pre-flight (read-only).** D: free space at least 10 GiB; available RAM recorded; no planned port in use or reserved; VC++ runtime present; system baseline snapshot taken.
+2. **Live lock re-verification.** All 88 pins in `scripts/toolchain.lock.json`, `scripts/locks/phase0-python.lock.txt` and `scripts/locks/phase0-npm-expected.json` are re-checked against live publisher metadata: GitHub asset size and digest, PyPI file SHA-256 (not yanked, uploaded before the cutoff), and npm integrity with no install scripts. The lock files must also be unchanged since this approval (git diff against the approved commit). Any difference stops everything.
+3. **Tools.** Only the 7 URLs in `toolchain.lock.json` are fetched, and only from github.com / release-assets.githubusercontent.com. Each file is checked for size and SHA-256 against all of its listed sources before `tar.exe` extracts it into its own empty folder under `.tools`. PostgreSQL's attestation is checked with `gh attestation verify` (public data). CPython is installed by uv from the verified GitHub archive, and uv checks the same built-in SHA-256.
+4. **Python.** `uv pip sync --require-hashes --only-binary :all: --index-url https://pypi.org/simple` runs with `UV_NO_CONFIG=1`, so no user or system config can add an index. This refuses any package or file not listed with its SHA-256, and builds nothing from source. Afterwards, `uv pip freeze` must list exactly the 31 approved name==version pairs. Any extra or missing package deletes the virtual environment and stops.
+5. **npm** (not before 2026-11-26 14:38 UTC):
+   1. Run `pnpm install --lockfile-only` with `--registry https://registry.npmjs.org/`. `npm_config_userconfig` points to an empty project file, so the user's `.npmrc` cannot redirect the registry. This step reads metadata only.
+   2. Compare the generated `pnpm-lock.yaml` with `phase0-npm-expected.json`: exactly 50 name@version pairs with the same SHA-512 integrity.
+   3. Run `pnpm install --frozen-lockfile --ignore-scripts`.
+   4. Check that the installed `node_modules/.pnpm` contents equal the same 50 entries. Anything else deletes `node_modules` and stops.
+6. **Post-install audit.** The system snapshot must match the baseline: services, scheduled tasks, Run keys, the Startup folder, user and machine environment variables, firewall rules (still 0 for `D:\AI Vision`) and HKCU Python registry keys. No new tool folders may appear in the user profile. Results are written to `docs/evidence/` and reported.
+
+**Never used in Phase 0:**
+- `pip install`, `uv tool install`, `uvx`, `npx` or `pnpm dlx`;
+- global installs (`-g`);
+- `playwright install`, `caddy trust` or `pg_ctl register`;
+- `winget`, `choco` or any installer `.exe`/`.msi`;
+- any package registry other than PyPI and npmjs;
+- any URL not in the lock files.
+
+If a spike turns out to need anything not in this manifest, for example the TypeScript 6.0.3 fallback, I stop and ask for a separate approval with the same level of detail.
