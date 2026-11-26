@@ -1,0 +1,13 @@
+.tools/
+.local/
+.venv/
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.log
+docs/evidence/**/raw/

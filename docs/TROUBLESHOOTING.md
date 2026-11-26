@@ -1,0 +1,36 @@
+# Troubleshooting
+
+> **Status: DESIGN.** Generated on 2026-11-26 from the reviewed blueprint v2. Nothing described here is implemented or tested yet; every capability is PLANNED, SIMULATED-ONLY, HARDWARE-DEPENDENT, PROVIDER-DEPENDENT, CLOUD-DEPENDENT, DEFERRED or UNAVAILABLE until its named test passes.
+> Phase(s): P3 onward. Where this document and [DECISIONS_LOG.md](DECISIONS_LOG.md) differ, the decision log wins (D-001).
+> Diagnosis codes are defined in contracts during P3; this design version lists the failure classes and the decision that governs each.
+
+| Failure class (decision topic) | Decision | Phase |
+|---|---|---|
+| MediaRevocation | D-028 | P4, P6 |
+| Component heartbeats | D-076 | P1 |
+| Client IP behind HAProxy | D-084 | P9 |
+| Capacity model | D-105 | P0, P9 |
+| Proxy resolution | D-112 | P8 |
+| TLS inspection | D-113 | P8 |
+| Codec rules | D-141 | P4 |
+| Reconnect backoff by cause | D-230 | P4 |
+| Recorder source redial guard | D-233 | P4 |
+| Bitrate guard | D-234 | P4 |
+| Uplink suitability | D-235 | P5, P9 |
+
+## Decisions referenced in this document
+
+Full text from the decision log, which is authoritative.
+
+- **D-001 Precedence** (P0): Order: owner brief B, lead rulings L1-L17, this log, area annexes, critic section 6, earlier designs, research, original plan. Where an annex, table, endpoint list or test text differs from this log, this log wins; use the alias list. *Why:* One source of truth for the merge. *Replaces:* All area decision lists as separate authorities.
+- **D-028 MediaRevocation** (P4, P6): One service called in the same transaction by logout, session revoke, role, scope or group change, camera disable or remove, schedule stop, device revoke, tenant profile change, grant revoke or expiry, AI lease lost or released, ai_enabled off, edge allow_ai off, ai_use consent withdrawn, module deactivated, worker disabled (ai ticket jti denylisted plus kick). Ends viewer rows and inserts media.revocations; kick <= 5 s when the agent is synced. Revoke responses return media_ack {state: pending|confirmed, nodes[]} computed from node sync_version; after 60 s unconfirmed the UI shows 'not confirmed by media node' and an alert fires. *Why:* Open video and AI reads must stop on access loss (critic H4). *Replaces:* Ticket-expiry-only revocation; name ViewerRevocation.
+- **D-076 Component heartbeats** (P1): ops.component_heartbeats is the single process-health source. AI worker lease state lives on platform.ai_workers. Stale = unknown, never green. *Why:* One health source. *Replaces:* from secops-D21; replaces jobs.worker_heartbeats.
+- **D-084 Client IP behind HAProxy** (P9): HAProxy sends PROXY protocol to both MediaMTX (rtspTrustedProxies) and Caddy (listener wrapper trusting 127.0.0.1 only). Trusted-proxy IPs are never rate-limited as clients. *Why:* Limits, audit and IP pin need the real address. *Replaces:* Closes secops-C2; from secops-D16; extends H15.
+- **D-105 Capacity model** (P0, P9): Every number in docs/capacity/model.json is tagged L (list), E (estimate) or M (measured); SCALABILITY_PLAN tables are generated. Node cap 300 publishers + 300 readers (WHEP+HLS+AI) per 8 vCPU is an estimate until L4-A; max_publishers is also bounded by 10 s / (2 x p99_hook). AI inputs default to the pinned f32 latency (34.2 ms); bf16 is a sensitivity row needing its own ai_evaluations variant; processes per host are stated. *Why:* Brief B 27; no MediaMTX benchmark exists. *Replaces:* from scale-D1, scale-D2.
+- **D-112 Proxy resolution** (P8): Modes direct, system, manual; system = machine WinHTTP then PAC; env and HKCU ignored; every client gets an explicit proxy; Basic only in v1. NTLM, Negotiate and SOCKS DEFERRED(P9). *Why:* Service accounts lack user proxy settings. *Replaces:* from edge-D4.
+- **D-113 TLS inspection** (P8): Chain valid only in the OS store = inspected: blocked by default. A local-only, audited Accept switch allows control; media then needs the WSS tunnel. Update trust stays independent. tls_mode is checked per host (api, each ingest, dl) before each start. inspected or unknown_root = update_only: device token requested with scope=update inside the signed assertion; only updates/manifest and dl downloads allowed, trust from Ed25519 + Authenticode; no commands, tickets or media. Root bundle ships as separately signed update data (edge_releases kind trust_bundle). *Why:* Inspection would otherwise be silent. *Replaces:* from edge-D5; replaces MEDIA CA import variant.
+- **D-141 Codec rules** (P4): H.264 without B-frames. GOP <= 2 s ok, 2-4 warn, 4-10 degraded(long_gop), > 10 unsupported. B-frames unsupported everywhere in v1. H.265 and encrypted detected and reported; record_ai_only and GPU transcode later (P9, P11b). GOP exactly 10.0 s = degraded(long_gop). Producer: the cloud agent takes a 4 s loopback RTSP sample (pure-Python NAL parser in contracts/media) on each new publish session, on codecProps or resolution change, and after >= 2 player codec_unsupported errors. It writes streams.gop_ms, has_b_frames and fps (fps_source=probe). b_frames gives unsupported(b_frames) <= 15 s and 409 codec_unsupported for new viewer sessions. *Why:* One testable rule; WHEP fails on B-frames. *Replaces:* Closes media-C8; from media-D6.
+- **D-230 Reconnect backoff by cause** (P4): Destination transport failure: full jitter, base 1 s, cap 8 s, plus an immediate staggered 0-3 s retry on NotifyIpInterfaceChange, WS welcome or a successful 2 s TCP probe to ingest:443. Admission denial (401, ticket_denied): cap 60 s. WS: cap 10 s for the first 10 min of loss, then 60 s; 1012/4429 use the server delay. *Why:* A single 60 s cap cannot meet the 30 s recovery gate. *Replaces:* Closes review MED-10; single 1-60 s backoff.
+- **D-233 Recorder source redial guard** (P4): In LIVE the supervisor polls MediaMTX every 1 s and deletes any path not running (p99 <= 3 s, before the 5 s source retry). If one path of a recorder drops, its other non-running paths are dropped in the same batch, then 1 unauthenticated identity check and 1 canary. F7 gate: 8 channels, <= 1 credentialed attempt. If F7 fails on the minimum host, a loopback SourceGate refusing ungranted redials becomes mandatory. *Why:* MediaMTX source auto-retry can lock out a recorder. *Replaces:* Closes review MED-02.
+- **D-234 Bitrate guard** (P4): 60 s average kbps per stream. > 1.5x est_kbps for 5 min: update est_kbps, degraded(bitrate_high), no live re-placement. > plan stream.kbps.max for 15 min: customer alert + over_limit usage; stream keeps running. > AIV_MTX_HARD_KBPS (default 8,000) or node ingress > 90 %: only the streams furthest above their estimate go to unsupported(bitrate) and the edge stops them. *Why:* One flooding stream must not starve other tenants. *Replaces:* Closes review MED-19.
+- **D-235 Uplink suitability** (P5, P9): P5-full onboarding runs a 10 s single TLS flow to the assigned ingest host; enabling forwarding returns 409 uplink_insufficient (overridable, audited) when single-flow p10 < 1.5x stream kbps, with fix text to lower the recorder sub-stream bitrate. A supported RTT/loss envelope per region is published after P9. *Why:* Long-haul customers need a remedy before P11b. *Replaces:* Closes review MED-21; SRT move to P10 rejected.
