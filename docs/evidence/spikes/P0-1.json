@@ -1,0 +1,111 @@
+{
+  "id": "P0-1",
+  "question": "Do PostgreSQL 18.7 roles, RLS ENABLE+FORCE, generated definer policies, NULL-safe CHECKs, uuidv7 and dump/restore behave as the isolation design requires?",
+  "status": "PASS-LOCAL",
+  "level": "L1",
+  "commit": "e65e492",
+  "started": "2026-11-26T12:25:52+00:00",
+  "ended": "2026-11-26T12:25:59+00:00",
+  "env": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.13.18",
+    "postgres": "postgres (PostgreSQL) 18.7",
+    "initdb": "The files belonging to this database system will be owned by user \"rahul\"."
+  },
+  "simulated": [],
+  "proofs": [
+    {
+      "name": "8 roles created, no runtime superuser, only app_backup bypasses RLS",
+      "pass": true,
+      "detail": "[{\"rolname\": \"app_api\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": true}, {\"rolname\": \"app_backup\", \"rolsuper\": false, \"rolbypassrls\": true, \"rolcanlogin\": true}, {\"rolname\": \"app_definer\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": false}, {\"rolname\": \"app_eraser\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": true}, {\"rolname\": \"app_migrator\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": true}, {\"rolname\": \"app_owner\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": false}, {\"rolname\": \"app_platform\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": true}, {\"rolname\": \"app_worker\", \"rolsuper\": false, \"rolbypassrls\": false, \"rolcanlogin\": true}]"
+    },
+    {
+      "name": "database uses builtin C.UTF-8 locale provider",
+      "pass": true,
+      "detail": "{'datlocprovider': b'b', 'datlocale': 'C.UTF-8'}"
+    },
+    {
+      "name": "FORCE RLS binds the table owner: no context sees 0 rows",
+      "pass": true,
+      "detail": "owner without context: 0 rows"
+    },
+    {
+      "name": "owner with tenant A context sees only tenant A rows",
+      "pass": true,
+      "detail": "2 rows"
+    },
+    {
+      "name": "cross-tenant insert rejected by WITH CHECK",
+      "pass": true,
+      "detail": "InsufficientPrivilegeError"
+    },
+    {
+      "name": "app_api without context sees 0 rows",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "app_api with tenant B context sees only tenant B rows",
+      "pass": true,
+      "detail": "['b-cam-1']"
+    },
+    {
+      "name": "set_config(..., true) is transaction-local",
+      "pass": true,
+      "detail": "after commit: 0 rows"
+    },
+    {
+      "name": "app_api cannot switch RLS off",
+      "pass": true,
+      "detail": "row_security=off -> InsufficientPrivilegeError"
+    },
+    {
+      "name": "SECURITY DEFINER function owned by app_definer (NOBYPASSRLS) reads 0 rows without a definer policy",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "after the generated definer_select policy it reads the rows it is meant to (all 3)",
+      "pass": true,
+      "detail": "3"
+    },
+    {
+      "name": "naive CHECK (a <> b) accepts (NULL, NULL): the flaw the review found",
+      "pass": true,
+      "detail": "rows 1"
+    },
+    {
+      "name": "corrected CHECK rejects (NULL, NULL)",
+      "pass": true,
+      "detail": "CheckViolationError"
+    },
+    {
+      "name": "uuidv7() is version 7, time-based and monotonic within a session",
+      "pass": true,
+      "detail": "version 7, 2000 unique sorted values, timestamp skew 0.000 s"
+    },
+    {
+      "name": "app_backup (BYPASSRLS, D-095) can pg_dump -Fc",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "name": "app_api cannot dump RLS-protected data",
+      "pass": true,
+      "detail": "pg_dump: detail: Query was: LOCK TABLE app.cameras, app.recoveries_naive, app.recoveries_fixed IN ACCESS SHARE MODE"
+    },
+    {
+      "name": "pg_restore round trip keeps rows, policies and FORCE RLS",
+      "pass": true,
+      "detail": "{\"aiv_spike\": 3001, \"aiv_spike_policies\": 2, \"aiv_spike_force\": true, \"aiv_restore\": 3001, \"aiv_restore_policies\": 2, \"aiv_restore_force\": true}"
+    }
+  ],
+  "measurements": {
+    "data_dir_mb": 75.8,
+    "dump_bytes": 7347
+  },
+  "resource": {},
+  "verdict": "PostgreSQL 18.7 enforces the tenant isolation design on this PC: RLS ENABLE+FORCE binds even the owner, no tenant context returns zero rows, definer functions see nothing without a generated policy, the corrected CHECK rejects (NULL, NULL), uuidv7 works and app_backup dump/restore round-trips.",
+  "adr": null,
+  "notes": "Scratch cluster only; passwords random and kept in git-ignored .local; server stopped after the run."
+}

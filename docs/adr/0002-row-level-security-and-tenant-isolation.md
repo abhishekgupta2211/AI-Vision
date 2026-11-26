@@ -12,3 +12,10 @@
 ## Consequences
 
 Enforced by the tests named in the decisions and the acceptance matrix. A change needs a superseding decision and a new ADR revision.
+
+## Spike P0-1 findings (2026-11-26, PASS-LOCAL, docs/evidence/spikes/P0-1.json)
+
+Proved on PostgreSQL 18.7: FORCE RLS binds the table owner, no tenant context returns zero rows, cross-tenant writes are rejected, app_api cannot disable RLS, a SECURITY DEFINER function owned by app_definer reads nothing until a generated definer policy exists, the corrected CHECK rejects (NULL, NULL), uuidv7() works, and app_backup dump/restore keeps rows, policies and FORCE RLS. Two implementation requirements follow and are now in infrastructure/db/bootstrap.sql and the spike schema:
+
+1. `GRANT app_definer TO app_owner WITH INHERIT FALSE, SET TRUE`: PostgreSQL 16+ requires SET on the target role for `ALTER FUNCTION ... OWNER TO app_definer`; INHERIT FALSE keeps app_owner from gaining app_definer's privileges or policies.
+2. SECURITY DEFINER functions live in schema `authn`, where app_definer has CREATE (a new owner needs CREATE on the function's schema). app_definer gets only USAGE on data schemas, never CREATE.

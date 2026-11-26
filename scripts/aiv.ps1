@@ -39,13 +39,14 @@ switch ($Command) {
         exit $g.ExitCode
     }
     'heavy' {
-        $label = $null; $i = 0
-        while ($i -lt $Rest.Count -and $Rest[$i] -ne '--') {
-            if ($Rest[$i] -eq '-Label') { $label = $Rest[$i + 1]; $i += 2 } else { $i++ }
-        }
-        if (-not $label -or $i -ge $Rest.Count - 1) { Write-Error 'usage: aiv heavy -Label <name> -- <exe> [args...]'; exit 1 }
-        $exe = $Rest[$i + 1]
-        $args2 = if ($Rest.Count -gt $i + 2) { $Rest[($i + 2)..($Rest.Count - 1)] } else { @() }
+        # PowerShell consumes a bare '--' when calling a script, so the separator is optional: the command starts after the label
+        $li = [array]::IndexOf($Rest, '-Label')
+        if ($li -lt 0 -or $li + 2 -ge $Rest.Count + 1) { Write-Error 'usage: aiv heavy -Label <name> [--] <exe> [args...]'; exit 1 }
+        $label = $Rest[$li + 1]; $i = $li + 2
+        if ($i -lt $Rest.Count -and $Rest[$i] -eq '--') { $i++ }
+        if ($i -ge $Rest.Count) { Write-Error 'usage: aiv heavy -Label <name> [--] <exe> [args...]'; exit 1 }
+        $exe = $Rest[$i]
+        [string[]]$args2 = @(); if ($Rest.Count -gt $i + 1) { [string[]]$args2 = @($Rest[($i + 1)..($Rest.Count - 1)]) }
         $code = Invoke-AivHeavy -Label $label -FilePath $exe -ArgumentList $args2
         exit $code
     }
