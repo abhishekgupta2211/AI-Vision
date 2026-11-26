@@ -11,7 +11,7 @@
 | Consistency review | docs/delivery/REVIEW_LOG.md section 7: all automated checks pass |
 | Present tools (no download) | Python 3.11.3 (not used for the project), Node 24.13, pnpm 11.11, git 2.51, Microsoft Edge 158 (for WHEP and Playwright `channel: msedge`) |
 | Missing tools | uv, Python 3.13, PostgreSQL, MediaMTX, FFmpeg, Caddy, detector weights, Python and npm packages (section 5) |
-| Hardware | i5-1135G7, 7.8 GB RAM (about 0.8-1.6 GB free), Iris Xe, 144 GB free on D:. No GPU, no Docker, no admin rights, no recorder |
+| Hardware | i5-1135G7 (4 cores, 8 threads), 7.97 GB RAM (about 0.8-1.2 GB free), Iris Xe, **13.7 GiB free on D:** (measured 2026-11-26; the earlier 144 GB figure was wrong or out of date). Pagefile on D:. No GPU, no Docker, no admin rights, no recorder |
 
 ## 2. Gate G0 (from gates.yaml)
 
@@ -71,6 +71,8 @@ Spikes are throwaway code under `.local/spikes/` (git-ignored). Only evidence JS
 **Owner pauses:** I will ask you to close your browser before P0-3, P0-5, P0-6, P0-4 and P0-8.
 
 ## 5. Download manifest for owner approval
+
+> **Superseded by [PHASE0_DOWNLOAD_MANIFEST.md](PHASE0_DOWNLOAD_MANIFEST.md).** That document is the complete, independently verified manifest: every item with URL, size, SHA-256 or SHA-512, licence, disk, RAM, reason and mandatory flag, plus the corrected totals, admin, services and ports. The summary below is kept for history. Where the two differ, the manifest wins. In particular it corrects the FFmpeg licence to LGPL-3.0-or-later, adds the GPL note for `av`, corrects the npm count to 50 packages, and corrects the totals and the D: free space.
 
 Nothing below has been downloaded. All sizes and SHA-256 values come from the publishers' release metadata, read on 2026-11-26. All files go into `D:\AI Vision\.tools` (binaries) or `D:\AI Vision\.local` (caches, venv, node_modules). Nothing is installed system-wide, no admin rights are used, and nothing touches `D:\Technobren`.
 
@@ -144,7 +146,7 @@ Node 24.13 and pnpm 11.11 are already installed and stay as they are. Upgrading 
 | Tools and model (5.1) | 231.8 MB | about 650 MB |
 | Python wheels (5.2) | 194.6 MB | about 650 MB in `.local/.venv` |
 | npm (5.3) | about 200 MB (estimate) | about 510 MB in the pnpm store |
-| **Total** | **about 626 MB** | **about 1.8 GB** (144 GB free) |
+| **Total** | **about 626 MB** (corrected in the manifest: about 560-630 MB) | **about 1.8 GB** (corrected in the manifest: 2.0-3.0 GB expected, 13.7 GiB free) |
 
 ### 5.5 Not needed in Phase 0 (deferred; not requested now)
 
