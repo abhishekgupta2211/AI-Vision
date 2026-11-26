@@ -1,0 +1,17 @@
+﻿{
+    "gate":  "verify-locks",
+    "part":  "all",
+    "approved_commit":  "7ef947b",
+    "ran_utc":  "2026-11-26T11:44:44.1211968Z",
+    "checks_passed":  82,
+    "failures":  [
+                     "tool T1: metadata error The remote server returned an error: (403) Forbidden.",
+                     "tool T2: metadata error The remote server returned an error: (403) Forbidden.",
+                     "tool T3: metadata error The remote server returned an error: (403) Forbidden.",
+                     "tool T4: metadata error The remote server returned an error: (403) Forbidden.",
+                     "tool T5: metadata error The remote server returned an error: (403) Forbidden.",
+                     "tool T6: metadata error The remote server returned an error: (403) Forbidden.",
+                     "tool T7: metadata error The remote server returned an error: (403) Forbidden."
+                 ],
+    "ok":  false
+}

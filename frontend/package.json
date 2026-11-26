@@ -1,0 +1,6 @@
+{
+  "name": "technobren-ai-vision-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Phase 0 skeleton. The web and admin Next.js apps and shared packages are created in P1; no dependencies yet."
+}

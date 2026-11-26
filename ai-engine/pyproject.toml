@@ -1,0 +1,9 @@
+[project]
+name = "aivision-ai"
+version = "0.0.0"
+description = "Phase 0 stub. AI worker: decode, detect, track, rules (built from P6)."
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false

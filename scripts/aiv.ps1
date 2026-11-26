@@ -1,0 +1,67 @@
+<#
+Technobren AI Vision developer CLI (Phase 0).
+
+Usage:
+  scripts\aiv.ps1 env                         show the per-process environment
+  scripts\aiv.ps1 guard [heavy|bootstrap]     RAM and disk guard check (no lock)
+  scripts\aiv.ps1 heavy -Label <name> -- <exe> [args...]
+                                              run one heavy job under the lock and guards
+  scripts\aiv.ps1 preflight                   read-only pre-install gate
+  scripts\aiv.ps1 verify-locks                re-verify all 88 pins against live publisher metadata
+  scripts\aiv.ps1 bootstrap tools|python|npm [-Accept]
+  scripts\aiv.ps1 audit snapshot <name> | audit compare <before> <after>
+  scripts\aiv.ps1 doctor [-Strict]            toolchain, hashes and environment check
+  scripts\aiv.ps1 test guard|repo|spikes [pytest args]
+
+Exit codes: 0 ok, 1 failure, 75 heavy lock timeout, 76 RAM guard refusal, 77 disk guard refusal.
+#>
+param(
+    [Parameter(Position = 0)][string]$Command = 'help',
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest = @()
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'AivEnv.ps1')
+. (Join-Path $PSScriptRoot 'Heavy.ps1')
+Initialize-AivEnvironment
+$root = Get-AivRoot
+
+switch ($Command) {
+    'help' { Get-Help $MyInvocation.MyCommand.Path; exit 0 }
+    'env' {
+        Get-ChildItem env: | Where-Object { $_.Name -match '^(AIV_|UV_|npm_config_|XDG_|PLAYWRIGHT_|NEXT_TELEMETRY|TEMP$|TMP$|PYTHONNOUSERSITE)' } |
+            Sort-Object Name | ForEach-Object { "{0}={1}" -f $_.Name, $_.Value }
+        exit 0
+    }
+    'guard' {
+        $kind = if ($Rest.Count -gt 0) { $Rest[0] } else { 'heavy' }
+        $g = Test-AivGuard -Kind $kind
+        $g | ConvertTo-Json
+        exit $g.ExitCode
+    }
+    'heavy' {
+        $label = $null; $i = 0
+        while ($i -lt $Rest.Count -and $Rest[$i] -ne '--') {
+            if ($Rest[$i] -eq '-Label') { $label = $Rest[$i + 1]; $i += 2 } else { $i++ }
+        }
+        if (-not $label -or $i -ge $Rest.Count - 1) { Write-Error 'usage: aiv heavy -Label <name> -- <exe> [args...]'; exit 1 }
+        $exe = $Rest[$i + 1]
+        $args2 = if ($Rest.Count -gt $i + 2) { $Rest[($i + 2)..($Rest.Count - 1)] } else { @() }
+        $code = Invoke-AivHeavy -Label $label -FilePath $exe -ArgumentList $args2
+        exit $code
+    }
+    'preflight' { & (Join-Path $PSScriptRoot 'Preflight.ps1') @Rest; exit $LASTEXITCODE }
+    'verify-locks' { & (Join-Path $PSScriptRoot 'VerifyLocks.ps1') @Rest; exit $LASTEXITCODE }
+    'bootstrap' { & (Join-Path $PSScriptRoot 'Bootstrap.ps1') @Rest; exit $LASTEXITCODE }
+    'audit' { & (Join-Path $PSScriptRoot 'Audit.ps1') @Rest; exit $LASTEXITCODE }
+    'doctor' { & (Join-Path $PSScriptRoot 'Doctor.ps1') @Rest; exit $LASTEXITCODE }
+    'test' {
+        $suite = if ($Rest.Count -gt 0) { $Rest[0] } else { 'repo' }
+        $more = if ($Rest.Count -gt 1) { $Rest[1..($Rest.Count - 1)] } else { @() }
+        if ($suite -eq 'guard') { & (Join-Path $PSScriptRoot 'tests\Guard.Tests.ps1'); exit $LASTEXITCODE }
+        $py = Join-Path $root '.local\.venv\Scripts\python.exe'
+        if (-not (Test-Path $py)) { Write-Error 'virtual environment missing; run: aiv bootstrap python -Accept'; exit 1 }
+        & $py -m pytest (Join-Path $root "tests\$suite") @more
+        exit $LASTEXITCODE
+    }
+    default { Write-Error "unknown command '$Command'; run: scripts\aiv.ps1 help"; exit 1 }
+}

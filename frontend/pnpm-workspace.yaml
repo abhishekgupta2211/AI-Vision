@@ -1,0 +1,4 @@
+# Phase 0 skeleton: apps/web, apps/admin and packages/* are added in P1.
+packages:
+  - "apps/*"
+  - "packages/*"

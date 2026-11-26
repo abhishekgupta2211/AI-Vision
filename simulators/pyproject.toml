@@ -1,0 +1,9 @@
+[project]
+name = "aivision-sim"
+version = "0.0.0"
+description = "Phase 0 stub. Mock recorder and fault proxy for development and CI (built from P3)."
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false

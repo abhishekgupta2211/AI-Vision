@@ -1,0 +1,102 @@
+﻿{
+    "id":  "GUARD",
+    "suite":  "fast",
+    "level":  "L1",
+    "status":  "PASS-LOCAL",
+    "commit":  "7ef947b",
+    "ran_utc":  "2026-11-26T11:42:22.6814440Z",
+    "passed":  18,
+    "failed":  0,
+    "results":  [
+                    {
+                        "test":  "refuse below 200 MB available",
+                        "pass":  true,
+                        "detail":  "exit 76"
+                    },
+                    {
+                        "test":  "refuse at 199 MB",
+                        "pass":  true,
+                        "detail":  "exit 76"
+                    },
+                    {
+                        "test":  "allow at 200 MB with warning",
+                        "pass":  true,
+                        "detail":  "ok=True warnings=1"
+                    },
+                    {
+                        "test":  "warn below 700 MB",
+                        "pass":  true,
+                        "detail":  "warnings=available RAM 699 MB \u003c 700 MB (warning)"
+                    },
+                    {
+                        "test":  "no warning at 700 MB",
+                        "pass":  true,
+                        "detail":  "warnings=0"
+                    },
+                    {
+                        "test":  "refuse above 90 % commit",
+                        "pass":  true,
+                        "detail":  "exit 76"
+                    },
+                    {
+                        "test":  "allow at 90 % commit",
+                        "pass":  true,
+                        "detail":  "ok=True"
+                    },
+                    {
+                        "test":  "heavy refuses below 8 GiB disk",
+                        "pass":  true,
+                        "detail":  "exit 77"
+                    },
+                    {
+                        "test":  "heavy allows 9 GiB disk",
+                        "pass":  true,
+                        "detail":  "ok=True"
+                    },
+                    {
+                        "test":  "bootstrap refuses below 10 GiB disk",
+                        "pass":  true,
+                        "detail":  "exit 77"
+                    },
+                    {
+                        "test":  "bootstrap allows 10 GiB disk",
+                        "pass":  true,
+                        "detail":  "ok=True"
+                    },
+                    {
+                        "test":  "refused job does not run",
+                        "pass":  true,
+                        "detail":  "exit 76, marker exists=False"
+                    },
+                    {
+                        "test":  "successful job: exit 0, status OK, samples recorded",
+                        "pass":  true,
+                        "detail":  "exit 0 status OK samples 3 peak_private 59 MB min_avail 795 MB"
+                    },
+                    {
+                        "test":  "exit code passthrough (3), status FAILED",
+                        "pass":  true,
+                        "detail":  "exit 3 status FAILED"
+                    },
+                    {
+                        "test":  "available \u003c 200 MB for \u003e 10 s marks PARTIAL",
+                        "pass":  true,
+                        "detail":  "status PARTIAL samples 8"
+                    },
+                    {
+                        "test":  "normal run not PARTIAL",
+                        "pass":  true,
+                        "detail":  "status OK"
+                    },
+                    {
+                        "test":  "busy lock: exit 75 after the wait limit",
+                        "pass":  true,
+                        "detail":  "exit 75 after 6.1 s (limit 6 s in test mode; 480 s in normal mode)"
+                    },
+                    {
+                        "test":  "lock released after holder exits",
+                        "pass":  true,
+                        "detail":  "exit 0"
+                    }
+                ]
+}

@@ -1,0 +1,9 @@
+[project]
+name = "aivision-edge"
+version = "0.0.0"
+description = "Phase 0 stub. Windows Edge Connector (built from P3)."
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false

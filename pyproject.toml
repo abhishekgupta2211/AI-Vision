@@ -1,0 +1,19 @@
+# Technobren AI Vision: uv workspace (Phase 0 skeleton).
+# Members are stubs with unique import names (aivision_*). They declare no dependencies and are not built or installed
+# in Phase 0. The Phase 0 spike environment comes only from scripts/locks/phase0-python.lock.txt.
+[project]
+name = "technobren-ai-vision"
+version = "0.0.0"
+description = "Technobren AI Vision workspace root (design and Phase 0 spikes only)"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["contracts", "backend", "edge-connector", "ai-engine", "media/agent", "simulators"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
