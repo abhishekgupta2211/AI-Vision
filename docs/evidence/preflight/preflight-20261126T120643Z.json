@@ -1,0 +1,82 @@
+﻿{
+    "gate":  "preflight",
+    "ran_utc":  "2026-11-26T12:06:43.3973163Z",
+    "commit":  "7c2def1",
+    "ok":  true,
+    "failures":  [
+
+                 ],
+    "checks":  {
+                   "guard":  {
+                                 "Ok":  true,
+                                 "ExitCode":  0,
+                                 "AvailableMB":  1233,
+                                 "CommitPct":  43.9,
+                                 "DiskFreeGiB":  147.38,
+                                 "Kind":  "bootstrap",
+                                 "Reasons":  [
+
+                                             ],
+                                 "Warnings":  [
+
+                                              ]
+                             },
+                   "ports":  {
+                                 "planned":  [
+                                                 15432,
+                                                 8554,
+                                                 8322,
+                                                 8889,
+                                                 8189,
+                                                 9997,
+                                                 9998,
+                                                 18554,
+                                                 19997,
+                                                 19998,
+                                                 10554,
+                                                 10555,
+                                                 29997,
+                                                 8020,
+                                                 18322,
+                                                 18900,
+                                                 18443,
+                                                 8000,
+                                                 8030,
+                                                 3100,
+                                                 8443,
+                                                 2019
+                                             ],
+                                 "tcp_in_use":  [
+
+                                                ],
+                                 "udp_in_use":  [
+
+                                                ],
+                                 "reserved":  [
+
+                                              ]
+                             },
+                   "vc_runtime":  [
+                                      {
+                                          "file":  "msvcp140.dll",
+                                          "present":  true,
+                                          "version":  "14.51.36247.0"
+                                      },
+                                      {
+                                          "file":  "vcruntime140.dll",
+                                          "present":  true,
+                                          "version":  "14.51.36247.0"
+                                      },
+                                      {
+                                          "file":  "vcruntime140_1.dll",
+                                          "present":  true,
+                                          "version":  "14.51.36247.0"
+                                      }
+                                  ],
+                   "smart_app_control_state":  0,
+                   "execution_policy_current_user":  "RemoteSigned",
+                   "npm_step_allowed_utc":  "2026-11-26T14:38:00Z",
+                   "npm_step_allowed_now":  false,
+                   "snapshot":  ".local\\preflight\\pre-tools.json"
+               }
+}

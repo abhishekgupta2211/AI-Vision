@@ -1,0 +1,10 @@
+﻿{
+    "predicateType":  "https://slsa.dev/provenance/v1",
+    "subject":  "postgresql-18.7.0-x86_64-pc-windows-msvc.zip sha256:64948bd862b2f9c253067d3476e971b8b31291376fb004c5c7d5d016509401f7",
+    "signer":  "https://github.com/theseus-rs/postgresql-binaries/.github/workflows/build.yml@refs/tags/18.7.0",
+    "source":  "https://github.com/theseus-rs/postgresql-binaries",
+    "ref":  "refs/tags/18.7.0",
+    "commit":  "37a2683dfc8293d6a82df271a2edc8a0e78c57cf",
+    "issuer":  "https://token.actions.githubusercontent.com",
+    "runner":  "github-hosted"
+}

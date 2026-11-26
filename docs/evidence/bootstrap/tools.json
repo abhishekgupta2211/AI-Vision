@@ -1,0 +1,139 @@
+﻿{
+    "part":  "tools",
+    "started_utc":  "2026-11-26T12:06:30.9143021Z",
+    "commit":  "7c2def1",
+    "steps":  [
+                  {
+                      "step":  "gate 1 preflight",
+                      "ok":  true,
+                      "detail":  "passed"
+                  },
+                  {
+                      "step":  "gate 2 verify-locks",
+                      "ok":  true,
+                      "detail":  "all tools pins match live metadata; lock files identical to 7ef947b"
+                  },
+                  {
+                      "step":  "T1 verify uv-x86_64-pc-windows-msvc.zip",
+                      "ok":  true,
+                      "detail":  "size 15641577 and SHA-256 297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683 match the pin and the GitHub digest (gate 2); publisher SHA256 file agrees"
+                  },
+                  {
+                      "step":  "T2 verify cpython-3.13.18+20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+                      "ok":  true,
+                      "detail":  "size 22380134 and SHA-256 a455077dd29dd8637b3ab6d745fc0a210d3504a0dd6bd31195ce1e11a81ec9ae match the pin and the GitHub digest (gate 2); publisher SHA256 file agrees"
+                  },
+                  {
+                      "step":  "T3 verify postgresql-18.7.0-x86_64-pc-windows-msvc.zip",
+                      "ok":  true,
+                      "detail":  "size 49797717 and SHA-256 64948bd862b2f9c253067d3476e971b8b31291376fb004c5c7d5d016509401f7 match the pin and the GitHub digest (gate 2); publisher SHA256 file agrees"
+                  },
+                  {
+                      "step":  "T4 verify mediamtx_v1.21.4_windows_amd64.zip",
+                      "ok":  true,
+                      "detail":  "size 28846750 and SHA-256 835645b2700ffce4d2b6cb04bfa0aadce95335da6dfc0d7c2114e6da585734f8 match the pin and the GitHub digest (gate 2); publisher SHA256 file agrees"
+                  },
+                  {
+                      "step":  "T5 verify ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip",
+                      "ok":  true,
+                      "detail":  "size 76576818 and SHA-256 e907b01fa4783913151237e37df2a10fa97d99a1598a021bf59d4ae62ffed4c0 match the pin and the GitHub digest (gate 2); publisher SHA256 file agrees"
+                  },
+                  {
+                      "step":  "T6 verify caddy_2.11.9_windows_amd64.zip",
+                      "ok":  true,
+                      "detail":  "size 18384117 and SHA-256 ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472 match the pin and the GitHub digest (gate 2); publisher SHA512 file agrees"
+                  },
+                  {
+                      "step":  "T7 verify yolox_tiny.onnx",
+                      "ok":  true,
+                      "detail":  "size 20219662 and SHA-256 427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7 match the pin and the GitHub digest (gate 2); no publisher checksum exists (pinned hash agreed by 3 independent mirrors)"
+                  },
+                  {
+                      "step":  "T3 sigstore attestation (gh attestation verify)",
+                      "ok":  true,
+                      "detail":  ""
+                  },
+                  {
+                      "step":  "T1 extract",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.tools\\uv-0.13.10 (31.9 MB)"
+                  },
+                  {
+                      "step":  "T2 extract",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.tools\\cpython-3.13.18 (60.8 MB)"
+                  },
+                  {
+                      "step":  "T3 extract",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.tools\\postgresql-18.7.0 (122.6 MB)"
+                  },
+                  {
+                      "step":  "T4 extract",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.tools\\mediamtx-1.21.4 (54.9 MB)"
+                  },
+                  {
+                      "step":  "T5 extract",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.tools\\ffmpeg-n9.0.2-39-lgpl-shared (180.6 MB)"
+                  },
+                  {
+                      "step":  "T6 extract",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.tools\\caddy-2.11.9 (49.6 MB)"
+                  },
+                  {
+                      "step":  "T7 install model",
+                      "ok":  true,
+                      "detail":  ".tools\\models\\yolox_tiny-0.1.1rc0\\yolox_tiny.onnx sha256 427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+                  },
+                  {
+                      "step":  "T1 version",
+                      "ok":  true,
+                      "detail":  "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)"
+                  },
+                  {
+                      "step":  "T2 version",
+                      "ok":  true,
+                      "detail":  "Python 3.13.18"
+                  },
+                  {
+                      "step":  "T3 version",
+                      "ok":  true,
+                      "detail":  "postgres (PostgreSQL) 18.7"
+                  },
+                  {
+                      "step":  "T3 licence file COPYRIGHT",
+                      "ok":  true,
+                      "detail":  ".tools\\postgresql-18.7.0\\COPYRIGHT present=True"
+                  },
+                  {
+                      "step":  "T4 version",
+                      "ok":  true,
+                      "detail":  "v1.21.4"
+                  },
+                  {
+                      "step":  "T5 version",
+                      "ok":  true,
+                      "detail":  "ffmpeg version n9.0.2-39-g7adfbe40dc-20261031 Copyright (c) 2000-2026 the FFmpeg developers"
+                  },
+                  {
+                      "step":  "T5 LGPL configuration",
+                      "ok":  true,
+                      "detail":  "enable-gpl absent=True; enable-version3 present=True; libopenh264=True"
+                  },
+                  {
+                      "step":  "T5 licence file LICENSE.txt is LGPLv3",
+                      "ok":  true,
+                      "detail":  "present and LGPLv3=True"
+                  },
+                  {
+                      "step":  "T6 version",
+                      "ok":  true,
+                      "detail":  "v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE="
+                  }
+              ],
+    "ended_utc":  "2026-11-26T12:07:38.2983337Z",
+    "ok":  true
+}

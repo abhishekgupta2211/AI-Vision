@@ -1,0 +1,11 @@
+﻿{
+    "gate":  "verify-locks",
+    "part":  "all",
+    "approved_commit":  "7ef947b",
+    "ran_utc":  "2026-11-26T12:05:28.2039840Z",
+    "checks_passed":  89,
+    "failures":  [
+
+                 ],
+    "ok":  true
+}

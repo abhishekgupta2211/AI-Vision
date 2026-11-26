@@ -29,7 +29,14 @@ if ($Part -in 'all', 'tools') {
         if ($t.url -notmatch '^https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/(.+)$') { [void]$fails.Add("tool $($t.id): unexpected URL"); continue }
         $repo = $matches[1]; $tag = [uri]::UnescapeDataString($matches[2]); $fname = [uri]::UnescapeDataString($matches[3])
         try {
-            $rel = Invoke-RestMethod -Headers $hdr -Uri "https://api.github.com/repos/$repo/releases/tags/$tag"
+            try { $rel = Invoke-RestMethod -Headers $hdr -Uri "https://api.github.com/repos/$repo/releases/tags/$tag" }
+            catch {
+                # unauthenticated API rate limit: fall back to the owner-approved, already signed-in GitHub CLI (read-only)
+                $env:GH_CONFIG_DIR = Join-Path $env:APPDATA 'GitHub CLI'
+                $j = & gh api "repos/$repo/releases/tags/$tag" 2>$null
+                if ($LASTEXITCODE -ne 0) { throw }
+                $rel = $j | Out-String | ConvertFrom-Json
+            }
             $a = @($rel.assets | Where-Object { $_.name -eq $fname })
             if (-not $a.Count) { [void]$fails.Add("tool $($t.id): asset $fname missing"); continue }
             if ([int64]$a[0].size -ne [int64]$t.size) { [void]$fails.Add("tool $($t.id): size $($a[0].size) != $($t.size)") }

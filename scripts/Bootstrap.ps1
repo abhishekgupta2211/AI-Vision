@@ -88,12 +88,14 @@ if ($Part -eq 'tools') {
     # PostgreSQL signed provenance (public data via the installed GitHub CLI)
     $pgzip = Join-Path $cache 'postgresql-18.7.0-x86_64-pc-windows-msvc.zip'
     $gh = Get-Command gh -ErrorAction SilentlyContinue
-    if ($gh) {
-        $o = & gh attestation verify $pgzip --repo theseus-rs/postgresql-binaries 2>&1 | Out-String
-        $ok = ($LASTEXITCODE -eq 0)
-        Step 'T3 sigstore attestation' $ok ($o.Trim() -replace '\s+', ' ').Substring(0, [Math]::Min(400, ($o.Trim() -replace '\s+', ' ').Length))
-        if (-not $ok -and $o -notmatch 'auth|login|token') { Finish $false }
-    } else { Step 'T3 sigstore attestation' $false 'gh CLI not found; not run' }
+    if (-not $gh) { Remove-Item $pgzip -Force; Step 'T3 sigstore attestation' $false 'gh CLI not found; PostgreSQL archive deleted; stopping before extraction'; Finish $false }
+    # gh follows XDG_CONFIG_HOME (redirected into .local); point it at the owner's existing sign-in, read-only use
+    $env:GH_CONFIG_DIR = Join-Path $env:APPDATA 'GitHub CLI'
+    $o = & gh attestation verify $pgzip --repo theseus-rs/postgresql-binaries 2>&1 | Out-String
+    $ok = ($LASTEXITCODE -eq 0)
+    $flat = ($o.Trim() -replace '\s+', ' ')
+    Step 'T3 sigstore attestation (gh attestation verify)' $ok $flat.Substring(0, [Math]::Min(500, $flat.Length))
+    if (-not $ok) { Remove-Item $pgzip -Force; Write-Warning 'attestation failed: PostgreSQL archive deleted; stopping before any extraction'; Finish $false }
 
     # extract into new empty folders
     $slug = @{ T1 = 'uv-0.13.10'; T2 = 'cpython-3.13.18'; T3 = 'postgresql-18.7.0'; T4 = 'mediamtx-1.21.4'; T5 = 'ffmpeg-n9.0.2-39-lgpl-shared'; T6 = 'caddy-2.11.9' }
@@ -137,11 +139,12 @@ if ($Part -eq 'tools') {
     $licOk = (Test-Path $lic) -and ((Get-Content $lic -Raw) -match 'GNU LESSER GENERAL PUBLIC LICENSE') -and ((Get-Content $lic -Raw) -match 'Version 3')
     Step 'T5 licence file LICENSE.txt is LGPLv3' $licOk "present and LGPLv3=$licOk"
     $v = First { & (Join-Path $tools 'caddy-2.11.9\caddy.exe') version }; Step 'T6 version' ($v -match 'v2\.11\.9') $v
-    $failed = @($evidence.steps | Where-Object { -not $_.ok -and $_.step -ne 'T3 sigstore attestation' }).Count
+    $failed = @($evidence.steps | Where-Object { -not $_.ok }).Count
     Finish ($failed -eq 0)
 }
 
 if ($Part -eq 'python') {
+    $ErrorActionPreference = 'Continue'   # uv reports progress on stderr; exit codes are checked explicitly below
     $uv = Join-Path $tools 'uv-0.13.10\uv.exe'
     $py = Join-Path $tools 'cpython-3.13.18\python\python.exe'
     $venv = Join-Path $root '.local\.venv'
@@ -169,6 +172,7 @@ if ($Part -eq 'python') {
 }
 
 if ($Part -eq 'npm') {
+    $ErrorActionPreference = 'Continue'   # pnpm reports progress on stderr; exit codes are checked explicitly below
     if ((Get-Date).ToUniversalTime() -lt [datetime]'2026-11-26T14:38:00Z') { Step 'release-age window' $false 'not before 2026-11-26 14:38 UTC (20:08 IST)'; Finish $false }
     $web = Join-Path $root '.local\spikes\web'
     New-Item -ItemType Directory -Force -Path $web | Out-Null

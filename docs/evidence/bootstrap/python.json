@@ -1,0 +1,39 @@
+﻿{
+    "part":  "python",
+    "started_utc":  "2026-11-26T12:08:49.2207794Z",
+    "commit":  "7c2def1",
+    "steps":  [
+                  {
+                      "step":  "gate 1 preflight",
+                      "ok":  true,
+                      "detail":  "passed"
+                  },
+                  {
+                      "step":  "gate 2 verify-locks",
+                      "ok":  true,
+                      "detail":  "all python pins match live metadata; lock files identical to 7ef947b"
+                  },
+                  {
+                      "step":  "uv venv",
+                      "ok":  true,
+                      "detail":  "D:\\AI Vision\\.local\\.venv with Python 3.13.18"
+                  },
+                  {
+                      "step":  "uv pip sync --require-hashes",
+                      "ok":  true,
+                      "detail":  "exit 0; peak private 241.5 MB; min available 1010 MB; 37.6 s"
+                  },
+                  {
+                      "step":  "installed set equals lock",
+                      "ok":  true,
+                      "detail":  "31 packages, exactly the 31 approved name==version pairs"
+                  },
+                  {
+                      "step":  "venv size",
+                      "ok":  true,
+                      "detail":  "476.6 MB (hard-linked from .local\\uv-cache)"
+                  }
+              ],
+    "ended_utc":  "2026-11-26T12:09:34.6994157Z",
+    "ok":  true
+}

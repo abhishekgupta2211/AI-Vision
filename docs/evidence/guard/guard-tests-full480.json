@@ -1,0 +1,17 @@
+﻿{
+    "id":  "GUARD",
+    "suite":  "full480",
+    "level":  "L1",
+    "status":  "PASS-LOCAL",
+    "commit":  "7c2def1",
+    "ran_utc":  "2026-11-26T11:50:33.5614957Z",
+    "passed":  1,
+    "failed":  0,
+    "results":  [
+                    {
+                        "test":  "real 480 s lock wait then exit 75",
+                        "pass":  true,
+                        "detail":  "exit 75 after 480.6 s"
+                    }
+                ]
+}

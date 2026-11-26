@@ -1,0 +1,99 @@
+﻿{
+    "tool":  "doctor",
+    "strict":  false,
+    "ran_utc":  "2026-11-26T12:10:09.5083324Z",
+    "commit":  "7c2def1",
+    "ok":  true,
+    "rows":  [
+                 {
+                     "check":  "T1 archive hash",
+                     "state":  "OK",
+                     "detail":  "uv-x86_64-pc-windows-msvc.zip"
+                 },
+                 {
+                     "check":  "T2 archive hash",
+                     "state":  "OK",
+                     "detail":  "cpython-3.13.18+20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+                 },
+                 {
+                     "check":  "T3 archive hash",
+                     "state":  "OK",
+                     "detail":  "postgresql-18.7.0-x86_64-pc-windows-msvc.zip"
+                 },
+                 {
+                     "check":  "T4 archive hash",
+                     "state":  "OK",
+                     "detail":  "mediamtx_v1.21.4_windows_amd64.zip"
+                 },
+                 {
+                     "check":  "T5 archive hash",
+                     "state":  "OK",
+                     "detail":  "ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip"
+                 },
+                 {
+                     "check":  "T6 archive hash",
+                     "state":  "OK",
+                     "detail":  "caddy_2.11.9_windows_amd64.zip"
+                 },
+                 {
+                     "check":  "T7 archive hash",
+                     "state":  "OK",
+                     "detail":  "yolox_tiny.onnx"
+                 },
+                 {
+                     "check":  "uv version",
+                     "state":  "OK",
+                     "detail":  "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)"
+                 },
+                 {
+                     "check":  "python version",
+                     "state":  "OK",
+                     "detail":  "Python 3.13.18"
+                 },
+                 {
+                     "check":  "postgres version",
+                     "state":  "OK",
+                     "detail":  "postgres (PostgreSQL) 18.7"
+                 },
+                 {
+                     "check":  "mediamtx version",
+                     "state":  "OK",
+                     "detail":  "v1.21.4"
+                 },
+                 {
+                     "check":  "ffmpeg version",
+                     "state":  "OK",
+                     "detail":  "ffmpeg version n9.0.2-39-g7adfbe40dc-20261031 Copyright (c) 2000-2026 the FFmpeg developers"
+                 },
+                 {
+                     "check":  "caddy version",
+                     "state":  "OK",
+                     "detail":  "v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE="
+                 },
+                 {
+                     "check":  "ffmpeg is LGPL (no --enable-gpl)",
+                     "state":  "OK",
+                     "detail":  "configuration checked"
+                 },
+                 {
+                     "check":  "model hash",
+                     "state":  "OK",
+                     "detail":  "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+                 },
+                 {
+                     "check":  "python venv equals lock (31)",
+                     "state":  "OK",
+                     "detail":  "31 installed; differences 0"
+                 },
+                 {
+                     "check":  "npm tree",
+                     "state":  "MISS",
+                     "detail":  "not installed yet"
+                 },
+                 {
+                     "check":  "guard (RAM, disk)",
+                     "state":  "OK",
+                     "detail":  "available 1556 MB, commit 42.8 %, D: free 146.16 GiB"
+                 }
+             ]
+}
