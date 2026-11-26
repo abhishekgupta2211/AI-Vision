@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: Phase 0 final safety review (2026-11-26)
+
+- **Added:** hash-pinned lock files, as data only:
+  - `scripts/toolchain.lock.json`: 7 tools, with exact size and SHA-256;
+  - `scripts/locks/phase0-python.lock.txt`: 31 wheels, exact version and SHA-256, for `uv pip sync --require-hashes`;
+  - `scripts/locks/phase0-web/` (package.json and pnpm-workspace.yaml): every one of the 50 npm packages pinned exactly through direct versions and overrides;
+  - `scripts/locks/phase0-npm-expected.json`: SHA-512 integrity values.
+- **Added:** a read-only system baseline (counts and hashes only) in git-ignored `.local/preflight` for the before/after audit.
+- **Changed:** `av` (PyAV) is excluded on the owner's instruction; P0-8 decodes through the LGPL FFmpeg. The manifest now covers 31 wheels (166,397,709 bytes), about 530-600 MB of downloads and about 1.9-2.9 GB on disk. TEMP, TMP and the Playwright path are redirected under `.local`.
+- **Tests run:** lock-file verification against live publisher metadata. 88 pins checked, 0 failures; no npm install scripts.
+- **Label:** AWAITING OWNER APPROVAL
+
 ## Unreleased: Phase 0 download manifest (2026-11-26)
 
 - **Added:** `docs/phases/PHASE0_DOWNLOAD_MANIFEST.md`, the complete manifest:

@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "generated": "2026-11-26",
+  "status": "pinned, not downloaded; awaiting owner approval",
+  "policy": {
+    "verify": "exact byte size, then SHA-256 (Get-FileHash) equal to every listed source before extraction; mismatch deletes the file and stops",
+    "quarantine": ".tools/_quarantine",
+    "extractor": "tar.exe into a new empty folder",
+    "network_hosts": [
+      "github.com",
+      "release-assets.githubusercontent.com"
+    ],
+    "admin_required": false
+  },
+  "tools": [
+    {
+      "id": "T1",
+      "name": "uv",
+      "version": "0.13.10",
+      "file": "uv-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip",
+      "size": 15641577,
+      "sha256": "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683",
+      "sha256_sources": [
+        "github-release-asset-digest",
+        "publisher checksum file: uv-x86_64-pc-windows-msvc.zip.sha256 (release asset)"
+      ],
+      "licence": "MIT OR Apache-2.0",
+      "mandatory": true,
+      "install_to": ".tools/uv-0.13.10",
+      "archive_kept_at": ".tools/cache/uv-x86_64-pc-windows-msvc.zip",
+      "extract": true,
+      "note": ""
+    },
+    {
+      "id": "T2",
+      "name": "CPython (python-build-standalone)",
+      "version": "3.13.18+20261124 install_only_stripped",
+      "file": "cpython-3.13.18+20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.13.18%2B20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "size": 22380134,
+      "sha256": "a455077dd29dd8637b3ab6d745fc0a210d3504a0dd6bd31195ce1e11a81ec9ae",
+      "sha256_sources": [
+        "github-release-asset-digest",
+        "publisher checksum file: SHA256SUMS (release asset)"
+      ],
+      "licence": "PSF-2.0 (build scripts MPL-2.0)",
+      "mandatory": true,
+      "install_to": ".tools/cpython-3.13.18+20261124",
+      "archive_kept_at": ".tools/cache/cpython-3.13.18+20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "extract": false,
+      "note": "installed by uv into .tools/python via UV_PYTHON_INSTALL_MIRROR (GitHub); uv verifies the same sha256"
+    },
+    {
+      "id": "T3",
+      "name": "PostgreSQL portable (theseus-rs community build)",
+      "version": "18.7.0",
+      "file": "postgresql-18.7.0-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/theseus-rs/postgresql-binaries/releases/download/18.7.0/postgresql-18.7.0-x86_64-pc-windows-msvc.zip",
+      "size": 49797717,
+      "sha256": "64948bd862b2f9c253067d3476e971b8b31291376fb004c5c7d5d016509401f7",
+      "sha256_sources": [
+        "github-release-asset-digest",
+        "publisher checksum file: postgresql-18.7.0-x86_64-pc-windows-msvc.zip.sha256 (release asset)"
+      ],
+      "licence": "PostgreSQL",
+      "mandatory": true,
+      "install_to": ".tools/postgresql-18.7.0",
+      "archive_kept_at": ".tools/cache/postgresql-18.7.0-x86_64-pc-windows-msvc.zip",
+      "extract": true,
+      "note": ""
+    },
+    {
+      "id": "T4",
+      "name": "MediaMTX",
+      "version": "v1.21.4",
+      "file": "mediamtx_v1.21.4_windows_amd64.zip",
+      "url": "https://github.com/bluenviron/mediamtx/releases/download/v1.21.4/mediamtx_v1.21.4_windows_amd64.zip",
+      "size": 28846750,
+      "sha256": "835645b2700ffce4d2b6cb04bfa0aadce95335da6dfc0d7c2114e6da585734f8",
+      "sha256_sources": [
+        "github-release-asset-digest",
+        "publisher checksum file: checksums.sha256 (release asset)"
+      ],
+      "licence": "MIT",
+      "mandatory": true,
+      "install_to": ".tools/mediamtx-1.21.4",
+      "archive_kept_at": ".tools/cache/mediamtx_v1.21.4_windows_amd64.zip",
+      "extract": true,
+      "note": ""
+    },
+    {
+      "id": "T5",
+      "name": "FFmpeg LGPL shared (BtbN build, repository now under the FFmpeg-Builds organisation)",
+      "version": "n9.0.2-39-g7adfbe40dc (autobuild-2026-10-31-12-59)",
+      "file": "ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip",
+      "size": 76576818,
+      "sha256": "e907b01fa4783913151237e37df2a10fa97d99a1598a021bf59d4ae62ffed4c0",
+      "sha256_sources": [
+        "github-release-asset-digest",
+        "publisher checksum file: checksums.sha256 (release asset)"
+      ],
+      "licence": "LGPL-3.0-or-later (build scripts MIT)",
+      "mandatory": true,
+      "install_to": ".tools/ffmpeg-n9.0.2-39-lgpl-shared",
+      "archive_kept_at": ".tools/cache/ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip",
+      "extract": true,
+      "note": ""
+    },
+    {
+      "id": "T6",
+      "name": "Caddy",
+      "version": "v2.11.9",
+      "file": "caddy_2.11.9_windows_amd64.zip",
+      "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip",
+      "size": 18384117,
+      "sha256": "ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472",
+      "sha256_sources": [
+        "github-release-asset-digest",
+        "publisher checksum file: caddy_2.11.9_checksums.txt (SHA-512, cosign-signed; release asset)"
+      ],
+      "licence": "Apache-2.0",
+      "mandatory": true,
+      "install_to": ".tools/caddy-2.11.9",
+      "archive_kept_at": ".tools/cache/caddy_2.11.9_windows_amd64.zip",
+      "extract": true,
+      "note": ""
+    },
+    {
+      "id": "T7",
+      "name": "YOLOX-Tiny ONNX model",
+      "version": "0.1.1rc0",
+      "file": "yolox_tiny.onnx",
+      "url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx",
+      "size": 20219662,
+      "sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7",
+      "sha256_sources": [
+        "huggingface hr16/yolox-onnx (LFS)",
+        "huggingface Heliosoph/yolox-onnx (LFS)",
+        "huggingface inference4j/yolox-tiny (LFS, model.onnx)"
+      ],
+      "licence": "Apache-2.0 (weights trained on COCO)",
+      "mandatory": true,
+      "install_to": ".tools/models/yolox_tiny-0.1.1rc0",
+      "archive_kept_at": ".tools/cache/yolox_tiny.onnx",
+      "extract": false,
+      "note": ""
+    }
+  ]
+}

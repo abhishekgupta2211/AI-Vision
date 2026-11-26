@@ -9,12 +9,12 @@ Sizes use decimal units: 1 MB = 1,000,000 bytes. Disk and RAM ranges are estimat
 | | Download | Disk on D: after setup |
 |---|---|---|
 | Tools and model (7 files) | 231,846,775 bytes (231.8 MB), exact | 0.59-0.86 GB extracted (estimate); +0.23 GB if the verified archives are kept for re-verification (recommended) |
-| Python wheels (32) | 194,548,658 bytes (194.5 MB), exact | 0.49-0.76 GB virtual environment (27 wheels exact = 32.9 MB, 5 large wheels estimated) |
+| Python wheels (31) | 166,397,709 bytes (166.4 MB), exact | 0.41-0.69 GB virtual environment (27 wheels exact = 32.9 MB, 4 large wheels estimated) |
 | npm packages (50) | about 130-200 MB (estimate: the registry publishes no compressed size), plus about 30 MB of registry metadata | 515,567,966 bytes unpacked (515.6 MB), exact; 0.53-0.55 GB with the pnpm store and hard-linked node_modules |
 | Phase 0 working data | none | PostgreSQL scratch data 0.06-0.20 GB, Next build output 0.02-0.10 GB, logs, synthetic test video and benchmark traces 0.05-0.30 GB |
-| **Total** | **about 560-630 MB** | **about 2.0-3.0 GB expected (worst case about 4.0 GB); plus 0.3-0.5 GB temporarily during installation** |
+| **Total** | **about 530-600 MB** | **about 1.9-2.9 GB expected (worst case about 3.7 GB); plus 0.3-0.5 GB temporarily during installation** |
 
-Drive D: has 13.7 GiB free of 231.9 GiB, measured 2026-11-26. The earlier audit's 144 GB figure was wrong or out of date. The system-managed pagefile also lives on D: (17.4 GB allocated, peak use 8.0 GB) and can grow, so at least 6.5 GB of D: should stay free. After Phase 0, about 10.5 GiB will remain free.
+Drive D: has 13.7 GiB free of 231.9 GiB, measured 2026-11-26. The earlier audit's 144 GB figure was wrong or out of date. The system-managed pagefile also lives on D: (17.4 GB allocated, peak use 8.0 GB) and can grow, so at least 6.5 GB of D: should stay free. After Phase 0, about 10.7 GiB will remain free.
 
 ## 2. Administrator rights, background services, ports and network
 
@@ -35,14 +35,16 @@ These conditions keep administrator rights unnecessary. Each is enforced by the 
    - MediaMTX: unused servers are switched off (HLS, RTMP, SRT, MoQ, playback, pprof); RTSP is TCP only; `webrtcIPsFromInterfaces: false` and `webrtcAdditionalHosts: [127.0.0.1]`.
    - Caddy: `auto_https disable_redirects`, `default_bind 127.0.0.1 ::1`, protocols h1 and h2 only (no UDP/QUIC).
    - Next.js: `next start -H 127.0.0.1`.
-   - RTSP clients (FFmpeg, PyAV, MediaMTX sources) use TCP transport only, so they open no UDP sockets.
+   - RTSP clients (FFmpeg, MediaMTX sources) use TCP transport only, so they open no UDP sockets.
 2. **Everything stays under `D:\AI Vision`.** Environment variables set by `aiv.ps1`:
    - `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR` and `UV_PYTHON_BIN_DIR` point under `.tools`/`.local`.
    - `UV_PYTHON_NO_REGISTRY=1` (no per-user registry entry) and `UV_PYTHON_INSTALL_BIN=0` (no PATH change).
    - `UV_PYTHON_INSTALL_MIRROR` points at the GitHub release, so uv uses the official source instead of its default releases.astral.sh mirror. The bytes and SHA-256 are the same either way.
    - pnpm `store-dir`, `cache-dir` and `state-dir` live under `.local`. The existing `D:\.pnpm-store` (3 MB, from earlier use) is neither used nor changed.
    - `XDG_DATA_HOME` and `XDG_CONFIG_HOME` point under `.local`, so Caddy's local CA key and config stay in the project.
-   - The only writes to drive C: are temporary files in `%TEMP%`, such as Playwright's throwaway Edge profile.
+   - `PLAYWRIGHT_BROWSERS_PATH` points to `.local\ms-playwright`, so any Playwright registry file stays in the project.
+   - `TEMP` and `TMP` are set to `.local\tmp` for every child process, so temporary files, including Playwright's throwaway Edge profile, stay in the project too.
+   - A before/after audit checks that nothing else changed. A read-only baseline was recorded on 2026-11-26T11:20:57Z in git-ignored `.local\preflight`, covering services, scheduled tasks, Run keys, the Startup folder, user and machine environment variables, firewall rules, HKCU Python registry keys and user-profile tool folders. The same snapshot is taken after setup and after Phase 0, and any difference is reported.
 3. **No trust-store, PATH, service or registry changes.**
    - Caddy runs with `skip_install_trust` and `persist_config off`; `caddy trust` is never run.
    - `playwright install` is never run. Its `msedge` variant would overwrite the system Edge and needs admin rights; Playwright uses the installed Edge 158 via `channel="msedge"`.
@@ -167,7 +169,7 @@ Any mismatch deletes the file and stops the bootstrap.
 | 5. SHA-256 | `e907b01fa4783913151237e37df2a10fa97d99a1598a021bf59d4ae62ffed4c0` (equals the GitHub release-asset digest; publisher checksum file: checksums.sha256 (release asset)) |
 | 6. Disk after extraction | 190-240 MB (bin with DLLs, include, lib, doc) |
 | 7. RAM during installation and execution | Extraction 10-40 MB. Running: 20-40 MB per `-c copy` pump; 40-90 MB while encoding the synthetic 640x360 H.264 stream |
-| 8. Why Phase 0 needs it | Creates the synthetic H.264 test stream (no camera footage in P0), P0-6 FFmpeg-pump comparison, P0-2 loop fallback |
+| 8. Why Phase 0 needs it | Creates the synthetic H.264 test stream (no camera footage in P0); P0-6 FFmpeg-pump comparison; P0-2 loop fallback; decodes RTSP frames into raw images for the P0-8 AI stand-in (replaces the excluded PyAV wheel) |
 | 9. Mandatory or optional | Mandatory |
 | Note | The BtbN/FFmpeg-Builds repository was transferred to the FFmpeg-Builds organisation (same repository id, 292087234); github.com/BtbN/FFmpeg-Builds redirects there. The last build of each month is kept for two years |
 
@@ -199,19 +201,19 @@ Any mismatch deletes the file and stops the bootstrap.
 | 8. Why Phase 0 needs it | P0-4 detector benchmark on synthetic frames; P0-8 AI stand-in at 3 fps |
 | 9. Mandatory or optional | Mandatory |
 
-## 4. Python wheels (32, PyPI, CPython 3.13 win_amd64)
+## 4. Python wheels (31, PyPI, CPython 3.13 win_amd64)
 
 Resolution rules:
-- 11 direct packages are pinned exactly; `sqlalchemy` is requested with its `[asyncio]` extra.
+- 10 direct packages are pinned exactly; `sqlalchemy` is requested with its `[asyncio]` extra. The optional `av` (PyAV) wheel is **excluded** on the owner's instruction: it has no dependencies of its own, so excluding it removes exactly one wheel.
 - The other 21 are their dependencies, evaluated for CPython 3.13 on Windows AMD64.
 - Release cooldown: only files uploaded before 2026-11-20T00:00Z.
-- An independent reviewer re-derived the same 32 packages and found nothing missing and nothing unneeded. Each transitive version is the highest one eligible. The only newer release, packaging 26.4 (2026-11-23), is excluded by the cutoff.
+- An independent reviewer re-derived the same set (32 including av) and found nothing missing and nothing unneeded. Each transitive version is the highest one eligible. The only newer release, packaging 26.4 (2026-11-23), is excluded by the cutoff.
 
 **SHA-256 verification method:** `uv lock` records the PyPI SHA-256 of every wheel. Before `uv sync` downloads anything, I compare the lock with this table (names, versions and SHA-256), and any difference stops the process. `uv sync` then refuses any file whose hash differs. The lock uses `exclude-newer = 2026-11-20T00:00:00Z`.
 
 **RAM during installation:** `uv sync` uses 100-450 MB at peak, from parallel unpacking.
 
-**Disk:** installed sizes marked exact are the sums of each wheel's RECORD file, from wheelodex.org metadata. The five largest wheels were too big for that service, so their figures are estimates. All files go into `D:\AI Vision\.local\.venv`, hard-linked from the uv cache on the same drive.
+**Disk:** installed sizes marked exact are the sums of each wheel's RECORD file, from wheelodex.org metadata. The four largest wheels were too big for that service, so their figures are estimates. All files go into `D:\AI Vision\.local\.venv`, hard-linked from the uv cache on the same drive.
 
 | # | Package | Version | Direct / required by | File size (bytes) | SHA-256 | Licence | Disk after install | RAM | Why Phase 0 needs it | Mandatory |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -219,44 +221,42 @@ Resolution rules:
 | 2 | annotated-types | 0.8.0 | required by pydantic | 13,427 | `f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0` | MIT | 35,762 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pydantic | Mandatory (dependency) |
 | 3 | anyio | 4.16.0 | required by fastapi, starlette | 134,521 | `c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026` | MIT | 548,785 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi, starlette | Mandatory (dependency) |
 | 4 | asyncpg | 0.32.0 | direct | 625,571 | `38640b106705fef8b0f46cdb5fd9dcf6a638eed5cadb0f441714a21405ca8a0a` | Apache-2.0 | 1,759,503 bytes, exact | In-process: adds 5-15 MB | PostgreSQL driver chosen by the design | Mandatory |
-| 5 | av | 19.0.2 | direct | 28,150,949 | `3ce5a1d7b916d13c16ac58f1756f0fee4af2d53f02bc1403e18550b50d375a22` | BSD-3-Clause (PyAV code). The bundled FFmpeg 9.0.2 is built with libx264/libx265 and `--enable-version3`, so the binary is effectively GPL-3.0-or-later. Fine for private local use; review before any distribution | 73-85 MB (estimate) | In-process: adds 40-80 MB (FFmpeg DLLs plus frame buffers) | P0-8 AI stand-in decodes RTSP at 3 fps with PyAV, the planned cloud decoder. Alternative: decode through the LGPL FFmpeg (T5) and skip this wheel | Optional (recommended for fidelity; owner decision in section 8) |
-| 6 | click | 8.5.1 | required by uvicorn | 126,163 | `8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37` | BSD-3-Clause | 448,199 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of uvicorn | Mandatory (dependency) |
-| 7 | colorama | 0.4.6 | required by pytest | 25,335 | `4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6` | BSD-3-Clause | 76,297 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
-| 8 | fastapi | 0.165.0 | direct | 159,475 | `896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b` | MIT | 938,856 bytes, exact | Per server process: 40-70 MB with its dependencies | P0-3 hook endpoint and P0-8 API stand-in (the real backend stack) | Mandatory |
-| 9 | flatbuffers | 25.12.19 | required by onnxruntime | 26,661 | `7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4` | Apache-2.0 | 31,682 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of onnxruntime | Mandatory (dependency) |
-| 10 | greenlet | 3.5.6 | required by playwright, sqlalchemy | 324,086 | `5b602b4201b965a8354d74e232364a66ff243dd142e350d035f46169bb36e13d` | MIT AND PSF-2.0 | 850,933 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of playwright, sqlalchemy | Mandatory (dependency) |
-| 11 | h11 | 0.16.0 | required by uvicorn | 37,515 | `63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86` | MIT | 102,691 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of uvicorn | Mandatory (dependency) |
-| 12 | idna | 3.20 | required by anyio | 69,583 | `ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c` | BSD-3-Clause | 340,906 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of anyio | Mandatory (dependency) |
-| 13 | iniconfig | 2.3.1 | required by pytest | 7,552 | `9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7` | MIT | 17,554 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
-| 14 | numpy | 2.5.5 | direct | 12,573,354 | `e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68` | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0; the wheel bundles OpenBLAS (BSD-3-Clause) and libgfortran (GPL-3.0 with the GCC runtime exception) | 40-57 MB (estimate) | In-process: adds 20-40 MB | Tensors for P0-4 and P0-8 | Mandatory |
-| 15 | onnxruntime | 1.32.0 | direct | 16,697,937 | `c7f9aa98036ba2a47aa041a4a8c6d0a1f7bfe1bde44c131dcd15ce334f2f148d` | MIT | 43-50 MB (estimate) | In-process: adds 100-200 MB with the model loaded | P0-4 ONNX Runtime backend (the upstream repository vanished on 2026-11-17, so it is hash-pinned and never the only option) | Mandatory |
-| 16 | opentelemetry-api | 1.45.2 | required by fastapi | 60,335 | `2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34` | Apache-2.0 | 192,497 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi | Mandatory (dependency) |
-| 17 | openvino | 2026.4.1 | direct | 84,964,362 | `37c270c99d6de23439965e97cb5106389d3c8985f3b8bb90909a6ea0270db3f2` | Apache-2.0 | 221-255 MB (estimate) | In-process: adds 150-300 MB once the model is compiled | P0-4 OpenVINO backend; P0-8 AI stand-in | Mandatory |
-| 18 | openvino-telemetry | 2025.2.0 | required by openvino | 25,227 | `bcb667e83a44f202ecf4cfa49281715c6d7e21499daec04ff853b7f964833599` | Apache-2.0 | 67,768 bytes, exact | Negligible | Dependency of openvino (no data sent without consent) | Mandatory (dependency) |
-| 19 | packaging | 26.3 | required by onnxruntime, pytest | 129,956 | `d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c` | Apache-2.0 OR BSD-2-Clause | 531,307 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of onnxruntime, pytest | Mandatory (dependency) |
-| 20 | playwright | 1.65.2 | direct | 42,673,865 | `d0aec9e1c97b6f497f3d9f2ad6e1b7f299968e61239d71f100298b0690f3c776` | Apache-2.0 | 114-118 MB (estimate: node.exe 100.1 MB + driver 14.0 MB) | Separate driver process 50-90 MB, plus the Edge tree 250-550 MB | Drives the installed Edge for the WHEP checks in P0-3 and P0-8; no browser download. Bundles its own Node.js 26.13.1 driver and does not use the system Node | Mandatory |
-| 21 | pluggy | 1.7.0 | required by pytest | 27,082 | `7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec` | MIT | 80,671 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
-| 22 | protobuf | 7.36.2 | required by onnxruntime | 456,514 | `a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353` | BSD-3-Clause | 1,705,663 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of onnxruntime | Mandatory (dependency) |
-| 23 | psutil | 7.2.2 | direct | 137,737 | `eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988` | BSD-3-Clause | 449,834 bytes, exact | Negligible | 2-second RAM and process sampling for `ram.json` and the per-spike evidence | Mandatory (evidence) |
-| 24 | pydantic | 2.14.4 | required by fastapi | 494,865 | `653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc` | MIT | 1,981,477 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi | Mandatory (dependency) |
-| 25 | pydantic-core | 2.50.5 | required by pydantic | 2,268,229 | `d34c0d4dd4a318f2be788a60a972c3a1ed5da0155a7c06d6dd810dc5d60ad704` | MIT | 6,149,192 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pydantic | Mandatory (dependency) |
-| 26 | pygments | 2.21.0 | required by pytest | 1,250,147 | `2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9` | BSD-2-Clause | 4,592,255 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
-| 27 | pytest | 9.2.0 | direct | 411,776 | `07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588` | MIT | 1,441,590 bytes, exact | pytest process 50-100 MB | Runner for `aiv test spikes` and the repository tests (gate commands) | Mandatory |
-| 28 | sqlalchemy | 2.1.9 | direct | 2,442,705 | `7fa9e073eaabcd9286fd60ec587a9e0d7a2ff10136056df954c50639815785c6` | MIT | 9,722,080 bytes, exact | In-process: adds 15-30 MB | P0-8 API stand-in sessions (with the asyncio extra) | Mandatory |
-| 29 | starlette | 1.10.0 | required by fastapi | 80,571 | `478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4` | BSD-3-Clause | 272,292 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi | Mandatory (dependency) |
-| 30 | typing-extensions | 4.16.0 | required by anyio, fastapi, opentelemetry-api, pydantic, pydantic-core, sqlalchemy, typing-inspection | 45,571 | `481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8` | PSF-2.0 | 182,340 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of anyio, fastapi, opentelemetry-api, pydantic, pydantic-core, sqlalchemy, typing-inspection | Mandatory (dependency) |
-| 31 | typing-inspection | 0.4.5 | required by fastapi, pydantic | 14,874 | `bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39` | MIT | 54,482 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi, pydantic | Mandatory (dependency) |
-| 32 | uvicorn | 0.54.0 | direct | 87,427 | `505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf` | BSD-3-Clause | 289,863 bytes, exact | Included above | ASGI server for the stand-ins | Mandatory |
+| 5 | click | 8.5.1 | required by uvicorn | 126,163 | `8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37` | BSD-3-Clause | 448,199 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of uvicorn | Mandatory (dependency) |
+| 6 | colorama | 0.4.6 | required by pytest | 25,335 | `4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6` | BSD-3-Clause | 76,297 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
+| 7 | fastapi | 0.165.0 | direct | 159,475 | `896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b` | MIT | 938,856 bytes, exact | Per server process: 40-70 MB with its dependencies | P0-3 hook endpoint and P0-8 API stand-in (the real backend stack) | Mandatory |
+| 8 | flatbuffers | 25.12.19 | required by onnxruntime | 26,661 | `7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4` | Apache-2.0 | 31,682 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of onnxruntime | Mandatory (dependency) |
+| 9 | greenlet | 3.5.6 | required by playwright, sqlalchemy | 324,086 | `5b602b4201b965a8354d74e232364a66ff243dd142e350d035f46169bb36e13d` | MIT AND PSF-2.0 | 850,933 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of playwright, sqlalchemy | Mandatory (dependency) |
+| 10 | h11 | 0.16.0 | required by uvicorn | 37,515 | `63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86` | MIT | 102,691 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of uvicorn | Mandatory (dependency) |
+| 11 | idna | 3.20 | required by anyio | 69,583 | `ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c` | BSD-3-Clause | 340,906 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of anyio | Mandatory (dependency) |
+| 12 | iniconfig | 2.3.1 | required by pytest | 7,552 | `9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7` | MIT | 17,554 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
+| 13 | numpy | 2.5.5 | direct | 12,573,354 | `e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68` | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0; the wheel bundles OpenBLAS (BSD-3-Clause) and libgfortran (GPL-3.0 with the GCC runtime exception) | 40-57 MB (estimate) | In-process: adds 20-40 MB | Tensors for P0-4 and P0-8 | Mandatory |
+| 14 | onnxruntime | 1.32.0 | direct | 16,697,937 | `c7f9aa98036ba2a47aa041a4a8c6d0a1f7bfe1bde44c131dcd15ce334f2f148d` | MIT | 43-50 MB (estimate) | In-process: adds 100-200 MB with the model loaded | P0-4 ONNX Runtime backend (the upstream repository vanished on 2026-11-17, so it is hash-pinned and never the only option) | Mandatory |
+| 15 | opentelemetry-api | 1.45.2 | required by fastapi | 60,335 | `2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34` | Apache-2.0 | 192,497 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi | Mandatory (dependency) |
+| 16 | openvino | 2026.4.1 | direct | 84,964,362 | `37c270c99d6de23439965e97cb5106389d3c8985f3b8bb90909a6ea0270db3f2` | Apache-2.0 | 221-255 MB (estimate) | In-process: adds 150-300 MB once the model is compiled | P0-4 OpenVINO backend; P0-8 AI stand-in | Mandatory |
+| 17 | openvino-telemetry | 2025.2.0 | required by openvino | 25,227 | `bcb667e83a44f202ecf4cfa49281715c6d7e21499daec04ff853b7f964833599` | Apache-2.0 | 67,768 bytes, exact | Negligible | Dependency of openvino (no data sent without consent) | Mandatory (dependency) |
+| 18 | packaging | 26.3 | required by onnxruntime, pytest | 129,956 | `d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c` | Apache-2.0 OR BSD-2-Clause | 531,307 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of onnxruntime, pytest | Mandatory (dependency) |
+| 19 | playwright | 1.65.2 | direct | 42,673,865 | `d0aec9e1c97b6f497f3d9f2ad6e1b7f299968e61239d71f100298b0690f3c776` | Apache-2.0 | 114-118 MB (estimate: node.exe 100.1 MB + driver 14.0 MB) | Separate driver process 50-90 MB, plus the Edge tree 250-550 MB | Drives the installed Edge for the WHEP checks in P0-3 and P0-8; no browser download. Bundles its own Node.js 26.13.1 driver and does not use the system Node | Mandatory |
+| 20 | pluggy | 1.7.0 | required by pytest | 27,082 | `7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec` | MIT | 80,671 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
+| 21 | protobuf | 7.36.2 | required by onnxruntime | 456,514 | `a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353` | BSD-3-Clause | 1,705,663 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of onnxruntime | Mandatory (dependency) |
+| 22 | psutil | 7.2.2 | direct | 137,737 | `eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988` | BSD-3-Clause | 449,834 bytes, exact | Negligible | 2-second RAM and process sampling for `ram.json` and the per-spike evidence | Mandatory (evidence) |
+| 23 | pydantic | 2.14.4 | required by fastapi | 494,865 | `653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc` | MIT | 1,981,477 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi | Mandatory (dependency) |
+| 24 | pydantic-core | 2.50.5 | required by pydantic | 2,268,229 | `d34c0d4dd4a318f2be788a60a972c3a1ed5da0155a7c06d6dd810dc5d60ad704` | MIT | 6,149,192 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pydantic | Mandatory (dependency) |
+| 25 | pygments | 2.21.0 | required by pytest | 1,250,147 | `2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9` | BSD-2-Clause | 4,592,255 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of pytest | Mandatory (dependency) |
+| 26 | pytest | 9.2.0 | direct | 411,776 | `07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588` | MIT | 1,441,590 bytes, exact | pytest process 50-100 MB | Runner for `aiv test spikes` and the repository tests (gate commands) | Mandatory |
+| 27 | sqlalchemy | 2.1.9 | direct | 2,442,705 | `7fa9e073eaabcd9286fd60ec587a9e0d7a2ff10136056df954c50639815785c6` | MIT | 9,722,080 bytes, exact | In-process: adds 15-30 MB | P0-8 API stand-in sessions (with the asyncio extra) | Mandatory |
+| 28 | starlette | 1.10.0 | required by fastapi | 80,571 | `478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4` | BSD-3-Clause | 272,292 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi | Mandatory (dependency) |
+| 29 | typing-extensions | 4.16.0 | required by anyio, fastapi, opentelemetry-api, pydantic, pydantic-core, sqlalchemy, typing-inspection | 45,571 | `481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8` | PSF-2.0 | 182,340 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of anyio, fastapi, opentelemetry-api, pydantic, pydantic-core, sqlalchemy, typing-inspection | Mandatory (dependency) |
+| 30 | typing-inspection | 0.4.5 | required by fastapi, pydantic | 14,874 | `bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39` | MIT | 54,482 bytes, exact | Negligible (loaded inside its parent's process) | Dependency of fastapi, pydantic | Mandatory (dependency) |
+| 31 | uvicorn | 0.54.0 | direct | 87,427 | `505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf` | BSD-3-Clause | 289,863 bytes, exact | Included above | ASGI server for the stand-ins | Mandatory |
 
-Total: 194,548,658 bytes downloaded. Installed: about 520-600 MB before bytecode, 545-650 MB with compiled `.pyc` files (estimate). Download URLs are the `files.pythonhosted.org` addresses below, as listed by PyPI.
+Total: 166,397,709 bytes downloaded. Installed: about 440-530 MB before bytecode, 460-575 MB with compiled `.pyc` files (estimate). Download URLs are the `files.pythonhosted.org` addresses below, as listed by PyPI.
 
-<details><summary>Exact download URLs for the 32 wheels</summary>
+<details><summary>Exact download URLs for the 31 wheels</summary>
 
 - https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl
 - https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl
 - https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl
 - https://files.pythonhosted.org/packages/ee/46/0a4e92f4310da644b28595b22ef2fff1ffd3dab84953dc8b4c5eef72b764/asyncpg-0.32.0-cp313-cp313-win_amd64.whl
-- https://files.pythonhosted.org/packages/32/5a/743a83666ded197df8b9957e2800bef9a39d52b23be2ca211bbd14b5fb22/av-19.0.2-cp312-abi3-win_amd64.whl
 - https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
 - https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl
 - https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl
@@ -447,6 +447,7 @@ Memory is measured as private bytes or unique set size per process tree, and the
 | age, promtool, HAProxy, hadolint, Inno Setup | Phase 8 tooling |
 | Node 24.22.3, pnpm 11.29.0 | The installed Node 24.13 and pnpm 11.11 satisfy Next 16.4.6 |
 | Playwright browsers | Never downloaded; the installed Edge is used |
+| av (PyAV) 19.0.2, 28,150,949 bytes | Excluded on owner instruction: not essential for Phase 0, and its bundled FFmpeg is effectively GPL. P0-8 uses the LGPL FFmpeg pipe instead |
 
 ## 8. Owner decisions requested with this approval
 
@@ -454,7 +455,7 @@ Memory is measured as private bytes or unique set size per process tree, and the
 |---|---|---|
 | 1 | Approve the downloads in sections 3-5 | Approve |
 | 2 | Accept uv 0.13.10 and CPython 3.13.18+20261124 although they are only 2 days old (pinned by exact hash from the official publisher) | Accept. The alternative is to wait until 2026-12-01 for a 7-day cooldown |
-| 3 | Include the optional `av` (PyAV) wheel: GPL in effect through its bundled FFmpeg, local use only, never distributed | Include, because it matches the planned cloud decoder. The alternative is to decode through the LGPL FFmpeg in P0-8 |
+| 3 | The optional `av` (PyAV) wheel | **Excluded** (owner instruction, 2026-11-26). It is not essential: P0-8 decodes RTSP through the LGPL FFmpeg (T5) into numpy at 3 fps. PyAV is reconsidered in Phase 6 with its own approval |
 | 4 | Keep the 7 verified archives (0.23 GB) in `.tools\cache` for re-verification | Keep |
 | 5 | Close Chrome (or free at least 2.5-3 GB of RAM) before P0-3, P0-5 and P0-8 | Required for meaningful P0-5 and P0-8 results |
 
@@ -465,7 +466,7 @@ Memory is measured as private bytes or unique set size per process tree, and the
 - **Agreement:** all URLs, sizes, hashes and both dependency trees matched exactly.
 - **Corrections applied:**
   - FFmpeg licence is LGPL-3.0-or-later.
-  - The `av` wheel is GPL in effect; numpy's bundled runtime is noted.
+  - The `av` wheel is GPL in effect and is now excluded; numpy's bundled runtime is noted.
   - The CPython mirror is pinned to GitHub.
   - Mirrors and the pre-release flag are noted for YOLOX.
   - MediaMTX and Caddy defaults that bind all interfaces are overridden, and Caddy's port-80 redirect and QUIC are turned off.
