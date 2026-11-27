@@ -1,0 +1,77 @@
+{
+  "id": "P0-5",
+  "question": "How much RAM does a production Next.js build (TS 7, Tailwind 4, Biome) need on this 7.97 GB PC, and does TypeScript 7 work inside next build?",
+  "status": "PASS-LOCAL",
+  "level": "L1",
+  "commit": "4b64445",
+  "started": "2026-11-27T07:17:03+00:00",
+  "ended": "2026-11-27T07:17:40+00:00",
+  "env": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.13.18",
+    "node": "v24.13.0",
+    "next": "16.4.6",
+    "typescript": "7.0.2"
+  },
+  "simulated": [],
+  "proofs": [
+    {
+      "name": "Biome 2.6.9 check runs",
+      "pass": true,
+      "detail": "exit 1 (1 = findings), peak 5 MB;  \u2502       </section>\n    10 10 \u2502     );\n    11    \u2502 - }\n       11 \u2502 + }\n       12 \u2502 + \n  \n\nChecked 6 files in 6ms. No fixes applied.\nFound 6 errors.\ncheck \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n  \u00d7 Some errors were emitted while running checks."
+    },
+    {
+      "name": "next build (default workers) succeeds",
+      "pass": true,
+      "detail": "exit 0, 15.9 s, peak tree 1934 MB, 8 processes, min available 657 MB; tail: ...\n  Generating static pages using 6 workers (0/5) ...\n  Generating static pages using 6 workers (1/5) \n  Generating static pages using 6 workers (2/5) \n  Generating static pages using 6 workers (3/5) \n\u2713 Generating static pages using 6 workers (5/5) in 1005ms\n  Finalizing page optimization ...\n\nRoute (app)\n\u250c \u25cb /\n\u251c \u25cb /_not-found\n\u251c \u25cb /cameras\n\u2514 \u25cb /events\n\n\n\u25cb  (Static)  prerendered as static content"
+    },
+    {
+      "name": "next build (workers capped at 2) succeeds",
+      "pass": true,
+      "detail": "exit 0, 19.8 s, peak tree 1412 MB, min available 1176 MB; tail: 1/5) \n  Generating static pages using 2 workers (2/5) \n  Generating static pages using 2 workers (3/5) \n\u2713 Generating static pages using 2 workers (5/5) in 178ms\n  Finalizing page optimization ...\n\nRoute (app)\n\u250c \u25cb /\n\u251c \u25cb /_not-found\n\u251c \u25cb /cameras\n\u2514 \u25cb /events\n\n\n\u25cb  (Static)  prerendered as static content"
+    },
+    {
+      "name": "TypeScript 7.0.2 standalone type-check (tsc --noEmit) passes after next build generated next-env.d.ts",
+      "pass": true,
+      "detail": "exit 0, 0.5 s, peak 3 MB; "
+    }
+  ],
+  "measurements": {
+    "biome-check": {
+      "exit": 1,
+      "seconds": 0.5,
+      "peak_tree_private_mb": 5,
+      "peak_processes": 1,
+      "min_available_mb": 2233,
+      "log": ".local\\spikes\\P0-5\\biome-check.log"
+    },
+    "next-build-default": {
+      "exit": 0,
+      "seconds": 15.9,
+      "peak_tree_private_mb": 1934,
+      "peak_processes": 8,
+      "min_available_mb": 657,
+      "log": ".local\\spikes\\P0-5\\next-build-default.log"
+    },
+    "next-build-capped": {
+      "exit": 0,
+      "seconds": 19.8,
+      "peak_tree_private_mb": 1412,
+      "peak_processes": 4,
+      "min_available_mb": 1176,
+      "log": ".local\\spikes\\P0-5\\next-build-capped.log"
+    },
+    "tsc-noemit": {
+      "exit": 0,
+      "seconds": 0.5,
+      "peak_tree_private_mb": 3,
+      "peak_processes": 1,
+      "min_available_mb": 2449,
+      "log": ".local\\spikes\\P0-5\\tsc-noemit.log"
+    }
+  },
+  "resource": {},
+  "verdict": "next build measured on this PC; see measurements for default vs capped workers and the TS 7 result.",
+  "adr": null,
+  "notes": "Process-tree private bytes sampled every 0.5 s with psutil; the heavy-lock run record adds a 2 s system sample. Numbers are for this PC only. The app is a 4-route spike, so a real app will need more."
+}

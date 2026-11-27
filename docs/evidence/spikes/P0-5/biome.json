@@ -1,0 +1,5 @@
+{
+  "files": { "includes": ["app/**", "*.mjs", "*.json"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
+  "linter": { "enabled": true, "rules": { "recommended": true } }
+}
