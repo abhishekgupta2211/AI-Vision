@@ -124,3 +124,15 @@ def test_security_headers_and_request_id(client):
     assert "strict-transport-security" in r.headers
     r = run(client().get("/healthz", headers={"x-request-id": "bad id <script>"}))
     assert r.headers["x-request-id"] != "bad id <script>"
+
+
+def test_readiness_reports_schema(client):
+    r = run(client().get("/readyz"))
+    assert r.status_code == 200 and r.json()["ok"] is True and r.json()["schema"] == r.json()["expected_schema"]
+
+
+def test_registration_is_rate_limited_per_ip(client):
+    c = client(client_ip="10.250.250.250")
+    codes = [run(c.post("/api/v1/auth/register", json={"email": f"rl-{i}-{secrets.token_hex(2)}@example.com", "company_name": "RL",
+                                                       "country": "IN", "home_region": "in-mum"})).status_code for i in range(21)]
+    assert codes[:20] == [202] * 20 and codes[20] == 429

@@ -10,6 +10,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from aivision_backend.api import auth, devices, edge_gateway, events, live, sites
 from aivision_backend.api.deps import csrf_guard
@@ -84,8 +85,12 @@ def create_app(settings: Settings | None = None, *, database: Database | None = 
 
     @app.get("/readyz")
     async def readyz(request: Request):
+        from aivision_backend.db.migrate import discover
+
+        expected = discover()[-1].version
         async with request.app.state.db.tx() as conn:
             version = await conn.fetchval("SELECT max(version) FROM platform.schema_migrations")
-        return {"ok": True, "schema": version}
+        ok = version == expected
+        return JSONResponse({"ok": ok, "schema": version, "expected_schema": expected}, status_code=200 if ok else 503)
 
     return app
