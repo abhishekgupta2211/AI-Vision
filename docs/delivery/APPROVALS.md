@@ -29,6 +29,26 @@
 | scripts/locks/phase0-web/pnpm-workspace.yaml | 4058641a9c12ffa5177feda545e3ebef8e3dd341647d2522e862aa27677c1738 |
 | scripts/locks/phase0-npm-expected.json | 8abb95c2bc6a9a5b929bdd65e61e8928d5e46d29d50a46140d01287c84cd1a12 |
 
+## A-4 Phase 0 close-out decisions C-1, C-2, C-3 (2026-11-27)
+
+- **Owner's words:** "Haan, accept" (yes, accept), answering "Phase 0 ke Proposed fallbacks (C-1, C-2, C-3) accept karein?" after the Phase 0 report.
+- **Accepted against** the Phase 0 report and OWNER_DECISIONS section 0 at commit `f01c1bc` (tag `p0-closeout`). SHA-256 of those files at f01c1bc:
+
+  | File | SHA-256 at f01c1bc |
+  |---|---|
+  | docs/delivery/OWNER_DECISIONS.md | 2df5960867ae3e0c2f19fc3cdd27c5f316ea2ef23f17517a2920ec4bf0f39bae |
+  | docs/adr/0004-media-server.md | 5c355e2232a7dd574d2e78f28e4673fdc7ffbd413f99b06b04fc1d79fedb3e0b |
+  | docs/adr/0005-edge-pump.md | 041b516fdfb9d70083099337b2b3d1bc24fb24232a57a25cb1acee707ecca772 |
+  | docs/phases/phase-0.md | 288c52d6af09fdf433b81936875bac859c5b5aa40c3adb63e3b1ec804ad52802 |
+
+  What the acceptance commit changes in those files: the status words (Proposed -> Accepted, with the decision id); which C-2 option was chosen (the WP 4.5 re-measure, not the waiver); in phase-0.md also the C-8 item moved from Done to Open (C-8 was never answered), the GOV-02 per-gate note and the Next section. One wording is the agent's concrete reading of C-2, not new owner text: 'after the shaper's jitter model is corrected' is written as 'after the WP 3.3 fault proxy realises 125 +- 10 ms one-way under in-order release', the bound P0-6 used.
+- **Accepted, as recommended in docs/delivery/OWNER_DECISIONS.md section 0:**
+  - **C-1:** the P0-3a fallback in ADR 0004. Neither pump meets every rule on Windows. Loopback G4-core keeps D-111's native forward with the dev-CA fingerprint, subject to C-4. The FFmpeg pump is a loopback-only tool. Production media TLS stays MediaRelay or the native forward with a fingerprint (P8, F18).
+  - **C-2:** the exact rtt250 case is re-measured in WP 4.5 (AC-17), after the WP 3.3 fault proxy realises 125 +- 10 ms one-way under in-order release.
+  - **C-3:** GOV-04 at PASS-SIMULATED, with its four recorded deviations, satisfies the G0-core row.
+- **Effect:** P0-3a and P0-6 evidence record FALLBACK-ADR with the accepting decision id (proofs unchanged); GOV-01, derived from the spike statuses, becomes PASS-SIMULATED; G0-core is closed (GOV-02's G0-core part is the agent's assessment, checked by the repo tests, not part of this approval); local annotated tag `phase-0-core` (the roadmap's P0 deliverable name).
+- **Not covered:** C-4 to C-8 stay open (pump choice before WP 4.0, firewall rules, files outside the project, time box, Table B downloads). Phase 1 is not started by this approval.
+
 ## Deviations during bootstrap (recorded at the close-out review, 2026-11-27)
 
 | Deviation | What happened | Effect |

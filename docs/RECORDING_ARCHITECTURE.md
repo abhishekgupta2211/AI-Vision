@@ -22,7 +22,7 @@
 
 | Case | Transport | Phase |
 |---|---|---|
-| N1 outbound 443 open, NAT, CGNAT, 4G | RTSPS/TCP direct: native forward with fingerprint from signed desired state, or FFmpeg pump | P4 core |
+| N1 outbound 443 open, NAT, CGNAT, 4G | RTSPS/TCP direct: native forward with fingerprint from signed desired state, or MediaRelay (P8, F18); the FFmpeg pump only as the loopback fallback (ADR 0004, owner decision C-1) | P4 core |
 | N2 explicit proxy | MediaRelay: CONNECT, then TLS verified with bundled roots and host check | P8 simulated (F20), L3 P9 |
 | N3 TLS-inspecting proxy | MediaRelay RTSP-in-WSS after the local Accept switch | spike F21 P8, build P9 |
 | N4 low or lossy uplink | uplink check, lower sub-stream bitrate; SRT only after P9 data | P5-full; SRT DEFERRED |

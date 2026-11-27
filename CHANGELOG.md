@@ -2,6 +2,19 @@
 
 > **Status: RECORD.** One entry per work package or milestone, newest first. Labels follow the capped status vocabulary (D-003, D-238).
 
+## Unreleased: G0-core closed (2026-11-27)
+
+- **Changed:** the owner accepted decisions C-1, C-2 and C-3 ("Haan, accept"; docs/delivery/APPROVALS.md A-4):
+  - ADR 0004 P0-3a fallback Accepted (C-1); ADR 0005 P0-6 rtt250 fallback Accepted (C-2: exact rtt250 re-measured in WP 4.5 after the WP 3.3 fault proxy is corrected); the P4 default pump stays Proposed until C-4;
+  - P0-3a and P0-6 evidence now record FALLBACK-ADR (proofs unchanged), through `scripts/py/amend_p0_evidence.py --owner-acceptance`;
+  - GOV-01 PARTIAL -> PASS-SIMULATED; GOV-04 PASS-SIMULATED accepted for G0-core (C-3);
+  - WP 0.3 done; WP 3.3 and WP 4.5 carry the C-2 follow-ups; WP 4.0, 4.1 and 4.4 carry the C-1 conditions; AC-17 now asserts the realised rtt250 link;
+  - design documents (MEDIA_STREAMING_DESIGN, RECORDING_ARCHITECTURE, RK-06) state that the FFmpeg pump is loopback-only (C-1); README refreshed;
+  - local annotated tag `phase-0-core`.
+- **Tests run:** repo tests 35 passed, 0 failed (new checks: GOV-01 derived from the spike statuses; FALLBACK-ADR needs the accepting decision id; row history and per-gate values), each new check mutation-tested; acceptance script re-run twice, second run changed nothing.
+- **Verified:** two read-only verification workflows checked this change (3 reviewers + critic, then a fix confirmer + fresh skeptic); every finding was fixed before the commit (REVIEW_LOG 8.1).
+- **Label:** G0-core CLOSED (PASS-SIMULATED at best); G0-full PARTIAL; Phase 1 NOT STARTED
+
 ## Unreleased: Phase 0 close-out (2026-11-27)
 
 - **Changed after an independent read-only review** (3 reviewers: evidence integrity, G0 gate table, security and footprint; findings in docs/delivery/REVIEW_LOG.md section 8):
@@ -13,7 +26,7 @@
   - repo tests: rtsps in the secret scan, a check for user-profile paths and account names, status headers, PROJECT_STATUS vs evidence.
 - **Added:** docs/delivery/APPROVALS.md (owner approvals with SHA-256 of the approved files and the bootstrap deviations), docs/phases/phase-0.md (Phase 0 report), docs/evidence/GOV-01, GOV-02, GOV-04 result.json.
 - **Tests run:** repo tests and capacity tests (results in docs/phases/phase-0.md section 10).
-- **Label:** PHASE 0 DONE; G0-core AWAITING-OWNER (fallback ADRs, rtt250, GOV-04 at PASS-SIMULATED)
+- **Label:** PHASE 0 DONE; G0-core then AWAITING-OWNER (closed by the next entry)
 
 ## Unreleased: WP 0.3 and 0.4 spikes (2026-11-26 to 2026-11-27)
 
@@ -23,8 +36,8 @@
 |---|---|---|---|---|
 | P0-1 PostgreSQL, RLS, definer, restore | PASS-LOCAL | 17/17 | 71 | d3d9659 |
 | P0-2 mock recorder loop | PASS-SIMULATED | 9/9 | 209 | 219cfa6 |
-| P0-3a RTSPS forward and auth hook | FAIL (native forward not TCP-only), fallback ADR 0004 Proposed | 12/13 | 291 | 3012657 |
-| P0-6 throttled uplink and rtt250 | FAIL (rtt250 not realised exactly), fallback ADR 0005 Proposed | 13/14 | 387 | f903ce4 |
+| P0-3a RTSPS forward and auth hook | FAIL (native forward not TCP-only), now FALLBACK-ADR (ADR 0004, accepted C-1) | 12/13 | 291 | 3012657 |
+| P0-6 throttled uplink and rtt250 | FAIL (rtt250 not realised exactly), now FALLBACK-ADR (ADR 0005, accepted C-2) | 13/14 | 387 | f903ce4 |
 | P0-4 detector benchmark | PASS-SIMULATED | 13/13 | 451 | 4b64445 |
 | P0-5 Next.js build RAM | PASS-SIMULATED (after close-out cap) | 4/4 | 1,934 default, 1,412 capped | b769dec |
 | P0-3b WHEP playback in Edge | PASS-SIMULATED | 7/7 | 626 | 78a5134 |

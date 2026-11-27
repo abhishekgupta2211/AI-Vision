@@ -1,6 +1,6 @@
 # ADR 0005: Edge pump
 
-- **Status:** Proposed: P0-6 outcome recorded 2026-11-27; the default is chosen at WP 4.0 (D-111, open item 'Default pump'), awaiting owner or lead acceptance
+- **Status:** P0-6 findings recorded 2026-11-27. The rtt250 fallback (required WP 4.5 re-measure) was Accepted by the owner on 2026-11-27 (decision C-2); C-2 covers only that condition. The P4 default pump stays Proposed until decision C-4, due before WP 4.0 (D-111).
 - **Date:** 2026-11-26
 - **Source:** decision log entries below (the log is authoritative; this ADR records them for the repository history).
 
@@ -59,7 +59,7 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
 
 - **FFmpeg start-up cost.** The cloud path is ready 5.3-5.5 s after the edge starts (native 1.9-2.1 s). Its first 33-46 frames per path are up to 5.0 s stale; it is live 1.1-1.6 s after ready.
 - **FFmpeg's extra delay.** The pump adds about 100 ms over the native forward. Case A's unshaped baseline shows the same gap: 101 ms vs 0.7 ms p50.
-- **Failed proof: the link was harsher than rtt250.** The shaper's realised one-way delay was p50 137-138 ms (p5 115, p95 154-155 ms), above the 125 +- 10 ms bound, so the RTT was about 270 ms rather than 250 ms. The likely causes are in-order release biasing burst delay upward, plus Windows timer granularity. The proof stays failed, and the uplink cap was respected. Because the link was harsher than specified, the stability result probably holds for rtt250 too, but that is an inference, not a measurement. **Fallback for the failed condition (Proposed):** the exact rtt250 case is re-measured in WP 4.5 (AC-17 includes a recorded rtt250 case) on the pump chosen at WP 4.0, after the shaper's in-order jitter model is corrected; or the owner waives the exact-rtt250 condition for G0-core. Until one of these is accepted, P0-6 stays FAIL and GOV-01 stays PARTIAL.
+- **Failed proof: the link was harsher than rtt250.** The shaper's realised one-way delay was p50 137-138 ms (p5 115, p95 154-155 ms), above the 125 +- 10 ms bound, so the RTT was about 270 ms rather than 250 ms. The likely causes are in-order release biasing burst delay upward, plus Windows timer granularity. The proof stays failed, and the uplink cap was respected. Because the link was harsher than specified, the stability result probably holds for rtt250 too, but that is an inference, not a measurement. **Fallback for the failed condition (Accepted by the owner on 2026-11-27, decision C-2):** the exact rtt250 case is re-measured in WP 4.5 (AC-17 includes a recorded rtt250 case) on the pump chosen at WP 4.0, after the shaper's in-order jitter model is corrected; or (not chosen) the owner waives the exact-rtt250 condition for G0-core. The owner chose the WP 4.5 re-measure; the WP 3.3 fault proxy must first realise 125 +- 10 ms one-way under in-order release. P0-6 evidence now records FALLBACK-ADR (proofs unchanged, 13 of 14).
 
 **Which pump recovers better: the native forward.**
 
@@ -70,7 +70,7 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
 
 **Under a sustained throttle below bitrate, neither pump gives usable live video.** About 30 % of frames are lost and the delay is 7-35 s. This is a product problem, not a pump problem. The edge has to detect and report a degraded uplink: native "write queue is full" errors, edge "reader is too slow" discards, or rising frame age. One sub profile per camera (D-143) keeps the needed uplink low.
 
-### Proposed default for P4 (Proposed, 2026-11-27 close-out; consistent with ADR 0004 and D-111; the decision log stays authoritative)
+### Proposed default for P4 (still Proposed: decision C-4 before WP 4.0; consistent with the accepted ADR 0004 fallback and D-111; the decision log stays authoritative)
 
 - **P4 loopback G4-core (WP 4.0): native forward with the dev-CA `destFingerprint`**, as D-111 states. It recovers best (0.55 s vs 8.7 s after a 30 s cut) and is the only pump that pins. The P0-3a conditions apply:
   - set the edge's `udpMaxPayloadSize` to at least the largest camera RTP packet plus 10;
@@ -81,5 +81,5 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
   - real uplinks that drop packets;
   - the edge `writeQueueSize` tuning that sets how often the native forward resets under a throttle;
   - real camera bitrates and packet sizes;
-  - an exact-rtt250 rerun with a corrected jitter model (optional; the measured link was harsher);
+  - the exact rtt250 case: a **required** re-measure in WP 4.5 (AC-17) on the pump chosen at WP 4.0, after the WP 3.3 fault proxy realises 125 +- 10 ms one-way under in-order release (owner decision C-2; not optional, not waived);
   - production media TLS mode (P8, F18).

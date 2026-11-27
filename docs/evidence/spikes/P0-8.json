@@ -1580,6 +1580,18 @@
       ],
       "status_before": "PASS-SIMULATED",
       "status_after": "PASS-SIMULATED"
+    },
+    {
+      "id": "P0-8-owner-accept",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "owner accepted GOV-04 at PASS-SIMULATED (C-3)",
+      "fields": [
+        "owner_acceptance"
+      ],
+      "status_before": "PASS-SIMULATED",
+      "status_after": "PASS-SIMULATED"
     }
-  ]
+  ],
+  "owner_acceptance": "Owner accepted on 2026-11-27 (docs/delivery/OWNER_DECISIONS.md section 0, docs/delivery/APPROVALS.md A-4): decision C-3, PASS-SIMULATED with the four recorded deviations satisfies the G0-core GOV-04 row."
 }

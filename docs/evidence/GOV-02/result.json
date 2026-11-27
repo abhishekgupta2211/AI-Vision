@@ -3,7 +3,7 @@
   "title": "Documents, status words and capacity model are honest and reproducible",
   "status": "PARTIAL",
   "level": "L1",
-  "commit": "18e0a8a",
+  "commit": "phase-0-core (annotated local tag on the commit that records the owner acceptance)",
   "evaluated": "2026-11-27",
   "simulated": [],
   "artefacts": [
@@ -11,8 +11,18 @@
     "tests/repo/test_capacity.py",
     "docs/phases/phase-0.md",
     "PROJECT_STATUS.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "README.md"
   ],
-  "notes": "G0-core part: 8 core documents present, updated at the close-out and tested (status headers, PROJECT_STATUS vs evidence, phase report headings); capacity model reproducible (T-SCL-56). G0-full part open: SCALABILITY_PLAN tables generated from model.json, price classes, node budgets, the 30-file T-SCL-55 full set.",
-  "by": "Phase 0 close-out (docs/phases/phase-0.md)"
+  "notes": "G0-core part met (PASS-LOCAL, no stand-in): the 8 core documents are present, current and tested (status headers, PROJECT_STATUS against row evidence, phase report headings, T-SCL-55 8-file subset), and the capacity model is reproducible (T-SCL-56). The row status stays PARTIAL only because of the G0-full part: SCALABILITY_PLAN tables generated from model.json, price classes, the 5 node budgets and the 30-file T-SCL-55 full set are open.",
+  "by": "Phase 0 owner acceptance (scripts/py/amend_p0_evidence.py)",
+  "gate_status": {
+    "G0-core": "PASS-LOCAL",
+    "G0-full": "PARTIAL"
+  },
+  "gate_status_by": "agent assessment at the Phase 0 close-out, checked by tests/repo (not an owner decision)",
+  "previous": {
+    "status": "PARTIAL",
+    "commit": "18e0a8a"
+  }
 }

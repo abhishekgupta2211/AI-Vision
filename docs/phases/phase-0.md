@@ -1,8 +1,8 @@
 # Phase 0 report: audit, plan, spikes
 
-> **Status: PHASE 0 DONE, G0-core AWAITING OWNER DECISIONS (2026-11-27).** Branch `build/poc-phases-0-8`, local git only, nothing pushed. Phase 1 has not started. Every status below is capped by `tests/acceptance/max_status.py`: a run with any simulated component claims at most PASS-SIMULATED.
+> **Status: PHASE 0 DONE, G0-core CLOSED (2026-11-27; owner accepted decisions C-1 to C-3; local tag `phase-0-core`).** Branch `build/poc-phases-0-8`, local git only, nothing pushed. Phase 1 has not started. Every status below is capped by `tests/acceptance/max_status.py`: a run with any simulated component claims at most PASS-SIMULATED.
 
-**In one paragraph.** The toolchain was installed from the owner-approved manifest only (commit 7ef947b): 7 tools, 31 Python wheels, 50 npm packages, every pin verified, PostgreSQL attestation verified. The RAM and disk guards and the heavy-job lock were built and tested before any heavy work. Nine spikes ran one at a time. Seven pass (one at PASS-LOCAL, six at PASS-SIMULATED, one of them a recorded fact). Two fail one proof each (P0-3a, P0-6) and have Proposed fallback ADRs. P0-8 showed that the whole M1 stack fits this 7.97 GB PC: frame age p95 0.63 s, at least 589 MB RAM free. An independent review then found 27 issues, mostly about documentation honesty. The fixable ones were fixed in the close-out commit. Eight owner decisions remain (section 11).
+**In one paragraph.** The toolchain was installed from the owner-approved manifest only (commit 7ef947b): 7 tools, 31 Python wheels, 50 npm packages, every pin verified, PostgreSQL attestation verified. The RAM and disk guards and the heavy-job lock were built and tested before any heavy work. Nine spikes ran one at a time. Seven pass (one at PASS-LOCAL, six at PASS-SIMULATED, one of them a recorded fact). Two fail one proof each (P0-3a, P0-6); the owner accepted their fallback ADRs, so they record FALLBACK-ADR. P0-8 showed that the whole M1 stack fits this 7.97 GB PC: frame age p95 0.63 s, at least 589 MB RAM free. An independent review then found 27 issues, mostly about documentation honesty. The fixable ones were fixed in the close-out commit. The owner then accepted decisions C-1 to C-3, which closed G0-core; five decisions (C-4 to C-8) remain open (section 11).
 
 ## 1. Implemented
 
@@ -11,7 +11,7 @@
 | WP 0.0 repo and guards | `scripts/aiv.ps1` CLI (env, guard, heavy, preflight, verify-locks, bootstrap, audit, doctor, test); per-process environment that keeps TEMP, caches and tool data inside `D:\AI Vision`; heavy lock with RAM guard (warn < 700 MB, refuse < 200 MB or > 90 % commit) and disk guard (refuse < 8 GiB heavy, < 10 GiB bootstrap); lock wait 480 s then exit 75; uv workspace with six stub packages | done |
 | WP 0.1 bootstrap | Pre-install gates (live metadata for every pin, lock files unchanged since 7ef947b), verified download and extraction of 7 tools, `uv pip sync --require-hashes` of 31 wheels, frozen pnpm install of exactly 50 packages with scripts disabled | done |
 | WP 0.2 documents | 87 design documents (commit 7644e8b), updated at this close-out | done |
-| WP 0.3 spikes | P0-1, P0-2, P0-3a, P0-3b, P0-4, P0-6, P0-8 with evidence JSON and ADR findings | review (two Proposed fallbacks) |
+| WP 0.3 spikes | P0-1, P0-2, P0-3a, P0-3b, P0-4, P0-6, P0-8 with evidence JSON and ADR findings | done (two owner-accepted fallbacks) |
 | WP 0.4 web spikes | P0-5 (Next.js build RAM), P0-7 (service worker fact) | done |
 | WP 0.5 capacity | `docs/capacity/model.py` and `model.json`, f32 default, bf16 sensitivity row, measured PC values (tag M) | review (price classes and node budgets open) |
 
@@ -72,35 +72,35 @@ P0-4 on synthetic frames (no camera footage): YOLOX-Tiny 416 f32, model hash equ
 |---|---|---|---|---|---|---|
 | P0-1 PostgreSQL and RLS | PASS-LOCAL | 17/17 | 71 | see run record | 11 | spikes/P0-1.json |
 | P0-2 mock recorder | PASS-SIMULATED | 9/9 | 209 | 57 (other programs; two 4 s dips) | 8 | spikes/P0-2.json |
-| P0-3a RTSPS forward and hook | FAIL, fallback ADR 0004 (Proposed) | 12/13 | 291 | see run record | 10 | spikes/P0-3a.json |
+| P0-3a RTSPS forward and hook | FALLBACK-ADR (ADR 0004, accepted C-1) | 12/13 | 291 | see run record | 10 | spikes/P0-3a.json |
 | P0-3b WHEP in Edge | PASS-SIMULATED | 7/7 | 626 | 688 | 3 | spikes/P0-3b.json |
 | P0-4 detector benchmark | PASS-SIMULATED | 13/13 | 451 | see run record | 14 | spikes/P0-4.json |
 | P0-5 Next.js build | PASS-SIMULATED | 4/4 | 1,934 | 657 | 1 | spikes/P0-5.json |
-| P0-6 throttled uplink | FAIL, fallback ADR 0005 (Proposed) | 13/14 | 387 | 335 | 55 | spikes/P0-6.json |
+| P0-6 throttled uplink | FALLBACK-ADR (ADR 0005, accepted C-2) | 13/14 | 387 | 335 | 55 | spikes/P0-6.json |
 | P0-7 service worker | PASS-SIMULATED (fact recorded) | 9/9 | 399 | see run record | 2 | spikes/P0-7.json |
 | P0-8 M1 footprint (GOV-04) | PASS-SIMULATED | 17/17 | 1,195 | 589 | 21 | spikes/P0-8.json, ram.json |
 
-Acceptance rows: GOV-01 PARTIAL, GOV-02 PARTIAL, GOV-04 PASS-SIMULATED (docs/evidence/GOV-*/result.json). Repo tests at the close-out commit: 33 passed, 0 failed (the 27 earlier tests, including the 3 capacity tests, plus 6 close-out checks).
+Acceptance rows: GOV-01 PASS-SIMULATED (after the owner accepted C-1 and C-2), GOV-02 PARTIAL, GOV-04 PASS-SIMULATED (accepted for G0-core, C-3) (docs/evidence/GOV-*/result.json). Repo tests at the close-out commit: 33 passed, 0 failed (the 27 earlier tests, including the 3 capacity tests, plus 6 close-out checks). After the owner acceptance: 35 passed, 0 failed (two more checks: GOV-01 is derived from the spike statuses; row history and per-gate values match the committed records and the cap).
 
 **Resource use.** Heavy-lock time in Phase 0: about 129 minutes. The highest stack peak was 1,195 MB private (P0-8, whole run). The lowest available memory in a passing window was 589 MB. Disk inside `D:\AI Vision`, measured with du (hard links counted once): `.tools` 754 MB, `.local` 1,436 MB (venv, caches, node_modules, spike runs and raw samples), docs 6 MB; about 2.2 GB in total without .git. D: still had about 145 GiB free.
 
 ## 11. Gates
 
-**G0-core**
+**G0-core: CLOSED on 2026-11-27** (owner accepted C-1 to C-3; docs/delivery/APPROVALS.md A-4)
 
 | Criterion | Verdict |
 |---|---|
 | P0-1, P0-2, P0-3b, P0-4, P0-5, P0-8 pass | met (P0-1 PASS-LOCAL, the rest PASS-SIMULATED) |
-| P0-3a and P0-6 pass or have a fallback ADR | **awaiting** owner or lead acceptance of the Proposed fallbacks (decisions C-1, C-2) |
-| P0-8: frame-age p95 <= 1.0 s and >= 300 MB available over 10 min | met at PASS-SIMULATED, with 4 recorded deviations (decision C-3) |
+| P0-3a and P0-6 pass or have a fallback ADR | met: owner-accepted fallbacks in ADR 0004 (C-1) and ADR 0005 (C-2); evidence status FALLBACK-ADR |
+| P0-8: frame-age p95 <= 1.0 s and >= 300 MB available over 10 min | met at PASS-SIMULATED, with 4 recorded deviations; accepted by the owner (C-3) |
 | aiv doctor -Strict exits 0; every pinned hash verified | met |
 | Heavy lock and guards | met (real 480 s wait; decisions with injected readings) |
-| 8 core documents, gates.yaml, GAP_MATRIX, REVIEW_LOG, ADRs committed and current | met at the close-out commit |
+| 8 core documents, gates.yaml, GAP_MATRIX, REVIEW_LOG, ADRs committed and current | met (README refreshed with the acceptance commit). GOV-02 row: its G0-core part is met by the agent's assessment, checked by the repo tests (gate_status G0-core PASS-LOCAL; not an owner decision); the row stays PARTIAL only for its G0-full part |
 | WORKPACKAGES size and heavy minutes | met (estimates; owner time-box check is decision C-7) |
 
-**G0-full:** partial. Done: P0-7 fact, capacity model reproducible (T-SCL-56), external-needs refreshed, extra-download request answered for P0 (decision C-8). Open: SCALABILITY_PLAN tables generated from model.json, price classes and the 5 node budgets in the model, the 30-file T-SCL-55 full set, the B4 part of CAP-01 (moved to WP 6.2).
+**G0-full:** partial. Done: P0-7 fact, capacity model reproducible (T-SCL-56), external-needs refreshed. Open: the extra-download request (decision C-8, awaiting the owner; recommended 'not now', line_crossing stays PLANNED), SCALABILITY_PLAN tables generated from model.json, price classes and the 5 node budgets in the model, the 30-file T-SCL-55 full set, the B4 part of CAP-01 (moved to WP 6.2).
 
-**Owner decisions needed** (docs/delivery/OWNER_DECISIONS.md section 0): C-1 accept the P0-3a fallback; C-2 rtt250 re-measure in WP 4.5 or waiver; C-3 accept GOV-04 at PASS-SIMULATED; C-4 native-forward UDP binds for WP 4.0; C-5 remove the two firewall rules (admin); C-6 delete one pnpm state file and helper files outside the project; C-7 time box; C-8 Table B downloads later.
+**Owner decisions** (docs/delivery/OWNER_DECISIONS.md section 0): C-1, C-2 and C-3 accepted on 2026-11-27 (rtt250 re-measure in WP 4.5 chosen for C-2). Still open: C-4 native-forward UDP binds for WP 4.0; C-5 remove the two firewall rules (admin); C-6 delete one pnpm state file and helper files outside the project; C-7 time box; C-8 Table B downloads later.
 
 ## 12. Known issues
 
@@ -126,4 +126,4 @@ None for Phase 0. From P9: provider and region decision, a VM with public IPv4 a
 
 ## 15. Next
 
-Phase 1 does **not** start until the owner says so. When it does: settle decisions C-1 to C-8; then WP 1.0 contract freeze, WP 1.1 migrations 0001-0004 with the DEFINER_ACCESS generator (P0-1 showed it is needed), WP 1.2 app shells, WP 1.3 tooling (including `aiv clean phase0` and deeper doctor checks). The pump choice (decision C-4) is needed before WP 4.0.
+Phase 1 does **not** start until the owner says so. When it does: settle decisions C-4 to C-8 where they block (C-7 before P1; C-4 and C-5 before WP 4.0); then WP 1.0 contract freeze, WP 1.1 migrations 0001-0004 with the DEFINER_ACCESS generator (P0-1 showed it is needed), WP 1.2 app shells, WP 1.3 tooling (including `aiv clean phase0` and deeper doctor checks). The pump choice (decision C-4) is needed before WP 4.0.

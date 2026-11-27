@@ -4,18 +4,18 @@
 > Phase(s): P0, updated per gate. Where this document and [DECISIONS_LOG.md](../DECISIONS_LOG.md) differ, the decision log wins (D-001).
 > Proposed defaults apply only where stated and only until the owner decides otherwise.
 
-## 0. Phase 0 close-out: decisions needed before G0-core closes and before P1 (2026-11-27)
+## 0. Phase 0 close-out decisions (2026-11-27; C-1 to C-3 accepted, G0-core closed; C-4 to C-8 open)
 
-| # | Decision | Recommendation | Why it matters | Needed by |
-|---|---|---|---|---|
-| C-1 | Accept the Proposed P0-3a fallback in ADR 0004 (neither pump meets every rule on Windows; loopback G4-core keeps D-111's native forward, production media TLS stays P8 / F18) | Accept | Without it, P0-3a counts as FAIL without a fallback and GOV-01 stays PARTIAL | G0-core |
-| C-2 | P0-6 rtt250 condition: accept re-measuring the exact rtt250 case in WP 4.5 (AC-17 rtt250) after the shaper's jitter model is fixed, or waive it for G0-core | Accept the WP 4.5 re-measure | The realised link was harsher (one-way p50 137-138 ms vs 125 +- 10 ms); stability held | G0-core |
-| C-3 | GOV-04 at PASS-SIMULATED: accept that the capped status satisfies this G0-core row, with the four recorded deviations (lighter mock variant, AI sampling method changed after the spec-literal variant failed in smoke, Chrome open, FFmpeg pump) | Accept, or ask for one rerun with the spec mock and the browser closed (about 20 min heavy) | max_status caps any run with a mock recorder at PASS-SIMULATED, so the matrix's old 'PASS-LOCAL' target cannot be reached here | G0-core |
-| C-4 | Native forward UDP binds on this PC for WP 4.0: accept them, or use the FFmpeg pump (loopback only, `-tls_verify 0`) as the loopback default | Accept the native forward and remove the two accidental firewall rules (admin) | The native forward recovers 16x faster and is the only pump that pins | Before WP 4.0 |
-| C-5 | Remove the two inbound Block firewall rules for `mediamtx.exe` (administrator), or accept them explicitly | Remove | Lasting system change made by Windows during P0-3a; the Phase 0 rule said no firewall rules | Any time; before WP 4.0 |
-| C-6 | Delete `%LOCALAPPDATA%\pnpm-state\pnpm-state.json` (written by pnpm 11 during the npm bootstrap) and the agent helper files in `%LOCALAPPDATA%\Temp` | Delete | Files outside `D:\AI Vision`; deleting needs owner approval | Any time |
-| C-7 | Core scope time box: G0-core..G7-core is about 812 agent-hours and 1,327 heavy-lock minutes [E] (docs/delivery/WORKPACKAGES.md, per-gate sums), of which P0 used 72 h and 127 min | Owner compares with available time; cuts follow the stated order | Open item 'Core scope time box' | Before P1 |
-| C-8 | Extra downloads (Table B: 4 CC BY 4.0 clips, yolox_nano, yolox_s; later age, promtool, HAProxy, hadolint, Inno Setup) | Not now: line_crossing stays PLANNED; ask again before WP 6.5b and WP 8.6 | This is the P0 'extra-download request'; answering 'not now' closes it for P0 | WP 6.5b / WP 8.6 |
+| # | Decision | Recommendation | Why it matters | Needed by | Outcome |
+|---|---|---|---|---|---|
+| C-1 | Accept the Proposed P0-3a fallback in ADR 0004 (neither pump meets every rule on Windows; loopback G4-core keeps D-111's native forward, production media TLS stays P8 / F18) | Accept | Without it, P0-3a counts as FAIL without a fallback and GOV-01 stays PARTIAL | G0-core | **Accepted by the owner, 2026-11-27** ("Haan, accept"; recommendation taken; docs/delivery/APPROVALS.md A-4) |
+| C-2 | P0-6 rtt250 condition: accept re-measuring the exact rtt250 case in WP 4.5 (AC-17 rtt250) after the shaper's jitter model is fixed, or waive it for G0-core | Accept the WP 4.5 re-measure | The realised link was harsher (one-way p50 137-138 ms vs 125 +- 10 ms); stability held | G0-core | **Accepted by the owner, 2026-11-27** ("Haan, accept"; recommendation taken; docs/delivery/APPROVALS.md A-4) |
+| C-3 | GOV-04 at PASS-SIMULATED: accept that the capped status satisfies this G0-core row, with the four recorded deviations (lighter mock variant, AI sampling method changed after the spec-literal variant failed in smoke, Chrome open, FFmpeg pump) | Accept, or ask for one rerun with the spec mock and the browser closed (about 20 min heavy) | max_status caps any run with a mock recorder at PASS-SIMULATED, so the matrix's old 'PASS-LOCAL' target cannot be reached here | G0-core | **Accepted by the owner, 2026-11-27** ("Haan, accept"; recommendation taken; docs/delivery/APPROVALS.md A-4) |
+| C-4 | Native forward UDP binds on this PC for WP 4.0: accept them, or use the FFmpeg pump (loopback only, `-tls_verify 0`) as the loopback default | Accept the native forward and remove the two accidental firewall rules (admin) | The native forward recovers 16x faster and is the only pump that pins | Before WP 4.0 | Open |
+| C-5 | Remove the two inbound Block firewall rules for `mediamtx.exe` (administrator), or accept them explicitly | Remove | Lasting system change made by Windows during P0-3a; the Phase 0 rule said no firewall rules | Any time; before WP 4.0 | Open |
+| C-6 | Delete `%LOCALAPPDATA%\pnpm-state\pnpm-state.json` (written by pnpm 11 during the npm bootstrap) and the agent helper files in `%LOCALAPPDATA%\Temp` | Delete | Files outside `D:\AI Vision`; deleting needs owner approval | Any time | Open |
+| C-7 | Core scope time box: G0-core..G7-core is about 812 agent-hours and 1,327 heavy-lock minutes [E] (docs/delivery/WORKPACKAGES.md, per-gate sums), of which P0 used 72 h and 127 min | Owner compares with available time; cuts follow the stated order | Open item 'Core scope time box' | Before P1 | Open |
+| C-8 | Extra downloads (Table B: 4 CC BY 4.0 clips, yolox_nano, yolox_s; later age, promtool, HAProxy, hadolint, Inno Setup) | Not now: line_crossing stays PLANNED; ask again before WP 6.5b and WP 8.6 | This is the P0 'extra-download request'; answering 'not now' closes it for P0 | WP 6.5b / WP 8.6 | Open |
 
 ## 1. Decisions requiring owner approval
 
@@ -52,7 +52,7 @@ Also pending owner approval: Table B downloads (4 CC BY evaluation clips, yolox_
 
 | Item | Why | Decide by |
 |---|---|---|
-| Default pump and production media TLS mode (native forward with fingerprint vs MediaRelay) | Spike-decided per D-015/D-111; P0-6 and F-spikes not run yet | Loopback default at G4-core entry (WP 4.0); production mode at P8 (F18 with 8/16 streams) |
+| Default pump and production media TLS mode (native forward with fingerprint vs MediaRelay) | Spike-decided per D-015/D-111. P0-3a and P0-6 ran 2026-11-27; the ADR 0004 fallback and the ADR 0005 rtt250 fallback were accepted (C-1, C-2); the loopback default stays D-111's native forward subject to C-4 (before WP 4.0); F-spikes not run yet | Loopback default at G4-core entry (WP 4.0); production mode at P8 (F18 with 8/16 streams) |
 | Whether the loopback SourceGate becomes mandatory | Depends on F7 meeting non-running-path delete p99 <= 3 s with 8 channels on the minimum host | P4 entry gate (WP 4.0) |
 | Code-signing certificate (OV, cloud HSM), custody of 2 offline Ed25519 update keys (also roots for the revocation-key certificate per D-225), 2 backup-key custodians | P8 uses test keys only; production edge updates, revocation notices and backups need real custody | Before P9 pilot distribution |
 | Default edge update policy (notify proposed), pilot tenant list, support policy (who, which countries, maximum minutes), escalation defaults | Seeds for P8 features | Before WP 8.1/8.3 |

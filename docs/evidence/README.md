@@ -9,4 +9,6 @@ Each acceptance row writes `docs/evidence/<id>/result.json`:
 
 `{id, status, level, commit, started, ended, env, simulated[], artefacts[], covers_run[], notes}`
 
+Optional fields used since the Phase 0 close-out: `amendments[]` (post-run edits: id, date, by, reason, fields, status before and after), `fallback_adr` and `fallback_decision` (a FALLBACK-ADR spike names its ADR and the owner decision that accepted it), `previous` (status and commit of the record this one replaced, as committed), and `gate_status` with `gate_status_by` (a row that spans two gates states each part; every value is capped by max_status and says who assessed it).
+
 Status values are capped by `tests/acceptance/max_status.py`; L4 rows cannot be written by a local script; PASS-REAL needs an operator `run.json` (device, firmware, network, date).

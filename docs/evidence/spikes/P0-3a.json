@@ -1,7 +1,7 @@
 {
   "id": "P0-3a",
   "question": "Can an edge MediaMTX 1.21.4 forward a camera stream to the cloud MediaMTX over RTSPS with a pinned self-signed certificate (wrong fingerprint refused), using TCP only, and what exactly does the cloud's HTTP auth hook receive and how does MediaMTX treat each kind of hook answer?",
-  "status": "FAIL",
+  "status": "FALLBACK-ADR",
   "level": "L1",
   "commit": "5e8c7a2",
   "started": "2026-11-27T05:13:28+00:00",
@@ -1821,7 +1821,7 @@
   "adr": "docs/adr/0004-media-server.md",
   "notes": "Forward methods: MediaMTX 1.21.4 documents a native path-level forward list (reference mediamtx.yml, 'Default path settings -> Forward': forward[].dest rtsp(s)://..., forward[].destFingerprint) and no runOnReady (its hooks are runOnInit/runOnDemand/runOnAvailable/runOnOnline/runOnRead...), so the FFmpeg pump runs from runOnAvailable. MediaMTX splits runOn* commands itself and treats backslashes as escapes, so the pump's ffmpeg.exe is given as a forward-slash path relative to the edge's working directory. The cloud uses rtspEncryption optional (plain 8554 and RTSPS 8322 at once), rtspTransports [tcp], rtspAuthMethods [basic] and authMethod http with authHTTPExclude api+metrics (both bound to 127.0.0.1). Cloud, edge and mock ran at logLevel debug so that every RTSP SETUP (Transport, User-Agent) is in their logs; MediaMTX redacts Authorization there but prints the native forward's MIKEY KeyMgmt header, whose URI contains the edge publisher's user and password in clear text (git-ignored .local logs only; scrubbed here). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-3a and scrubbed (with their Basic encodings) from this file; hook records show password and token only as '***'. The certificate and key are throwaway (30 days) and were never added to any trust store. The stalling RTSPS stub (cloud_edge_helpers.StallingRtspsStub) ran on 127.0.0.1:8322 only after the cloud was stopped. All processes were stopped after the run (measurements.cleanup).",
   "fallback_adr": "docs/adr/0004-media-server.md",
-  "g0_rule": "FAIL with a fallback ADR (G0-core: 'pass or have a fallback ADR'). The fallback in ADR 0004 is Proposed and needs owner or lead acceptance before GOV-01 can be counted as met.",
+  "g0_rule": "FALLBACK-ADR: the one failed proof (native forward not TCP-only) is covered by the fallback in ADR 0004, which the owner accepted (decision C-1). Owner accepted on 2026-11-27 (docs/delivery/OWNER_DECISIONS.md section 0, docs/delivery/APPROVALS.md A-4). Proofs are unchanged: 12 of 13 pass.",
   "amendments": [
     {
       "id": "P0-3a-closeout",
@@ -1836,6 +1836,30 @@
       ],
       "status_before": "FAIL",
       "status_after": "FAIL"
+    },
+    {
+      "id": "P0-3a-owner-accept",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "owner accepted the ADR 0004 fallback (C-1)",
+      "fields": [
+        "status",
+        "g0_rule"
+      ],
+      "status_before": "FAIL",
+      "status_after": "FALLBACK-ADR"
+    },
+    {
+      "id": "P0-3a-decision-id",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "record which owner decision accepted the fallback (verification review)",
+      "fields": [
+        "fallback_decision"
+      ],
+      "status_before": "FALLBACK-ADR",
+      "status_after": "FALLBACK-ADR"
     }
-  ]
+  ],
+  "fallback_decision": "C-1"
 }

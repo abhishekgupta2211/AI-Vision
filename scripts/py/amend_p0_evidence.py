@@ -1,14 +1,18 @@
 """Phase 0 close-out amendments to committed evidence (review wf_7a3eaaf6-41f, 2026-11-27).
 
 Every change made here is recorded inside the amended file under "amendments" (date, script, reason, fields), so
-post-run edits are visible and reproducible. No measured number is changed; statuses only move DOWN through
-tests/acceptance/max_status.py when a stand-in is now declared in simulated[].
+post-run edits are visible and reproducible. No measured number is changed. The default mode only lowers statuses, through
+tests/acceptance/max_status.py, when a stand-in is now declared in simulated[]. --owner-acceptance raises statuses, and only on
+the recorded owner decisions C-1 to C-3 (docs/delivery/APPROVALS.md A-4): P0-3a and P0-6 FAIL -> FALLBACK-ADR (proofs unchanged),
+GOV-01 derived from the spike statuses, GOV-04 accepted at PASS-SIMULATED.
 
 Run: .local\\.venv\\Scripts\\python.exe -I scripts\\py\\amend_p0_evidence.py   (idempotent: an amendment id is applied once)
+     ... amend_p0_evidence.py --owner-acceptance   records the owner's acceptance of decisions C-1, C-2, C-3 (2026-11-27)
 """
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -192,7 +196,119 @@ def guard(d: dict) -> list:
     return ["simulated", "note"]
 
 
+# --- Owner acceptance of the Phase 0 close-out decisions C-1, C-2, C-3 (2026-11-27, docs/delivery/APPROVALS.md A-4)
+ACCEPTED = "Owner accepted on 2026-11-27 (docs/delivery/OWNER_DECISIONS.md section 0, docs/delivery/APPROVALS.md A-4)"
+
+
+def p0_3a_accept(d: dict) -> list:
+    d["status"] = "FALLBACK-ADR"
+    d["g0_rule"] = ("FALLBACK-ADR: the one failed proof (native forward not TCP-only) is covered by the fallback in ADR 0004, which the "
+                    f"owner accepted (decision C-1). {ACCEPTED}. Proofs are unchanged: 12 of 13 pass.")
+    return ["status", "g0_rule"]
+
+
+def p0_6_accept(d: dict) -> list:
+    d["status"] = "FALLBACK-ADR"
+    d["g0_rule"] = ("FALLBACK-ADR: the one failed proof (rtt250 not realised exactly; one-way p50 137-138 ms against 125 +- 10 ms) is "
+                    "covered by the fallback in ADR 0005, which the owner accepted (decision C-2): the exact rtt250 case is re-measured "
+                    "in WP 4.5 (AC-17) after the WP 3.3 fault proxy realises 125 +- 10 ms under in-order release. "
+                    f"{ACCEPTED}. Proofs are unchanged: 13 of 14 pass.")
+    return ["status", "g0_rule"]
+
+
+def gov04_accept(d: dict) -> list:
+    d["owner_acceptance"] = (f"{ACCEPTED}: decision C-3, PASS-SIMULATED with the four recorded deviations satisfies the G0-core GOV-04 row.")
+    return ["owner_acceptance"]
+
+
+def p0_3a_decision(d: dict) -> list:
+    d["fallback_decision"] = "C-1"
+    return ["fallback_decision"]
+
+
+def p0_6_decision(d: dict) -> list:
+    d["fallback_decision"] = "C-2"
+    return ["fallback_decision"]
+
+
+def ram_verdict_accept(d: dict) -> list:
+    d["verdict"] = d["verdict"] + " The owner accepted PASS-SIMULATED for this row on 2026-11-27 (decision C-3, APPROVALS A-4)."
+    return ["verdict"]
+
+
+SPIKES_FOR_GOV01 = ["P0-1", "P0-2", "P0-3a", "P0-3b", "P0-4", "P0-5", "P0-6", "P0-7", "P0-8"]
+CLOSED_SPIKE_STATUSES = {"PASS-SIMULATED", "PASS-LOCAL", "PASS-REAL", "FALLBACK-ADR"}
+COMMIT_REF = "phase-0-core (annotated local tag on the commit that records the owner acceptance)"
+
+
+def gov01_requested() -> tuple[str, str]:
+    """GOV-01 is derived from the spike evidence, never set by hand (review R8-04)."""
+    statuses = {s: load(EV / "spikes" / f"{s}.json")["status"] for s in SPIKES_FOR_GOV01}
+    open_ = {s: st for s, st in statuses.items() if st not in CLOSED_SPIKE_STATUSES}
+    summary = ", ".join(f"{s} {st}" for s, st in statuses.items())
+    return ("PARTIAL" if open_ else "PASS-SIMULATED"), summary
+
+
+def rows() -> dict:
+    g1, summary = gov01_requested()
+    return {
+        "GOV-01": {"title": "Spikes close unknowns or select a fallback", "requested": g1,
+                   "simulated": ["mock recorder", "loopback network", "synthetic video and frames", "spike web app"],
+                   "artefacts": [f"docs/evidence/spikes/{s}.json" for s in SPIKES_FOR_GOV01] + ["docs/adr/0004-media-server.md", "docs/adr/0005-edge-pump.md"],
+                   "notes": f"Derived from the spike evidence ({summary}). PASS-SIMULATED only when every spike is PASS-*, records its fact, or "
+                            "is FALLBACK-ADR with an owner-accepted fallback (P0-3a: ADR 0004, decision C-1; P0-6: ADR 0005, decision C-2). "
+                            f"Capped at PASS-SIMULATED because the spikes use a mock recorder and loopback. {ACCEPTED}."},
+        "GOV-02": {"title": "Documents, status words and capacity model are honest and reproducible", "requested": "PARTIAL", "simulated": [],
+                   "gate_status": {"G0-core": "PASS-LOCAL", "G0-full": "PARTIAL"},
+                   "gate_status_by": "agent assessment at the Phase 0 close-out, checked by tests/repo (not an owner decision)",
+                   "artefacts": ["tests/repo/test_repo.py", "tests/repo/test_capacity.py", "docs/phases/phase-0.md", "PROJECT_STATUS.md", "CHANGELOG.md", "README.md"],
+                   "notes": "G0-core part met (PASS-LOCAL, no stand-in): the 8 core documents are present, current and tested (status headers, "
+                            "PROJECT_STATUS against row evidence, phase report headings, T-SCL-55 8-file subset), and the capacity model is "
+                            "reproducible (T-SCL-56). The row status stays PARTIAL only because of the G0-full part: SCALABILITY_PLAN tables "
+                            "generated from model.json, price classes, the 5 node budgets and the 30-file T-SCL-55 full set are open."},
+        "GOV-04": {"title": "M1 footprint (P0-8, Profile M)", "requested": "PASS-SIMULATED",
+                   "simulated": ["mock recorder (alwaysAvailableFile variant)", "loopback node", "AI stand-in at 3 fps", "spike web app"],
+                   "artefacts": ["docs/evidence/ram.json", "docs/evidence/spikes/P0-8.json"],
+                   "notes": "Frame-age p95 0.629 s (<= 1.0 s) and minimum available 589 MB (>= 300 MB) over 600 s; not PARTIAL. Four deviations "
+                            f"are recorded in ram.json. The owner accepted PASS-SIMULATED for this G0-core row (decision C-3). {ACCEPTED}."},
+    }
+
+
+def write_rows() -> None:
+    for rid, r in rows().items():
+        out = EV / rid / "result.json"
+        old = load(out) if out.exists() else {}
+        doc = {"id": rid, "title": r["title"], "status": cap(r["requested"], level="L1", simulated=r["simulated"]), "level": "L1",
+               "commit": COMMIT_REF, "evaluated": DATE, "simulated": r["simulated"], "artefacts": r["artefacts"], "notes": r["notes"],
+               "by": f"Phase 0 owner acceptance ({SCRIPT})"}
+        if "gate_status" in r:
+            doc["gate_status"] = r["gate_status"]
+            doc["gate_status_by"] = r["gate_status_by"]
+        same = {k: v for k, v in old.items() if k != "previous"} == doc
+        if same:
+            print(f"skip row {rid}")
+            continue
+        doc["previous"] = old.get("previous") if old.get("commit") == COMMIT_REF else {"status": old.get("status"), "commit": old.get("commit")}
+        save(out, doc)
+        print(f"row {rid}: {old.get('status')} -> {doc['status']}")
+
+
+def accept() -> int:
+    S = EV / "spikes"
+    amend(S / "P0-3a.json", "P0-3a-owner-accept", "owner accepted the ADR 0004 fallback (C-1)", p0_3a_accept)
+    amend(S / "P0-6.json", "P0-6-owner-accept", "owner accepted the ADR 0005 rtt250 fallback (C-2)", p0_6_accept)
+    amend(S / "P0-3a.json", "P0-3a-decision-id", "record which owner decision accepted the fallback (verification review)", p0_3a_decision)
+    amend(S / "P0-6.json", "P0-6-decision-id", "record which owner decision accepted the fallback (verification review)", p0_6_decision)
+    amend(EV / "ram.json", "ram-owner-accept", "owner accepted GOV-04 at PASS-SIMULATED (C-3)", gov04_accept)
+    amend(EV / "ram.json", "ram-owner-accept-verdict", "verdict no longer conditional after C-3 (verification review)", ram_verdict_accept)
+    amend(S / "P0-8.json", "P0-8-owner-accept", "owner accepted GOV-04 at PASS-SIMULATED (C-3)", gov04_accept)
+    write_rows()
+    return 0
+
+
 def main() -> int:
+    if "--owner-acceptance" in sys.argv:
+        return accept()
     S = EV / "spikes"
     amend(S / "P0-1.json", "P0-1-closeout", "remove the Windows account name; link the heavy-lock run record and earlier attempts", p0_1)
     amend(S / "P0-2.json", "P0-2-closeout", "correct the RAM-dip note, set adr, list the earlier attempt", p0_2)
@@ -203,7 +319,8 @@ def main() -> int:
     amend(S / "P0-7.json", "P0-7-closeout", "declare the stand-ins (status capped); PASS means fact recorded", p0_7)
     amend(S / "P0-8.json", "P0-8-closeout", "state deviations and one peak definition; record the earlier hand patch", p0_8)
     amend(EV / "ram.json", "ram-closeout", "state deviations and one peak definition in the GOV-04 evidence", ram)
-    amend(EV / "guard" / "guard-tests.json", "guard-closeout", "injected readings are simulated (status capped)", guard)
+    if not load(EV / "guard" / "guard-tests.json").get("simulated"):  # a fresh Guard.Tests.ps1 run already declares it
+        amend(EV / "guard" / "guard-tests.json", "guard-closeout", "injected readings are simulated (status capped)", guard)
     return 0
 
 

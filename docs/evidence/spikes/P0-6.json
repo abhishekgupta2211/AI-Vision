@@ -1,7 +1,7 @@
 {
   "id": "P0-6",
   "question": "Through a throttled uplink (Python asyncio TCP shaper between edge and cloud RTSPS), how do the native MediaMTX 1.21.4 forward and the FFmpeg pump behave: teardowns per minute under 0.7 x bitrate, recovery after the throttle is lifted and after a 30 s link cut (G4: <= 30 s), and stability, continuity and delay on an rtt250 link (125 ms one-way + 20 ms jitter, uplink 2 x bitrate) with 1 and 4 sub-streams?",
-  "status": "FAIL",
+  "status": "FALLBACK-ADR",
   "level": "L1",
   "commit": "3012657",
   "started": "2026-11-27T05:49:01+00:00",
@@ -2868,7 +2868,7 @@
   "adr": "docs/adr/0005-edge-pump.md",
   "notes": "Shaper: tests/spikes/tcp_shaper.py, one asyncio process (Proactor loop, timeBeginPeriod(1) for 1 ms timers) on 127.0.0.1:18322 relaying TCP to the cloud RTSPS listener 127.0.0.1:8322 without decrypting (TLS end to end, so the native forward's destFingerprint pins the real cloud certificate through it). Uplink limit = one token bucket (16 KiB burst, 1460-byte pieces) shared by every connection; the shaper reads from the edge only as fast as the bucket allows, so throttling acts through TCP flow control and socket-buffer queueing, never through packet loss (a real uplink also drops). Delay and jitter: each piece is released at max(departure + delay + U(-jitter, +jitter), previous release), so bytes stay in order. Link cut = blackhole: nothing moves either way and nothing is closed; new connections are accepted by the kernel but held until the restore; a side that closed meanwhile is closed on the other side when read after the restore (like a reset). Each client connection is attributed to its owning process with psutil (mediamtx.exe = native forward, ffmpeg.exe = pump). End-to-end delay = cloud reader arrival minus edge reader arrival of the same access unit (blake2b of its slice NAL units), both read by Python RTSP/TCP clients in the test process; it is modulo the 30 s clip loop and includes up to a few ms of reader scheduling. 'Live' = intact frame with delay <= 2 s; recovery_s = first moment after the restore from which 5 s of cloud frames are >= 40 frames, >= 95 % live and gap-free (> 1 s); the reader reconnects every 0.5 s while the path is down, so recovery includes up to ~0.6 s of reader reconnect time. Teardowns are counted three ways: new cloud publisher sessions (API, 0.5 s polls) and cloud path ready->not-ready drops, cloud log 'destroyed' lines, and shaper client connections per owner. The native forward still offers UDP before TCP on every connection and binds UDP on all interfaces (P0-3a finding; not re-measured here). Credentials are random per run, kept in git-ignored .local\\spikes\\P0-6 and scrubbed from this file; MediaMTX ran at logLevel info. Cases A and B ran as separate heavy runs. POST-RUN NOTES (added after both runs from the stored results, the run logs and the heavy-run records; no measured value was changed). (1) Runs: case A ran 05:49-06:01Z at HEAD 5e8c7a2 and case B 06:18-06:39Z at HEAD 3012657; tests/spikes/test_p0_6_throttled_uplink.py, tcp_shaper.py, media_helpers.py and cloud_edge_helpers.py were byte-identical in both runs (last modified before case A started; the helpers were committed unchanged in 3012657). The top-level 'commit' is the case B run's. An earlier full case B run (06:01Z) was interrupted by the owner during the 4-sub-stream sub-case; it stored nothing and case B was re-run in full. (2) The one failed proof is the shaper's own fidelity check for rtt250: the realised one-way delay was p50 137-138 ms, mean 135.6-136.7 ms, p5 115 ms, p95 154-155 ms, max 196-214 ms (up direction, 23,280 and 93,428 pieces), above the 125 +- 10 ms bound; and in the 1-sub-stream sub-case the down direction carried only 15 pieces (the proof wants >= 50). Two causes are plausible and were not separated: releasing in byte order (each piece waits for max(own due time, previous piece's due time), which biases the delay of multi-piece bursts upward) and Windows timer granularity. So the measured link was about 11 ms per direction harsher than rtt250 (RTT about 270 ms, not 250 ms). The uplink cap was respected (max 10 s rate 44.1 kB/s vs 79.7 kB/s limit, 183.2 kB/s vs 318.6 kB/s). (3) Case B teardowns: the FFmpeg 1-sub-stream 'new_publisher_sessions: 1' (0.1/min) is the pump's original session (cloud log: published 11:49:22 local, destroyed 11:59:23 when the edge stopped) first listed as publishing 0.1 s into the window, with no ready drop. The 4 'cloud_log_destroyed' per pump in the 4-sub-stream sub-case all occurred at 12:09:29 local, when the edge was stopped at the end of the window. Real teardowns in case B were 0 for both pumps, in both sub-cases (one RTSPS publisher session per path, 13 shaper connections in the whole run = one per publisher plus one unattributed). (4) Case A: the FFmpeg pump's frame loss under 0.7 x W happened at the edge. The edge MediaMTX logged 'reader is too slow, discarding N frames' 66 times (1,592 frames in total) for the pump's own RTSP reader session. The native forward logged 'write queue is full' 4 times (once per teardown) and reconnected about 5 s later each time. The cloud path stayed ready meanwhile because the shaper was still draining the old connection's backlog.",
   "fallback_adr": "docs/adr/0005-edge-pump.md",
-  "g0_rule": "FAIL on one test-condition proof (rtt250 not realised exactly; the link was harsher: one-way p50 137-138 ms). ADR 0005 proposes re-measuring rtt250 in WP 4.5 (AC-17 rtt250 case) on the chosen pump, or an owner waiver. Until one is accepted, GOV-01 stays PARTIAL.",
+  "g0_rule": "FALLBACK-ADR: the one failed proof (rtt250 not realised exactly; one-way p50 137-138 ms against 125 +- 10 ms) is covered by the fallback in ADR 0005, which the owner accepted (decision C-2): the exact rtt250 case is re-measured in WP 4.5 (AC-17) after the WP 3.3 fault proxy realises 125 +- 10 ms under in-order release. Owner accepted on 2026-11-27 (docs/delivery/OWNER_DECISIONS.md section 0, docs/delivery/APPROVALS.md A-4). Proofs are unchanged: 13 of 14 pass.",
   "amendments": [
     {
       "id": "P0-6-closeout",
@@ -2883,6 +2883,30 @@
       ],
       "status_before": "FAIL",
       "status_after": "FAIL"
+    },
+    {
+      "id": "P0-6-owner-accept",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "owner accepted the ADR 0005 rtt250 fallback (C-2)",
+      "fields": [
+        "status",
+        "g0_rule"
+      ],
+      "status_before": "FAIL",
+      "status_after": "FALLBACK-ADR"
+    },
+    {
+      "id": "P0-6-decision-id",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "record which owner decision accepted the fallback (verification review)",
+      "fields": [
+        "fallback_decision"
+      ],
+      "status_before": "FALLBACK-ADR",
+      "status_after": "FALLBACK-ADR"
     }
-  ]
+  ],
+  "fallback_decision": "C-2"
 }

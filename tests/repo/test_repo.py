@@ -214,9 +214,45 @@ def test_phase0_report_has_15_headings() -> None:
 
 def test_spike_evidence_fallbacks_and_amendments() -> None:
     """A FAIL spike names its fallback ADR; every amendment records who changed what (review R8-04, R8-18)."""
+    owner = (ROOT / "docs" / "delivery" / "OWNER_DECISIONS.md").read_text(encoding="utf-8")
     for f in (ROOT / "docs" / "evidence" / "spikes").glob("P0-*.json"):
         doc = json.loads(f.read_text(encoding="utf-8-sig"))
-        if doc["status"] == "FAIL":
+        if doc["status"] in ("FAIL", "FALLBACK-ADR"):
             assert doc.get("fallback_adr") and (ROOT / doc["fallback_adr"]).exists(), f
+        if doc["status"] == "FALLBACK-ADR":  # only an owner-accepted fallback lets a failed proof count (G0 rule)
+            dec = doc.get("fallback_decision")
+            assert dec and re.fullmatch(r"C-\d+", dec), f"{f}: FALLBACK-ADR needs the accepting decision id"
+            row = next(ln for ln in owner.splitlines() if ln.startswith(f"| {dec} |"))
+            assert "Accepted by the owner" in row, f"{f}: {dec} is not accepted in OWNER_DECISIONS section 0"
+            adr = (ROOT / doc["fallback_adr"]).read_text(encoding="utf-8")
+            assert re.search(rf"Accepted by the owner on \d{{4}}-\d{{2}}-\d{{2}}, decision {dec}\b", adr), f"{f}: {doc['fallback_adr']} does not record {dec}"
+            assert any(not p["pass"] for p in doc["proofs"]), f"{f}: FALLBACK-ADR without a failed proof"
         for a in doc.get("amendments", []):
             assert a.get("date") and a.get("by") and a.get("reason"), (f, a)
+
+
+def test_gov01_follows_spike_evidence() -> None:
+    """GOV-01 may not claim more than the spikes: PASS-* only if every spike passed or has an accepted fallback (R8-04)."""
+    statuses = [json.loads(f.read_text(encoding="utf-8-sig"))["status"] for f in (ROOT / "docs" / "evidence" / "spikes").glob("P0-*.json")]
+    gov01 = json.loads((ROOT / "docs" / "evidence" / "GOV-01" / "result.json").read_text(encoding="utf-8"))["status"]
+    closed = {"PASS-SIMULATED", "PASS-LOCAL", "PASS-REAL", "FALLBACK-ADR"}
+    assert len(statuses) == 9
+    if all(s in closed for s in statuses):
+        assert gov01 == cap("PASS-LOCAL", simulated=["mock recorder"]), gov01
+    else:
+        assert gov01 in ("PARTIAL", "FAIL"), f"GOV-01 {gov01} while a spike is open: {statuses}"
+
+
+def test_row_evidence_history_and_gate_status() -> None:
+    """A row's 'previous' must match the record it replaced at the p0-closeout tag; per-gate values must respect the cap."""
+    import max_status
+    for rid in ("GOV-01", "GOV-02", "GOV-04"):
+        doc = json.loads((ROOT / "docs" / "evidence" / rid / "result.json").read_text(encoding="utf-8"))
+        prev = doc.get("previous")
+        if prev:
+            old = json.loads(git("show", f"p0-closeout:docs/evidence/{rid}/result.json"))
+            assert prev == {"status": old["status"], "commit": old["commit"]}, f"{rid}: previous {prev} != record at p0-closeout"
+        for gate, value in (doc.get("gate_status") or {}).items():
+            assert value in max_status.ALLOWED, (rid, gate, value)
+            assert cap(value, simulated=doc.get("simulated")) == value, f"{rid}: {gate} {value} exceeds the cap"
+            assert doc.get("gate_status_by"), f"{rid}: gate_status without gate_status_by"

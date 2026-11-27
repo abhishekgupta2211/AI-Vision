@@ -2902,7 +2902,7 @@
     "min_available_mb_in_window": 653.0,
     "note": "Heavy.ps1 samples the pytest process tree (venv launcher + pytest + its children; PostgreSQL is detached by pg_ctl and not in that tree) and system Available MBytes / commit every 2 s over the whole run (start-up and clean-up included); heavy_status FAILED only means pytest exited non-zero because a proof failed."
   },
-  "verdict": "Profile M ran together for 600 s on this PC and met GOV-04: frame age p50/p95/max 0.381/0.629/1.185 s over 1792 inferred frames; minimum available memory 589 MB in the window; peak simultaneous private memory of the whole stack 1125.1 MB. All parts stayed up, tenant isolation held on every API answer, the Edge WHEP tile kept playing, every listener stayed on loopback and no firewall rule was added. Deviations from the spec (see deviations): lighter mock variant, AI sampling method changed after the spec-literal variant failed in smoke, Chrome open, FFmpeg pump. The capped status is PASS-SIMULATED, so 'GOV-04 met' holds only if the owner accepts PASS-SIMULATED for this G0-core row.",
+  "verdict": "Profile M ran together for 600 s on this PC and met GOV-04: frame age p50/p95/max 0.381/0.629/1.185 s over 1792 inferred frames; minimum available memory 589 MB in the window; peak simultaneous private memory of the whole stack 1125.1 MB. All parts stayed up, tenant isolation held on every API answer, the Edge WHEP tile kept playing, every listener stayed on loopback and no firewall rule was added. Deviations from the spec (see deviations): lighter mock variant, AI sampling method changed after the spec-literal variant failed in smoke, Chrome open, FFmpeg pump. The capped status is PASS-SIMULATED, so 'GOV-04 met' holds only if the owner accepts PASS-SIMULATED for this G0-core row. The owner accepted PASS-SIMULATED for this row on 2026-11-27 (decision C-3, APPROVALS A-4).",
   "raw_samples": ".local/spikes/P0-8/run/samples.jsonl (git-ignored; per component, every 2 s)",
   "adr": "docs/adr/0007-ai-runtime.md",
   "deviations": [
@@ -2934,6 +2934,29 @@
       ],
       "status_before": "PASS-SIMULATED",
       "status_after": "PASS-SIMULATED"
+    },
+    {
+      "id": "ram-owner-accept",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "owner accepted GOV-04 at PASS-SIMULATED (C-3)",
+      "fields": [
+        "owner_acceptance"
+      ],
+      "status_before": "PASS-SIMULATED",
+      "status_after": "PASS-SIMULATED"
+    },
+    {
+      "id": "ram-owner-accept-verdict",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "verdict no longer conditional after C-3 (verification review)",
+      "fields": [
+        "verdict"
+      ],
+      "status_before": "PASS-SIMULATED",
+      "status_after": "PASS-SIMULATED"
     }
-  ]
+  ],
+  "owner_acceptance": "Owner accepted on 2026-11-27 (docs/delivery/OWNER_DECISIONS.md section 0, docs/delivery/APPROVALS.md A-4): decision C-3, PASS-SIMULATED with the four recorded deviations satisfies the G0-core GOV-04 row."
 }

@@ -1,6 +1,6 @@
 # Phase 0 execution checklist
 
-> **Status: DONE 2026-11-27; G0-core awaits the owner decisions in docs/delivery/OWNER_DECISIONS.md section 0. Report: docs/phases/phase-0.md.** Historical text below (written before the start): Prepared on 2026-11-26 from docs/DEVELOPMENT_ROADMAP.md (P0), docs/delivery/WORKPACKAGES.md, docs/delivery/gates.yaml (G0-core, G0-full) and docs/delivery/OWNER_DECISIONS.md. No download and no Phase 0 implementation happens until the owner approves the download manifest in section 5.
+> **Status: DONE 2026-11-27; G0-core closed after the owner accepted decisions C-1 to C-3 (docs/delivery/OWNER_DECISIONS.md section 0). Report: docs/phases/phase-0.md.** Historical text below (written before the start): Prepared on 2026-11-26 from docs/DEVELOPMENT_ROADMAP.md (P0), docs/delivery/WORKPACKAGES.md, docs/delivery/gates.yaml (G0-core, G0-full) and docs/delivery/OWNER_DECISIONS.md. No download and no Phase 0 implementation happens until the owner approves the download manifest in section 5.
 
 ## 1. Preconditions (verified 2026-11-26)
 

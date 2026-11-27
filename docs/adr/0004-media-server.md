@@ -72,7 +72,7 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
 
 **Everything else is TCP only.** That covers the edge's sources pulling from the mock, the FFmpeg pump, ffprobe and the Python readers: every SETUP was `RTP/AVP/TCP`. In 1,199 psutil samples over 133 s, no process opened a UDP socket except the native-forward edge.
 
-### Fallback (Proposed, 2026-11-27 close-out; needs owner or lead acceptance. The decision log stays authoritative: D-111 and the open item 'Default pump and production media TLS mode')
+### Fallback (Accepted by the owner on 2026-11-27, decision C-1 in docs/delivery/OWNER_DECISIONS.md section 0; consistent with D-111. The loopback default pump is still decision C-4, due before WP 4.0)
 
 P0-3a showed that neither pump meets every rule on a Windows edge as tested:
 
