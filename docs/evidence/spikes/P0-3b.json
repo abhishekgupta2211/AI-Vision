@@ -1,0 +1,1526 @@
+{
+  "id": "P0-3b",
+  "question": "Does WHEP playback from the cloud MediaMTX 1.21.4 work in the installed Microsoft Edge (headless, Playwright channel msedge) with WebRTC signalling and ICE bound to loopback only (WHEP 127.0.0.1:8889, ICE UDP 127.0.0.1:8189, no ICE servers), and which Edge switches does it need?",
+  "status": "PASS-SIMULATED",
+  "level": "L1",
+  "commit": "b769dec",
+  "started": "2026-11-27T07:40:24+00:00",
+  "ended": "2026-11-27T07:41:29+00:00",
+  "env": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.13.18",
+    "tools": {
+      "mediamtx": "v1.21.4",
+      "ffmpeg": "ffmpeg version n9.0.2-39-g7adfbe40dc-20261031 Copyright (c) 2000-2026 the FFmpeg developers",
+      "edge_installed": "158.0.4370.33",
+      "playwright": "1.65.2"
+    },
+    "ram_total_mb": 7971
+  },
+  "simulated": [
+    "mock recorder: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 (P0-2) stands in for a real NVR/camera",
+    "synthetic video: FFmpeg testsrc2 encoded with libopenh264 (no camera footage)",
+    "loopback network: recorder, cloud MediaMTX and browser on one PC (127.0.0.77 / 127.0.0.1); no LAN, WAN or NAT",
+    "viewer: headless Edge driven by Playwright with our own minimal WHEP page stands in for the product's web UI on a viewer's desktop"
+  ],
+  "proofs": [
+    {
+      "name": "cloud MediaMTX pulls the mock over RTSP/TCP with Digest (no edge, no forward) and listens only on loopback: TCP 127.0.0.1:8554/8889/9997/9998 and UDP 127.0.0.1:8189; mock 127.0.0.77:10554 + 127.0.0.1:29997, no UDP; cam1 ready as H264 640x360",
+      "pass": true,
+      "detail": "{\"sockets\": {\"cloud\": {\"tcp_listen\": [\"127.0.0.1:8554\", \"127.0.0.1:8889\", \"127.0.0.1:9997\", \"127.0.0.1:9998\"], \"udp\": [\"127.0.0.1:8189\"]}, \"mock\": {\"tcp_listen\": [\"127.0.0.1:29997\", \"127.0.0.77:10554\"], \"udp\": []}}, \"cam1_source\": \"rtspSource\", \"track\": {\"codec\": \"H264\", \"props\": {\"width\": 640, \"height\": 360, \"profile\": \"Baseline\", \"level\": \"2.2\"}}, \"ready_s\": 0.511, \"mock_sessions\": [{\"path\": \"Streaming/Channels/101\", \"state\": \"read\", \"transport\": \"TCP\", \"profile\": \"AVP\", \"remoteAddr\": \"127.0.0.1:52310\", \"user\": \"aivmock\"}], \"whep_401\": [401, 401]}"
+    },
+    {
+      "name": "video plays in headless Edge for 30 s: 640x360 on every 1 s sample, >= 270 frames decoded in the window, no 2.0 s without a new decoded frame, currentTime advances >= 27.0 s",
+      "pass": true,
+      "detail": "{\"window_s\": 29.999, \"frames_decoded_in_window\": 300, \"expected_frames\": 300, \"decoded_fps\": 10.0, \"presented_in_window\": 300, \"currentTime_advance_s\": 30.0, \"longest_interval_without_new_decoded_frame_s\": 1.005, \"sizes_seen\": [\"640x360\"], \"frames_dropped\": 0, \"packets_lost\": 0, \"freeze_count\": 0, \"decoder\": null, \"codec\": {\"mimeType\": \"video/H264\", \"sdpFmtpLine\": \"level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f\", \"payloadType\": 108, \"clockRate\": 90000}, \"ice_states\": [\"connected\"], \"edge_switches_added\": []}"
+    },
+    {
+      "name": "time to first decoded frame recorded (requestVideoFrameCallback, from aivWhep.start() before createOffer)",
+      "pass": true,
+      "detail": "{\"first_frame_ms\": 1561.7, \"milestones_ms\": {\"offer_set_ms\": 871.7, \"ice_gathering_done_ms\": 1017.8, \"whep_answer_ms\": 1103.8, \"answer_set_ms\": 1106.9, \"ice_connected_ms\": 1110.8, \"pc_connected_ms\": 1117.6, \"track_ms\": 1106.6, \"loadeddata_ms\": 1569.6, \"first_frame_ms\": 1569.4, \"currentTime_gt0_ms\": 1578, \"playing_ms\": 1569.6}, \"python_wait_after_start_s\": 0.712, \"rvfc_supported\": true}"
+    },
+    {
+      "name": "only loopback ICE candidates are used: MediaMTX answers with host 127.0.0.1:8189/udp only; Edge's selected pair is local udp <-> remote host 127.0.0.1:8189 for the whole watch; MediaMTX's session shows local host/udp/127.0.0.1/8189 and remote <type>/udp/127.0.0.1/<the browser's port>",
+      "pass": true,
+      "detail": "{\"browser_pair\": {\"local\": {\"address\": \"(hidden by the browser)\", \"port\": 56884, \"protocol\": \"udp\", \"candidateType\": \"prflx\", \"networkType\": \"unknown\", \"priority\": 1845501695}, \"remote\": {\"address\": \"127.0.0.1\", \"port\": 8189, \"protocol\": \"udp\", \"candidateType\": \"host\", \"priority\": 2130706431}}, \"pairs_seen\": [\"udp :56884 (prflx) <-> 127.0.0.1:8189 (host)\"], \"succeeded_pairs\": 1, \"server_session\": {\"state\": \"read\", \"path\": \"cam1\", \"user\": \"viewer\", \"peerConnectionEstablished\": true, \"localCandidate\": \"host/udp/127.0.0.1/8189\", \"remoteCandidate\": \"prflx/udp/127.0.0.1/56884\", \"remoteAddr\": \"127.0.0.1:56220\", \"outboundRTPPackets\": 910, \"outboundFramesDiscarded\": 0, \"outboundBytes\": 1000411, \"userAgent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0\"}, \"answer_candidates\": [\"a=candidate:158512279 1 udp 2130706431 127.0.0.1 8189 typ host\", \"a=candidate:158512279 2 udp 2130706431 127.0.0.1 8189 typ host\"]}"
+    },
+    {
+      "name": "server-side ICE only on 127.0.0.1:8189: in every psutil sample over the run, the cloud MediaMTX's only UDP socket is 127.0.0.1:8189 and it has no TCP ICE listener (TCP only 8554/8889/9997/9998); the mock has no UDP socket; the WHEP answer and the server session use host 127.0.0.1:8189/udp only",
+      "pass": true,
+      "detail": "{\"cloud_udp\": [\"127.0.0.1:8189\"], \"cloud_tcp\": [\"127.0.0.1:8554\", \"127.0.0.1:8889\", \"127.0.0.1:9997\", \"127.0.0.1:9998\"], \"mock_udp\": [], \"samples\": 270, \"span_s\": 55.0, \"answer_candidates\": [\"a=candidate:158512279 1 udp 2130706431 127.0.0.1 8189 typ host\", \"a=candidate:158512279 2 udp 2130706431 127.0.0.1 8189 typ host\"]}"
+    },
+    {
+      "name": "no non-loopback listener: every TCP listener and UDP socket of the cloud and mock MediaMTX, the spike Python and the Playwright driver is on 127.0.0.1/127.0.0.77, and Edge opened no TCP listener (Edge's own UDP sockets are reported in measurements.listeners_full_run, not part of this proof)",
+      "pass": true,
+      "detail": "{\"media_stack_bound\": [\"cloud 127.0.0.1:8189\", \"cloud 127.0.0.1:8554\", \"cloud 127.0.0.1:8889\", \"cloud 127.0.0.1:9997\", \"cloud 127.0.0.1:9998\", \"mock 127.0.0.1:29997\", \"mock 127.0.0.77:10554\"], \"non_loopback\": [], \"edge_tcp_listeners\": [], \"edge_udp_sockets\": [\"msedge:utility:NetworkService 0.0.0.0:51538\", \"msedge:utility:NetworkService 0.0.0.0:51994\", \"msedge:utility:NetworkService 0.0.0.0:51995\", \"msedge:utility:NetworkService 0.0.0.0:5353\", \"msedge:utility:NetworkService 0.0.0.0:55254\", \"msedge:utility:NetworkService 0.0.0.0:56884\", \"msedge:utility:NetworkService 0.0.0.0:56885\", \"msedge:utility:NetworkService :::51538\", \"msedge:utility:NetworkService :::51995\", \"msedge:utility:NetworkService :::5353\", \"msedge:utility:NetworkService :::55254\", \"msedge:utility:NetworkService :::56885\"], \"samples\": 270}"
+    },
+    {
+      "name": "no new Windows Firewall rule: rules for D:\\AI Vision programs stay at the 2 mediamtx.exe blocks from P0-3a, msedge.exe rules and the total rule count are unchanged (read-only Get-NetFirewall* query before and after)",
+      "pass": true,
+      "detail": "{\"before\": {\"aiv\": 2, \"aiv_programs\": [\"d:\\\\ai vision\\\\.tools\\\\mediamtx-1.21.4\\\\mediamtx.exe\"], \"msedge\": 1, \"total\": 811}, \"after\": {\"aiv\": 2, \"aiv_programs\": [\"d:\\\\ai vision\\\\.tools\\\\mediamtx-1.21.4\\\\mediamtx.exe\"], \"msedge\": 1, \"total\": 811}}"
+    }
+  ],
+  "measurements": {
+    "ports_busy_before_start": [],
+    "clip_main": {
+      "path": ".local\\media\\synthetic_main_640x360_10fps_gop20.mp4",
+      "created_now": false,
+      "sha256": "eea56d77342cba6f9854de5c4aae17b108f0373b13e99440fff9cbaab3c56d4a",
+      "codec": "h264",
+      "profile": "Constrained Baseline",
+      "width": 640,
+      "height": 360,
+      "avg_frame_rate": "10/1",
+      "has_b_frames": 0,
+      "bit_rate": 501404,
+      "keyframe_intervals_frames": [
+        20
+      ]
+    },
+    "startup": {
+      "sockets": {
+        "cloud": {
+          "tcp_listen": [
+            "127.0.0.1:8554",
+            "127.0.0.1:8889",
+            "127.0.0.1:9997",
+            "127.0.0.1:9998"
+          ],
+          "udp": [
+            "127.0.0.1:8189"
+          ]
+        },
+        "mock": {
+          "tcp_listen": [
+            "127.0.0.1:29997",
+            "127.0.0.77:10554"
+          ],
+          "udp": []
+        }
+      },
+      "cloud_path_ready_s": 0.511,
+      "mock_path_ready": true,
+      "cloud_path": {
+        "name": "cam1",
+        "source": {
+          "type": "rtspSource",
+          "id": ""
+        },
+        "ready": true,
+        "online": true,
+        "tracks2": [
+          {
+            "codec": "H264",
+            "codecProps": {
+              "width": 640,
+              "height": 360,
+              "profile": "Baseline",
+              "level": "2.2"
+            }
+          }
+        ]
+      },
+      "mock_rtsp_sessions": [
+        {
+          "path": "Streaming/Channels/101",
+          "state": "read",
+          "transport": "TCP",
+          "profile": "AVP",
+          "remoteAddr": "127.0.0.1:52310",
+          "user": "aivmock"
+        }
+      ],
+      "cloud_listener_log": [
+        "INF [metrics] started with listener on 127.0.0.1:9998 (TCP/HTTP)",
+        "INF [RTSP] started with listeners on 127.0.0.1:8554 (TCP/RTSP)",
+        "INF [WebRTC] started with listeners on 127.0.0.1:8889 (TCP/HTTP), 127.0.0.1:8189 (UDP/ICE)",
+        "INF [API] started with listener on 127.0.0.1:9997 (TCP/HTTP)"
+      ],
+      "cloud_config_webrtc": {
+        "api": true,
+        "metrics": true,
+        "pprof": false,
+        "playback": false,
+        "rtsp": true,
+        "rtspTransports": [
+          "tcp"
+        ],
+        "rtspEncryption": "no",
+        "rtspAddress": "127.0.0.1:8554",
+        "rtspAuthMethods": [
+          "basic"
+        ],
+        "rtmp": false,
+        "hls": false,
+        "webrtc": true,
+        "srt": false,
+        "moq": false,
+        "apiAddress": "127.0.0.1:9997",
+        "metricsAddress": "127.0.0.1:9998",
+        "webrtcAddress": "127.0.0.1:8889",
+        "webrtcEncryption": false,
+        "webrtcAllowOrigins": [
+          "http://127.0.0.1:8889"
+        ],
+        "webrtcTrustedProxies": [],
+        "webrtcLocalUDPAddress": "127.0.0.1:8189",
+        "webrtcLocalTCPAddress": "",
+        "webrtcIPsFromInterfaces": false,
+        "webrtcIPsFromInterfacesList": [],
+        "webrtcIPsFromInterfacesExcludeList": [],
+        "webrtcAdditionalHosts": [
+          "127.0.0.1"
+        ],
+        "webrtcICEServers2": []
+      },
+      "metrics_status": 200
+    },
+    "whep_auth": {
+      "no_credentials": {
+        "status": 401,
+        "www_authenticate": "Basic realm=\"mediamtx\""
+      },
+      "wrong_password": {
+        "status": 401,
+        "www_authenticate": null
+      },
+      "get_root_status": 404
+    },
+    "playback": {
+      "attempts": [
+        {
+          "label": "no extra switch",
+          "switches_requested": [],
+          "disable_features_requested": [],
+          "edge_version": "158.0.4370.33",
+          "launch_s": 0.998,
+          "switches_on_cmdline": [],
+          "disable_features_switches": 1,
+          "feature_merge": null,
+          "sandbox_kept": true,
+          "headless": true,
+          "browser_cmdline": [
+            "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+            "--disable-field-trial-config",
+            "--disable-background-networking",
+            "--disable-background-timer-throttling",
+            "--disable-backgrounding-occluded-windows",
+            "--disable-back-forward-cache",
+            "--disable-breakpad",
+            "--disable-component-extensions-with-background-pages",
+            "--disable-component-update",
+            "--no-default-browser-check",
+            "--disable-default-apps",
+            "--disable-dev-shm-usage",
+            "--disable-edgeupdater",
+            "--disable-extensions",
+            "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion",
+            "--enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies",
+            "--allow-pre-commit-input",
+            "--disable-hang-monitor",
+            "--disable-ipc-flooding-protection",
+            "--disable-popup-blocking",
+            "--disable-prompt-on-repost",
+            "--disable-renderer-backgrounding",
+            "--disable-updater-scheduler",
+            "--force-color-profile=srgb",
+            "--metrics-recording-only",
+            "--no-first-run",
+            "--password-store=basic",
+            "--use-mock-keychain",
+            "--no-service-autorun",
+            "--disable-search-engine-choice-screen",
+            "--unsafely-disable-devtools-self-xss-warnings",
+            "--enable-unsafe-swiftshader",
+            "--edge-skip-compat-layer-relaunch",
+            "--disable-stack-profiler",
+            "--disable-infobars",
+            "--disable-sync",
+            "--do-not-de-elevate",
+            "--headless",
+            "--hide-scrollbars",
+            "--mute-audio",
+            "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+            "--user-data-dir=D:\\AI Vision\\.local\\tmp\\playwright_chromiumdev_profile-ng6lKL",
+            "--remote-debugging-pipe",
+            "--no-startup-window"
+          ],
+          "page": {
+            "origin": "http://127.0.0.1:8889",
+            "href": "http://127.0.0.1:8889/",
+            "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+            "rvfc": true,
+            "secureContext": true,
+            "navigation_status": 404,
+            "open_s": 0.128
+          },
+          "tile": {
+            "whepStatus": 201,
+            "whepHeaders": {
+              "location": "/cam1/whep/<session-uuid>",
+              "contentType": "application/sdp",
+              "etag": true,
+              "acceptPatch": "application/trickle-ice-sdpfrag",
+              "link": null
+            },
+            "error": null,
+            "firstFrame": {
+              "t_ms": 1561.7,
+              "width": 640,
+              "height": 360,
+              "presentedFrames": 1,
+              "receiveTime_ms": 1556.2
+            },
+            "firstCurrentTime": null,
+            "python_wait_s": 0.712,
+            "timed_out": false,
+            "ice": "connected",
+            "conn": "connected",
+            "offerCodecs": [
+              "VP8",
+              "rtx",
+              "VP9",
+              "H264",
+              "AV1",
+              "red",
+              "ulpfec",
+              "flexfec-03"
+            ],
+            "answerVideo": {
+              "rtpmap": [
+                "a=rtpmap:108 H264/90000"
+              ],
+              "fmtp": [
+                "a=fmtp:108 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+              ],
+              "direction": [
+                "a=sendonly"
+              ],
+              "iceLite": false,
+              "setup": [
+                "a=setup:active"
+              ],
+              "endOfCandidates": true
+            },
+            "hasSession": true,
+            "milestones_ms": {
+              "offer_set_ms": 871.7,
+              "ice_gathering_done_ms": 1017.8,
+              "whep_answer_ms": 1103.8,
+              "answer_set_ms": 1106.9,
+              "ice_connected_ms": 1110.8,
+              "pc_connected_ms": 1117.6,
+              "track_ms": 1106.6,
+              "loadeddata_ms": 1569.6,
+              "first_frame_ms": 1569.4,
+              "currentTime_gt0_ms": null,
+              "playing_ms": 1569.6
+            },
+            "offer_candidates": [
+              "a=candidate:2638942161 1 udp 2113937151 <mdns>.local 56884 typ host generation 0 network-cost 999",
+              "a=candidate:4276332272 1 udp 2113939711 <mdns>.local 56885 typ host generation 0 network-cost 999"
+            ],
+            "answer_candidates": [
+              "a=candidate:158512279 1 udp 2130706431 127.0.0.1 8189 typ host",
+              "a=candidate:158512279 2 udp 2130706431 127.0.0.1 8189 typ host"
+            ],
+            "events": [
+              "871.7 offer-set",
+              "871.9 gathering:gathering",
+              "1017.8 gathering:complete",
+              "1017.8 gathered complete",
+              "1103.8 whep-post 201",
+              "1105.9 ice:checking",
+              "1106.6 track video",
+              "1106.9 answer-set",
+              "1108.1 video:waiting",
+              "1108.2 pc:connecting",
+              "1110.8 ice:connected",
+              "1117.6 pc:connected",
+              "1569.1 video:resize 640x360",
+              "1569.2 video:loadedmetadata 640x360",
+              "1569.4 first-frame 640x360",
+              "1569.6 video:loadeddata",
+              "1569.6 video:canplay",
+              "1569.6 video:playing",
+              "1569.7 video:resize 640x360"
+            ]
+          },
+          "edge_sockets": {
+            "samples": 164,
+            "errors": 0,
+            "span_s": 33.4,
+            "processes_seen": [
+              "msedge:browser",
+              "msedge:utility:NetworkService"
+            ],
+            "udp_sockets": [
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:51538",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:5353",
+                "first_seen_s": 0.22
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:55254",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:56884",
+                "first_seen_s": 1.04
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:56885",
+                "first_seen_s": 1.04
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::51538",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::5353",
+                "first_seen_s": 0.22
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::55254",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::56885",
+                "first_seen_s": 1.04
+              }
+            ],
+            "tcp_listeners": [],
+            "non_loopback_bound": [
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:51538",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:5353",
+                "first_seen_s": 0.22
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:55254",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:56884",
+                "first_seen_s": 1.04
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": "0.0.0.0:56885",
+                "first_seen_s": 1.04
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::51538",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::5353",
+                "first_seen_s": 0.22
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::55254",
+                "first_seen_s": 2.88
+              },
+              {
+                "process": "msedge:utility:NetworkService",
+                "laddr": ":::56885",
+                "first_seen_s": 1.04
+              }
+            ],
+            "tcp_remote": {
+              "msedge:browser": {
+                "loopback": [],
+                "non_loopback_count": 1,
+                "non_loopback_ports": [
+                  "443"
+                ]
+              },
+              "msedge:utility:NetworkService": {
+                "loopback": [
+                  "127.0.0.1:8889"
+                ],
+                "non_loopback_count": 6,
+                "non_loopback_ports": [
+                  "443"
+                ]
+              }
+            }
+          },
+          "close": {
+            "errors": [],
+            "processes_tracked": 11,
+            "labels_tracked": [
+              "msedge:browser",
+              "msedge:crashpad-handler",
+              "msedge:gpu-process",
+              "msedge:identity_helper",
+              "msedge:renderer",
+              "msedge:utility:Extractor",
+              "msedge:utility:NetworkService",
+              "msedge:utility:PooledProcess2",
+              "msedge:utility:StorageService",
+              "playwright-driver(node)"
+            ],
+            "left_after_close_killed": [],
+            "temp_profile_removed": true,
+            "temp_profile_parent": "D:\\AI Vision\\.local\\tmp"
+          }
+        }
+      ],
+      "required_switches": [],
+      "edge_version": "158.0.4370.33",
+      "first_frame_ms": 1561.7,
+      "first_currentTime_ms": 1578,
+      "first_frame_python_wait_s": 0.712,
+      "milestones_ms": {
+        "offer_set_ms": 871.7,
+        "ice_gathering_done_ms": 1017.8,
+        "whep_answer_ms": 1103.8,
+        "answer_set_ms": 1106.9,
+        "ice_connected_ms": 1110.8,
+        "pc_connected_ms": 1117.6,
+        "track_ms": 1106.6,
+        "loadeddata_ms": 1569.6,
+        "first_frame_ms": 1569.4,
+        "currentTime_gt0_ms": 1578,
+        "playing_ms": 1569.6
+      },
+      "summary": {
+        "samples": 31,
+        "window_s": 29.999,
+        "frames_decoded_in_window": 300,
+        "expected_frames": 300,
+        "decoded_fps": 10.0,
+        "presented_in_window": 300,
+        "currentTime_start": 0.034,
+        "currentTime_end": 30.035,
+        "currentTime_advance_s": 30.0,
+        "currentTime_went_back": 0,
+        "longest_interval_without_new_decoded_frame_s": 1.005,
+        "sizes_seen": [
+          "640x360"
+        ],
+        "size_ok_every_sample": true,
+        "frames_dropped": 0,
+        "packets_lost": 0,
+        "freeze_count": 0,
+        "ice_pairs_seen": [
+          "udp :56884 (prflx) <-> 127.0.0.1:8189 (host)"
+        ],
+        "ice_states": [
+          "connected"
+        ],
+        "conn_states": [
+          "connected"
+        ],
+        "decoder": null,
+        "codec": {
+          "mimeType": "video/H264",
+          "sdpFmtpLine": "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "payloadType": 108,
+          "clockRate": 90000
+        },
+        "quality_last": {
+          "total": 301,
+          "dropped": 0
+        },
+        "mean_decode_ms": 0.68,
+        "mean_jitter_buffer_ms": 8.4
+      },
+      "samples_compact": [
+        {
+          "t": 0.005,
+          "currentTime": 0.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 1,
+          "presented": 1,
+          "fps": null,
+          "ice": "connected"
+        },
+        {
+          "t": 1.004,
+          "currentTime": 1.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 11,
+          "presented": 11,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 2.005,
+          "currentTime": 2.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 21,
+          "presented": 21,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 3.003,
+          "currentTime": 3.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 31,
+          "presented": 31,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 4.005,
+          "currentTime": 4.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 41,
+          "presented": 41,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 5.004,
+          "currentTime": 5.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 51,
+          "presented": 51,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 6.005,
+          "currentTime": 6.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 61,
+          "presented": 61,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 7.004,
+          "currentTime": 7.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 71,
+          "presented": 71,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 8.004,
+          "currentTime": 8.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 81,
+          "presented": 81,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 9.006,
+          "currentTime": 9.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 91,
+          "presented": 91,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 10.004,
+          "currentTime": 10.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 101,
+          "presented": 101,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 11.004,
+          "currentTime": 11.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 111,
+          "presented": 111,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 12.009,
+          "currentTime": 12.038,
+          "w": 640,
+          "h": 360,
+          "decoded": 121,
+          "presented": 121,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 13.004,
+          "currentTime": 13.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 131,
+          "presented": 131,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 14.006,
+          "currentTime": 14.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 141,
+          "presented": 141,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 15.004,
+          "currentTime": 15.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 151,
+          "presented": 151,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 16.004,
+          "currentTime": 16.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 161,
+          "presented": 161,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 17.005,
+          "currentTime": 17.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 171,
+          "presented": 171,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 18.004,
+          "currentTime": 18.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 181,
+          "presented": 181,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 19.005,
+          "currentTime": 19.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 191,
+          "presented": 191,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 20.004,
+          "currentTime": 20.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 201,
+          "presented": 201,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 21.005,
+          "currentTime": 21.036,
+          "w": 640,
+          "h": 360,
+          "decoded": 211,
+          "presented": 211,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 22.005,
+          "currentTime": 22.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 221,
+          "presented": 221,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 23.003,
+          "currentTime": 23.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 231,
+          "presented": 231,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 24.004,
+          "currentTime": 24.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 241,
+          "presented": 241,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 25.004,
+          "currentTime": 25.034,
+          "w": 640,
+          "h": 360,
+          "decoded": 251,
+          "presented": 251,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 26.006,
+          "currentTime": 26.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 261,
+          "presented": 261,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 27.004,
+          "currentTime": 27.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 271,
+          "presented": 271,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 28.004,
+          "currentTime": 28.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 281,
+          "presented": 281,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 29.004,
+          "currentTime": 29.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 291,
+          "presented": 291,
+          "fps": 10,
+          "ice": "connected"
+        },
+        {
+          "t": 30.004,
+          "currentTime": 30.035,
+          "w": 640,
+          "h": 360,
+          "decoded": 301,
+          "presented": 301,
+          "fps": 10,
+          "ice": "connected"
+        }
+      ],
+      "last_sample": {
+        "inbound": {
+          "framesDecoded": 301,
+          "framesReceived": 301,
+          "framesDropped": 0,
+          "keyFramesDecoded": 16,
+          "frameWidth": 640,
+          "frameHeight": 360,
+          "framesPerSecond": 10,
+          "packetsReceived": 1786,
+          "packetsLost": 0,
+          "bytesReceived": 1919120,
+          "jitter": 0,
+          "jitterBufferDelay": 2.527214,
+          "jitterBufferEmittedCount": 301,
+          "totalDecodeTime": 0.205454,
+          "totalProcessingDelay": 2.7557579999999997,
+          "totalInterFrameDelay": 29.998,
+          "freezeCount": 0,
+          "totalFreezesDuration": 0,
+          "pauseCount": 0,
+          "totalPausesDuration": 0,
+          "nackCount": 0,
+          "pliCount": 3,
+          "firCount": 0,
+          "codecId": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+        },
+        "codec": {
+          "mimeType": "video/H264",
+          "sdpFmtpLine": "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "payloadType": 108,
+          "clockRate": 90000
+        },
+        "pair": {
+          "state": "succeeded",
+          "nominated": true,
+          "bytesReceived": 1960417,
+          "bytesSent": 9731,
+          "packetsReceived": 1819,
+          "currentRoundTripTime": 0.001,
+          "totalRoundTripTime": 0.011,
+          "requestsSent": 15,
+          "requestsReceived": 18,
+          "responsesReceived": 15,
+          "responsesSent": 18,
+          "consentRequestsSent": 14
+        },
+        "local": {
+          "address": "",
+          "port": 56884,
+          "protocol": "udp",
+          "candidateType": "prflx",
+          "networkType": "unknown",
+          "priority": 1845501695
+        },
+        "remote": {
+          "address": "127.0.0.1",
+          "port": 8189,
+          "protocol": "udp",
+          "candidateType": "host",
+          "priority": 2130706431
+        },
+        "pairSource": "transport.selectedCandidatePairId",
+        "quality": {
+          "total": 301,
+          "dropped": 0
+        }
+      },
+      "candidates": {
+        "local": [
+          {
+            "address": "(hidden by the browser)",
+            "port": 56884,
+            "protocol": "udp",
+            "candidateType": "host",
+            "networkType": "unknown",
+            "priority": 2113937151
+          },
+          {
+            "address": "(hidden by the browser)",
+            "port": 56884,
+            "protocol": "udp",
+            "candidateType": "prflx",
+            "networkType": "unknown",
+            "priority": 1845501695
+          },
+          {
+            "address": "(hidden by the browser)",
+            "port": 9,
+            "protocol": "tcp",
+            "candidateType": "host",
+            "networkType": "unknown",
+            "tcpType": "active",
+            "priority": 1509959935
+          },
+          {
+            "address": "(hidden by the browser)",
+            "port": 56885,
+            "protocol": "udp",
+            "candidateType": "host",
+            "networkType": "unknown",
+            "priority": 2113939711
+          },
+          {
+            "address": "(hidden by the browser)",
+            "port": 9,
+            "protocol": "tcp",
+            "candidateType": "host",
+            "networkType": "unknown",
+            "tcpType": "active",
+            "priority": 1509957375
+          }
+        ],
+        "remote": [
+          {
+            "address": "127.0.0.1",
+            "port": 8189,
+            "protocol": "udp",
+            "candidateType": "host",
+            "priority": 2130706431
+          }
+        ],
+        "pairs": [
+          {
+            "state": "succeeded",
+            "nominated": true,
+            "requestsSent": 15,
+            "responsesReceived": 15,
+            "local": {
+              "address": "(hidden by the browser)",
+              "port": 56884,
+              "protocol": "udp",
+              "candidateType": "prflx"
+            },
+            "remote": {
+              "address": "127.0.0.1",
+              "port": 8189,
+              "protocol": "udp",
+              "candidateType": "host"
+            }
+          }
+        ]
+      },
+      "server_webrtc_sessions_mid_watch": [
+        {
+          "state": "read",
+          "path": "cam1",
+          "user": "viewer",
+          "peerConnectionEstablished": true,
+          "localCandidate": "host/udp/127.0.0.1/8189",
+          "remoteCandidate": "prflx/udp/127.0.0.1/56884",
+          "remoteAddr": "127.0.0.1:56220",
+          "outboundRTPPackets": 910,
+          "outboundFramesDiscarded": 0,
+          "outboundBytes": 1000411,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+        }
+      ],
+      "server_webrtc_sessions_after_delete": 0,
+      "whep_delete_status": 200,
+      "metrics_webrtc_lines": [
+        "webrtc_sessions{id=\"624ec5b3-5e53-4daf-ad34-ca50c9836a4c\",path=\"cam1\",remoteAddr=\"127.0.0.1:56220\",state=\"read\"} 1",
+        "webrtc_sessions_inbound_bytes{id=\"624ec5b3-5e53-4daf-ad34-ca50c9836a4c\",path=\"cam1\",remoteAddr=\"127.0.0.1:56220\",state=\"read\"} 9731",
+        "webrtc_sessions_inbound_rtp_packets{id=\"624ec5b3-5e53-4daf-ad34-ca50c9836a4c\",path=\"cam1\",remoteAddr=\"127.0.0.1:56220\",state=\"read\"} 0",
+        "webrtc_sessions_inbound_rtp_packets_lost{id=\"624ec5b3-5e53-4daf-ad34-ca50c9836a4c\",path=\"cam1\",remoteAddr=\"127.0.0.1:56220\",state=\"read\"} 0",
+        "webrtc_sessions_inbound_rtp_packets_jitter{id=\"624ec5b3-5e53-4daf-ad34-ca50c9836a4c\",path=\"cam1\",remoteAddr=\"127.0.0.1:56220\",state=\"read\"} 0",
+        "webrtc_sessions_inbound_rtcp_packets{id=\"624ec5b3-5e53-4daf-ad34-ca50c9836a4c\",path=\"cam1\",remoteAddr=\"127.0.0.1:56220\",state=\"read\"} 257"
+      ],
+      "edge_resources": {
+        "samples": [
+          {
+            "t": 0,
+            "private_mb": 417.3,
+            "working_set_mb": 676.9,
+            "processes": 10
+          },
+          {
+            "t": 5,
+            "private_mb": 446.4,
+            "working_set_mb": 703.4,
+            "processes": 10
+          },
+          {
+            "t": 10,
+            "private_mb": 428.9,
+            "working_set_mb": 667.1,
+            "processes": 9
+          },
+          {
+            "t": 15,
+            "private_mb": 419.8,
+            "working_set_mb": 659.2,
+            "processes": 9
+          },
+          {
+            "t": 20,
+            "private_mb": 420.1,
+            "working_set_mb": 659.9,
+            "processes": 9
+          },
+          {
+            "t": 25,
+            "private_mb": 420.2,
+            "working_set_mb": 660.6,
+            "processes": 9
+          },
+          {
+            "t": 30,
+            "private_mb": 390.7,
+            "working_set_mb": 630.5,
+            "processes": 8
+          }
+        ],
+        "peak_private_mb": 446.4,
+        "by_label_end_mb": {
+          "playwright-driver(node)": 92.3,
+          "msedge:browser": 54.5,
+          "msedge:crashpad-handler": 3.7,
+          "msedge:gpu-process": 174.7,
+          "msedge:utility:NetworkService": 12.0,
+          "msedge:utility:StorageService": 7.7,
+          "msedge:renderer": 15.8,
+          "msedge:renderer#20408": 30.5
+        },
+        "cpu_pct_of_one_core_avg": 7.1
+      },
+      "cloud_mediamtx_cpu_pct_avg": 0.2,
+      "watch_wall_s": 30.037
+    },
+    "edge_hardened": {
+      "label": "hardened",
+      "switches_requested": [
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+        "--disable-quic"
+      ],
+      "disable_features_requested": [
+        "WebRtcHideLocalIpsWithMdns"
+      ],
+      "edge_version": "158.0.4370.33",
+      "launch_s": 0.757,
+      "switches_on_cmdline": [
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+        "--disable-quic",
+        "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion,WebRtcHideLocalIpsWithMdns"
+      ],
+      "disable_features_switches": 1,
+      "feature_merge": "merged into Playwright's default list (that default switch is replaced)",
+      "sandbox_kept": true,
+      "headless": true,
+      "page": {
+        "origin": "http://127.0.0.1:8889",
+        "href": "http://127.0.0.1:8889/",
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "rvfc": true,
+        "secureContext": true,
+        "navigation_status": 404,
+        "open_s": 0.071
+      },
+      "tile": {
+        "whepStatus": 201,
+        "whepHeaders": {
+          "location": "/cam1/whep/<session-uuid>",
+          "contentType": "application/sdp",
+          "etag": true,
+          "acceptPatch": "application/trickle-ice-sdpfrag",
+          "link": null
+        },
+        "error": null,
+        "firstFrame": {
+          "t_ms": 2676.2,
+          "width": 640,
+          "height": 360,
+          "presentedFrames": 1,
+          "receiveTime_ms": 2668.3
+        },
+        "firstCurrentTime": {
+          "t_ms": 2693,
+          "currentTime": 0.007966,
+          "size": "640x360"
+        },
+        "python_wait_s": 1.993,
+        "timed_out": false,
+        "ice": "connected",
+        "conn": "connected",
+        "offerCodecs": [
+          "VP8",
+          "rtx",
+          "VP9",
+          "H264",
+          "AV1",
+          "red",
+          "ulpfec",
+          "flexfec-03"
+        ],
+        "answerVideo": {
+          "rtpmap": [
+            "a=rtpmap:108 H264/90000"
+          ],
+          "fmtp": [
+            "a=fmtp:108 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+          ],
+          "direction": [
+            "a=sendonly"
+          ],
+          "iceLite": false,
+          "setup": [
+            "a=setup:active"
+          ],
+          "endOfCandidates": true
+        },
+        "hasSession": true,
+        "milestones_ms": {
+          "offer_set_ms": 732.2,
+          "ice_gathering_done_ms": 849.1,
+          "whep_answer_ms": 926.6,
+          "answer_set_ms": 929.5,
+          "ice_connected_ms": 931.2,
+          "pc_connected_ms": 933.7,
+          "track_ms": 929.2,
+          "loadeddata_ms": 2685.8,
+          "first_frame_ms": 2685.4,
+          "currentTime_gt0_ms": 2693.1,
+          "playing_ms": 2685.9
+        },
+        "offer_candidates": [
+          "a=candidate:526804942 1 udp 2113937151 <host-ipv4> 51994 typ host generation 0 network-cost 999",
+          "a=candidate:667194341 1 udp 2113939711 <host-ipv6> 51995 typ host generation 0 network-cost 999"
+        ],
+        "answer_candidates": [
+          "a=candidate:825834860 1 udp 2130706431 127.0.0.1 8189 typ host",
+          "a=candidate:825834860 2 udp 2130706431 127.0.0.1 8189 typ host"
+        ],
+        "events": [
+          "732.2 offer-set",
+          "732.5 gathering:gathering",
+          "849.1 gathering:complete",
+          "849.1 gathered complete",
+          "926.6 whep-post 201",
+          "928.5 ice:checking",
+          "929.2 track video",
+          "929.5 answer-set",
+          "931 video:waiting",
+          "931 pc:connecting",
+          "931.2 ice:connected",
+          "933.7 pc:connected",
+          "2685.4 first-frame 640x360",
+          "2685.7 video:resize 640x360",
+          "2685.8 video:loadedmetadata 640x360",
+          "2685.8 video:loadeddata",
+          "2685.9 video:canplay",
+          "2685.9 video:playing",
+          "2685.9 video:resize 640x360",
+          "2693.1 currentTime>0"
+        ]
+      },
+      "summary": {
+        "window_s": 10.017,
+        "frames_decoded_in_window": 100,
+        "longest_interval_without_new_decoded_frame_s": 1.011,
+        "sizes_seen": [
+          "640x360"
+        ],
+        "ice_pairs_seen": [
+          "udp 127.0.0.1:51994 (prflx) <-> 127.0.0.1:8189 (host)"
+        ]
+      },
+      "delete_status": 200,
+      "edge_sockets": {
+        "samples": 63,
+        "errors": 0,
+        "span_s": 12.8,
+        "processes_seen": [
+          "msedge:browser",
+          "msedge:utility:NetworkService"
+        ],
+        "udp_sockets": [
+          {
+            "process": "msedge:utility:NetworkService",
+            "laddr": "0.0.0.0:51994",
+            "first_seen_s": 0.85
+          },
+          {
+            "process": "msedge:utility:NetworkService",
+            "laddr": "0.0.0.0:51995",
+            "first_seen_s": 0.85
+          },
+          {
+            "process": "msedge:utility:NetworkService",
+            "laddr": ":::51995",
+            "first_seen_s": 0.85
+          }
+        ],
+        "tcp_listeners": [],
+        "non_loopback_bound": [
+          {
+            "process": "msedge:utility:NetworkService",
+            "laddr": "0.0.0.0:51994",
+            "first_seen_s": 0.85
+          },
+          {
+            "process": "msedge:utility:NetworkService",
+            "laddr": "0.0.0.0:51995",
+            "first_seen_s": 0.85
+          },
+          {
+            "process": "msedge:utility:NetworkService",
+            "laddr": ":::51995",
+            "first_seen_s": 0.85
+          }
+        ],
+        "tcp_remote": {
+          "msedge:browser": {
+            "loopback": [],
+            "non_loopback_count": 1,
+            "non_loopback_ports": [
+              "443"
+            ]
+          },
+          "msedge:utility:NetworkService": {
+            "loopback": [
+              "127.0.0.1:8889"
+            ],
+            "non_loopback_count": 0,
+            "non_loopback_ports": []
+          }
+        }
+      },
+      "close": {
+        "errors": [],
+        "processes_tracked": 10,
+        "labels_tracked": [
+          "msedge:browser",
+          "msedge:crashpad-handler",
+          "msedge:gpu-process",
+          "msedge:identity_helper",
+          "msedge:renderer",
+          "msedge:utility:Extractor",
+          "msedge:utility:NetworkService",
+          "msedge:utility:StorageService",
+          "playwright-driver(node)"
+        ],
+        "left_after_close_killed": [],
+        "temp_profile_removed": true,
+        "temp_profile_parent": "D:\\AI Vision\\.local\\tmp"
+      }
+    },
+    "server_ice": {
+      "cloud_udp_sockets": [
+        "127.0.0.1:8189"
+      ],
+      "cloud_tcp_listeners": [
+        "127.0.0.1:8554",
+        "127.0.0.1:8889",
+        "127.0.0.1:9997",
+        "127.0.0.1:9998"
+      ],
+      "mock_udp_sockets": [],
+      "sampler_samples": 270,
+      "sampler_span_s": 55.0
+    },
+    "listeners_full_run": {
+      "samples": 270,
+      "errors": 0,
+      "span_s": 55.0,
+      "interval_s": 0.2,
+      "sample_cost_ms_p50": 2.5,
+      "sample_cost_ms_max": 62.5,
+      "processes_seen": [
+        "cloud",
+        "mock",
+        "msedge:browser",
+        "msedge:utility:NetworkService",
+        "spike-python"
+      ],
+      "media_stack_bound_sockets": [
+        {
+          "process": "cloud",
+          "laddr": "127.0.0.1:8189",
+          "first_seen_s": 1.02
+        },
+        {
+          "process": "cloud",
+          "laddr": "127.0.0.1:8554",
+          "first_seen_s": 1.02
+        },
+        {
+          "process": "cloud",
+          "laddr": "127.0.0.1:8889",
+          "first_seen_s": 1.02
+        },
+        {
+          "process": "cloud",
+          "laddr": "127.0.0.1:9997",
+          "first_seen_s": 1.02
+        },
+        {
+          "process": "cloud",
+          "laddr": "127.0.0.1:9998",
+          "first_seen_s": 1.02
+        },
+        {
+          "process": "mock",
+          "laddr": "127.0.0.1:29997",
+          "first_seen_s": 1.02
+        },
+        {
+          "process": "mock",
+          "laddr": "127.0.0.77:10554",
+          "first_seen_s": 1.02
+        }
+      ],
+      "edge_tcp_listeners": [],
+      "edge_udp_sockets": [
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:51538",
+          "first_seen_s": 9.32
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:51994",
+          "first_seen_s": 42.14
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:51995",
+          "first_seen_s": 42.14
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:5353",
+          "first_seen_s": 6.67
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:55254",
+          "first_seen_s": 9.12
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:56884",
+          "first_seen_s": 7.48
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": "0.0.0.0:56885",
+          "first_seen_s": 7.48
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": ":::51538",
+          "first_seen_s": 9.32
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": ":::51995",
+          "first_seen_s": 42.14
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": ":::5353",
+          "first_seen_s": 6.67
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": ":::55254",
+          "first_seen_s": 9.12
+        },
+        {
+          "process": "msedge:utility:NetworkService",
+          "laddr": ":::56885",
+          "first_seen_s": 7.48
+        }
+      ],
+      "edge_udp_non_loopback_ports": [
+        "0.0.0.0:51538",
+        "0.0.0.0:51994",
+        "0.0.0.0:51995",
+        "0.0.0.0:5353",
+        "0.0.0.0:55254",
+        "0.0.0.0:56884",
+        "0.0.0.0:56885",
+        ":::51538",
+        ":::51995",
+        ":::5353",
+        ":::55254",
+        ":::56885"
+      ]
+    },
+    "firewall_rules": {
+      "before": {
+        "aiv": 2,
+        "aiv_programs": [
+          "d:\\ai vision\\.tools\\mediamtx-1.21.4\\mediamtx.exe"
+        ],
+        "msedge": 1,
+        "total": 811
+      },
+      "after": {
+        "aiv": 2,
+        "aiv_programs": [
+          "d:\\ai vision\\.tools\\mediamtx-1.21.4\\mediamtx.exe"
+        ],
+        "msedge": 1,
+        "total": 811
+      }
+    },
+    "cleanup": {
+      "stopped_at_teardown": [],
+      "tool_processes_left": [],
+      "listeners_left": [],
+      "edge_with_playwright_profile_left": [],
+      "browser_tree_left": {},
+      "temp_profiles_left": [],
+      "clean": true
+    },
+    "exploration_runs": {
+      "no_switch": {
+        "first_frame_ms": 1676.6,
+        "frames_decoded_8s": 81,
+        "edge_udp": "0.0.0.0/:: ICE (ephemeral), 0.0.0.0:5353 and :::5353 (mDNS), two more 0.0.0.0/:: pairs (QUIC to Microsoft)",
+        "edge_outbound_https_non_loopback": 7
+      },
+      "hardened": {
+        "first_frame_ms": 3065.3,
+        "frames_decoded_8s": 81,
+        "edge_udp": "0.0.0.0/:: ICE only",
+        "edge_outbound_https_non_loopback": "1 (msedge browser process)",
+        "offer": "UDP host candidates with the PC's real IPv4 and IPv6 addresses instead of .local names"
+      },
+      "hardened_plus_disable_non_proxied_udp_with_tcp_ice_offered": {
+        "first_frame_ms": 2744.6,
+        "selected_pair": "udp prflx 127.0.0.1 <-> host 127.0.0.1:8189",
+        "answer": "udp 127.0.0.1:8189 host + tcp 127.0.0.1:8189 passive",
+        "edge_udp": "0.0.0.0/:: ICE (unchanged)",
+        "conclusion": "--force-webrtc-ip-handling-policy=disable_non_proxied_udp had no visible effect in Edge 158"
+      }
+    }
+  },
+  "resource": {
+    "runs": [
+      ".local/runs/P0-3b-20261127T074017Z.json"
+    ],
+    "peak_tree_private_mb": 625.5,
+    "peak_tree_working_set_mb": 841.8,
+    "min_available_mb": 688,
+    "max_commit_pct": 58.1,
+    "duration_s": 72.7,
+    "heavy_status": "OK",
+    "heavy_exit_code": 0,
+    "guard_before_available_mb": 979,
+    "note": "peak_tree_private_mb is the whole pytest tree: two MediaMTX, the spike Python, the Playwright driver and one headless Edge (Edge tree alone peaked at 446 MB private during the 30 s watch, measurements.playback.edge_resources). min_available_mb is system-wide; the owner's Chrome was still running (about 12 chrome.exe processes) during the run.",
+    "earlier_runs": [
+      ".local/runs/P0-3b-explore-20261127T072825Z.json (exploration: no extra switch; playback worked, same socket picture)",
+      ".local/runs/P0-3b-explore2-20261127T073035Z.json and explore3-20261127T073049Z.json (host-resolver-rules 'MAP * ~NOTFOUND' without EXCLUDE 127.0.0.1: navigation to 127.0.0.1 failed with ERR_NAME_NOT_RESOLVED; no playback)",
+      ".local/runs/P0-3b-explore4-20261127T073420Z.json (hardened switches with EXCLUDE 127.0.0.1: playback worked; no mDNS/QUIC sockets)",
+      ".local/runs/P0-3b-explore5-20261127T073446Z.json (hardened + --force-webrtc-ip-handling-policy=disable_non_proxied_udp, cloud with an extra TCP ICE listener 127.0.0.1:8189: Edge still offered UDP host candidates and selected the UDP pair; the switch had no visible effect)"
+    ]
+  },
+  "verdict": "WHEP playback works in headless Edge 158.0.4370.33 with no extra switch: MediaMTX answers with a single host candidate 127.0.0.1:8189/udp, Edge's checks from its any-address ICE socket make a local prflx 127.0.0.1 <-> remote host 127.0.0.1:8189 pair, and the 640x360 H.264 stream played for 30 s (300 frames decoded, first frame 1561.7 ms after start). MediaMTX's only ICE socket is UDP 127.0.0.1:8189 and the media stack has no non-loopback listener; Edge itself binds UDP on 0.0.0.0/:: (ICE, mDNS 5353, QUIC) and talks to Microsoft services, which the hardened switches reduce to the ICE sockets (measurements.edge_hardened); no firewall rule was added.",
+  "adr": "docs/adr/0004-media-server.md",
+  "notes": "Cloud MediaMTX 1.21.4 config: whep_client.cloud_whep_config (WEBRTC_LOOPBACK: webrtcAddress 127.0.0.1:8889, webrtcLocalUDPAddress 127.0.0.1:8189, webrtcLocalTCPAddress empty, webrtcIPsFromInterfaces false, webrtcAdditionalHosts [127.0.0.1], webrtcICEServers2 [], webrtcAllowOrigins [http://127.0.0.1:8889]) plus RTSP 127.0.0.1:8554 TCP only, API 9997 and metrics 9998 for localhost only; hls, rtmp, srt, moq, playback and pprof off; path cam1 pulls the mock (source rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101, pathDefaults rtspTransport tcp). No edge node and no native forward (P0-3a). The WHEP page is our own (whep_client.WHEP_PAGE); Playwright first loads http://127.0.0.1:8889/ (MediaMTX answers 404) and then replaces the document with set_content, so the page's origin is the WHEP origin and the POST is same-origin (no CORS preflight, no local-network-access permission). Edge keeps its sandbox (chromium_sandbox=True). Edge's real command line is in measurements (playback.attempts[].switches_on_cmdline lists the switches this spike added). Exploration before the final run (.local/runs/P0-3b-explore*-*.json): the same results with no switch; --host-resolver-rules 'MAP * ~NOTFOUND' without 'EXCLUDE 127.0.0.1' breaks navigation to 127.0.0.1; --force-webrtc-ip-handling-policy=disable_non_proxied_udp had no visible effect in Edge 158 (the offer still carried UDP host candidates and the selected pair was UDP even with a TCP ICE listener offered), so Edge cannot be pushed to TCP ICE that way. Passwords are random per run, kept only in git-ignored secrets.json and MediaMTX configs under .local\\spikes\\P0-3b, and scrubbed (with their Basic encodings) from this file; this PC's own LAN and IPv6 addresses are replaced by <host-ip>/<host-ipv4>/<host-ipv6>, and remote internet addresses that Edge contacted are reduced to counts and ports. All processes were stopped after the run (measurements.cleanup)."
+}

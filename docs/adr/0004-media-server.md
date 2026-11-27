@@ -86,3 +86,29 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
   - Correlate `id` with the API's conns and sessions.
   - Revoke by kick plus deny.
 - **Keep MediaMTX at `logLevel: info` or higher** wherever credentials are real.
+
+## Spike P0-3b findings (2026-11-27, PASS-SIMULATED; docs/evidence/spikes/P0-3b.json)
+
+**Setup.** The cloud MediaMTX 1.21.4 pulls the P0-2 mock as an RTSP source over TCP with Digest; there is no edge and no forward. WHEP runs on 127.0.0.1:8889 and ICE on UDP 127.0.0.1:8189 only (`webrtcIPsFromInterfaces: false`, `webrtcAdditionalHosts: [127.0.0.1]`, no ICE servers, no TCP ICE). The viewer is the installed Edge 158, headless, driven by Playwright 1.65.2 (`channel="msedge"`, sandbox kept). Edge runs our own WHEP page (`tests/spikes/whep_client.py`, reusable by P0-8): an `RTCPeerConnection` with no ICE servers, a recvonly video transceiver, and a POST to `/cam1/whep` with Basic auth. All 7 proofs pass.
+
+- **No Edge switch is needed.** In its default mode (no camera permission), Chromium binds its ICE sockets to `0.0.0.0` and `::`. Its connectivity checks still reach MediaMTX's only candidate (host 127.0.0.1:8189/udp), so the pair is local prflx 127.0.0.1 to remote host 127.0.0.1:8189. MediaMTX logs the same pair, and so do its API and its session. `--allow-loopback-in-peer-connection` was never needed.
+- **Playback.**
+  - The first frame arrived 1.56 s after `start()`. That breaks down as about 0.87 s for the first `createOffer` in a fresh browser, ICE connected at 1.11 s, then waiting for the next IDR (GOP 2 s).
+  - The 30 s watch decoded 300 of 300 frames at 640x360 H.264 (42e01f): 0 dropped, 0 lost, 0 freezes, and `currentTime` advanced 30.0 s.
+  - WHEP answers 201 with a `Location` header, and DELETE returns 200 and removes the session. A request without credentials or with a wrong password gets 401.
+- **Resources.** The Edge tree used about 420-446 MB private and about 7 % of one core. The cloud MediaMTX used about 0.2 % CPU.
+- **The page must be same-origin with WHEP.** Playwright loads `http://127.0.0.1:8889/` (a 404) and replaces the document with `set_content`. This keeps the WHEP POST same-origin on loopback, so there is no CORS preflight and no local-network-access prompt.
+- **Server side is loopback only.** In 270 psutil samples, the cloud MediaMTX's only UDP socket was 127.0.0.1:8189. No process of the media stack bound a non-loopback address, and no Windows Firewall rule was added (D:\AI Vision rules stayed at 2, and the total stayed at 811).
+- **Edge itself is not loopback-only.** This is browser behaviour, not a MediaMTX setting. It binds:
+  - ICE UDP on `0.0.0.0` and `::` (ephemeral ports);
+  - an mDNS responder on `0.0.0.0:5353` and `:::5353`, which hides host candidates behind `.local` names;
+  - QUIC sockets.
+
+  It also opens outbound HTTPS to Microsoft services, despite Playwright's `--disable-background-networking`. Edge's installed mDNS rule covers port 5353, and no prompt or rule appeared.
+- **Hardened switches** (`whep_client.HARDENED_SWITCHES` / `HARDENED_FEATURES`):
+  - The switches are `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`, `--disable-quic`, and `WebRtcHideLocalIpsWithMdns` merged into Playwright's own `--disable-features` list, because Chromium keeps only the last such switch.
+  - They remove the mDNS responder, QUIC and the network service's internet traffic. The ICE sockets on `0.0.0.0` and `::` remain, as does one connection made by the browser process itself.
+  - Without mDNS, the offer carries the PC's real IPv4 and IPv6 addresses.
+  - `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` had no visible effect in Edge 158 (exploration), so Edge cannot be pushed to TCP ICE this way.
+
+**Consequences for P0-8 and later.** Use `whep_client.cloud_whep_config` (`WEBRTC_LOOPBACK`) and the same-origin page. Run the Edge tile with the hardened switches so it stays off the internet during footprint runs, and budget about 450 MB for one headless Edge tile. "Loopback only" can be enforced for MediaMTX and our own processes, not for a browser's ICE sockets. For real viewers, the server must advertise a reachable host or a TURN server, which is a later decision.
