@@ -1,0 +1,34 @@
+﻿{
+    "part":  "npm",
+    "started_utc":  "2026-11-27T04:14:50.6507502Z",
+    "commit":  "8a730e3",
+    "steps":  [
+                  {
+                      "step":  "gate 1 preflight",
+                      "ok":  true,
+                      "detail":  "passed"
+                  },
+                  {
+                      "step":  "gate 2 verify-locks",
+                      "ok":  true,
+                      "detail":  "all npm pins match live metadata; lock files identical to 7ef947b"
+                  },
+                  {
+                      "step":  "pnpm-lock.yaml: approved 50 present, nothing else installable",
+                      "ok":  true,
+                      "detail":  "all 50 approved name@version pairs present with identical SHA-512 integrity; 81 other entries are platform-restricted optional packages (os/cpu/libc exclude win32-x64, or only required by such packages) that pnpm records for portability but never installs here"
+                  },
+                  {
+                      "step":  "pnpm install --frozen-lockfile --ignore-scripts",
+                      "ok":  true,
+                      "detail":  "exit 0; peak private 1063.4 MB; min available 363 MB; 29.5 s"
+                  },
+                  {
+                      "step":  "installed tree equals approved 50",
+                      "ok":  true,
+                      "detail":  "50 packages installed, exactly the approved set"
+                  }
+              ],
+    "ended_utc":  "2026-11-27T04:15:54.6950948Z",
+    "ok":  true
+}

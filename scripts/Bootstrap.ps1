@@ -189,12 +189,40 @@ if ($Part -eq 'npm') {
     $pkgSection = ($lockText -split '(?m)^snapshots:')[0]
     $got = @{}
     foreach ($m in [regex]::Matches($pkgSection, "(?m)^  '?(@?[^@\s':]+)@([^\s':(]+)'?:\s*\r?\n\s+resolution: \{integrity: (sha512-[A-Za-z0-9+/=]+)")) { $got["$($m.Groups[1].Value)@$($m.Groups[2].Value)"] = $m.Groups[3].Value }
-    $extra = @($got.Keys | Where-Object { -not $want.ContainsKey($_) }); $missing = @($want.Keys | Where-Object { -not $got.ContainsKey($_) })
+    $missing = @($want.Keys | Where-Object { -not $got.ContainsKey($_) })
     $badInt = @($want.Keys | Where-Object { $got.ContainsKey($_) -and $got[$_] -ne $want[$_] })
-    if ($extra.Count -or $missing.Count -or $badInt.Count) {
-        Step 'pnpm-lock.yaml equals approved 50' $false "extra: $($extra -join ', '); missing: $($missing -join ', '); integrity differs: $($badInt -join ', ')"; Finish $false
+    # pnpm records every platform-specific optional package in the lockfile (portable lockfile) but installs only
+    # those matching this platform. An entry outside the approved 50 is acceptable only when it can never install on
+    # win32-x64: its own os/cpu/libc excludes win32-x64, or every lockfile entry that depends on it is itself excluded.
+    $blocks = @{}
+    foreach ($m in [regex]::Matches($pkgSection, "(?ms)^  '?(@?[^@\s':]+@[^\s':(]+)'?:\s*\r?\n(.*?)(?=^  \S|\z)")) { $blocks[$m.Groups[1].Value] = $m.Groups[2].Value }
+    $excluded = @{}
+    foreach ($k in $blocks.Keys) {
+        $b = $blocks[$k]
+        $os = if ($b -match 'os: \[([^\]]*)\]') { $matches[1] } else { $null }
+        $cpu = if ($b -match 'cpu: \[([^\]]*)\]') { $matches[1] } else { $null }
+        $libc = $b -match 'libc: \['
+        if (($os -and $os -notmatch '(^|[\s,])win32') -or ($cpu -and $cpu -notmatch '(^|[\s,])x64') -or $libc) { $excluded[$k] = $true }
     }
-    Step 'pnpm-lock.yaml equals approved 50' $true "$($got.Count) name@version pairs, all SHA-512 integrity values identical"
+    $snapSection = if ($lockText -match '(?ms)^snapshots:\s*\r?\n(.*)\z') { $matches[1] } else { '' }
+    $snaps = @{}
+    foreach ($m in [regex]::Matches($snapSection, "(?ms)^  '?(@?[^@\s':]+@[^\s':(]+)[^\r\n]*?:\s*\r?\n(.*?)(?=^  \S|\z)")) { $snaps[$m.Groups[1].Value] = $m.Groups[2].Value }
+    $changed = $true
+    while ($changed) {
+        $changed = $false
+        foreach ($k in @($got.Keys | Where-Object { -not $want.ContainsKey($_) -and -not $excluded.ContainsKey($_) })) {
+            $i = $k.LastIndexOf('@'); $n = $k.Substring(0, $i); $v = $k.Substring($i + 1)
+            $pat = "(?m)^\s+'?" + [regex]::Escape($n) + "'?: " + [regex]::Escape($v) + '(\(|\s*$)'
+            $dependents = @($snaps.Keys | Where-Object { $snaps[$_] -match $pat })
+            if ($dependents.Count -gt 0 -and @($dependents | Where-Object { -not $excluded.ContainsKey($_) }).Count -eq 0) { $excluded[$k] = $true; $changed = $true }
+        }
+    }
+    $extraAll = @($got.Keys | Where-Object { -not $want.ContainsKey($_) })
+    $extraInstallable = @($extraAll | Where-Object { -not $excluded.ContainsKey($_) })
+    if ($missing.Count -or $badInt.Count -or $extraInstallable.Count) {
+        Step 'pnpm-lock.yaml: approved 50 present, nothing else installable' $false "missing: $($missing -join ', '); integrity differs: $($badInt -join ', '); extra installable on win32-x64: $($extraInstallable -join ', ')"; Finish $false
+    }
+    Step 'pnpm-lock.yaml: approved 50 present, nothing else installable' $true "all 50 approved name@version pairs present with identical SHA-512 integrity; $($extraAll.Count) other entries are platform-restricted optional packages (os/cpu/libc exclude win32-x64, or only required by such packages) that pnpm records for portability but never installs here"
     $code = Invoke-AivHeavy -Label 'pnpm-install' -Kind bootstrap -FilePath 'cmd.exe' -ArgumentList @('/c', 'pnpm', 'install', '--frozen-lockfile', '--ignore-scripts', '--registry', 'https://registry.npmjs.org/') -WorkingDirectory $web
     if ($code -ne 0) { Remove-Item (Join-Path $web 'node_modules') -Recurse -Force -ErrorAction SilentlyContinue; Step 'pnpm install --frozen-lockfile --ignore-scripts' $false "exit $code; node_modules deleted"; Finish $false }
     $run = Get-ChildItem (Join-Path $root '.local\runs') -Filter 'pnpm-install-*.json' | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content -Raw | ConvertFrom-Json
