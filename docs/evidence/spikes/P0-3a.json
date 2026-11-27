@@ -1,0 +1,1814 @@
+{
+  "id": "P0-3a",
+  "question": "Can an edge MediaMTX 1.21.4 forward a camera stream to the cloud MediaMTX over RTSPS with a pinned self-signed certificate (wrong fingerprint refused), using TCP only, and what exactly does the cloud's HTTP auth hook receive and how does MediaMTX treat each kind of hook answer?",
+  "status": "FAIL",
+  "level": "L1",
+  "commit": "5e8c7a2",
+  "started": "2026-11-27T05:13:28+00:00",
+  "ended": "2026-11-27T05:15:42+00:00",
+  "env": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.13.18",
+    "tools": {
+      "mediamtx": "v1.21.4",
+      "ffmpeg": "ffmpeg version n9.0.2-39-g7adfbe40dc-20261031 Copyright (c) 2000-2026 the FFmpeg developers",
+      "openssl": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)"
+    },
+    "ram_total_mb": 7971
+  },
+  "simulated": [
+    "mock recorder: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 (P0-2) stands in for a real NVR/camera",
+    "synthetic video: FFmpeg testsrc2 encoded with libopenh264 (no camera footage)",
+    "loopback network: recorder, edge and cloud on one PC (127.0.0.77 / 127.0.0.1); no LAN, WAN, NAT or real uplink",
+    "auth hook: a Python stdlib stub on 127.0.0.1:8020 stands in for the media-agent authorisation endpoint",
+    "TLS: a throwaway self-signed certificate from Git's OpenSSL, pinned by fingerprint, stands in for the node certificate"
+  ],
+  "proofs": [
+    {
+      "name": "self-signed certificate from Git's OpenSSL: CN=localhost, SAN DNS:localhost + IP:127.0.0.1; SHA-256 fingerprint computed in Python from the DER equals OpenSSL's",
+      "pass": true,
+      "detail": "subject=CN=localhost; san=DNS:localhost, IP Address:127.0.0.1; sha256=52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac; openssl=52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac; second certificate (wrong-fingerprint case) sha256=192968c00fbda67f78af7536800b7aa1c38fb15a7c6abe6c1ef1f86fd54390a6"
+    },
+    {
+      "name": "cloud, mock and hook listen only on their allowed loopback TCP ports: cloud 8554 (RTSP) + 8322 (RTSPS) + 9997 + 9998, mock 127.0.0.77:10554 + 29997, hook 127.0.0.1:8020; no UDP socket",
+      "pass": true,
+      "detail": "{\"sockets\": {\"mock\": {\"tcp_listen\": [\"127.0.0.1:29997\", \"127.0.0.77:10554\"], \"udp\": []}, \"cloud\": {\"tcp_listen\": [\"127.0.0.1:8322\", \"127.0.0.1:8554\", \"127.0.0.1:9997\", \"127.0.0.1:9998\"], \"udp\": []}}, \"hook\": [\"tcp 127.0.0.1:8020 pid=11464\"], \"log\": {\"mock\": [\"INF [RTSP] started with listeners on 127.0.0.77:10554 (TCP/RTSP)\", \"INF [API] started with listener on 127.0.0.1:29997 (TCP/HTTP)\"], \"cloud\": [\"INF [metrics] started with listener on 127.0.0.1:9998 (TCP/HTTP)\", \"INF [RTSP] started with listeners on 127.0.0.1:8554 (TCP/RTSP)\", \"INF [RTSPS] started with listeners on 127.0.0.1:8322 (TCP/RTSPS)\", \"INF [API] started with listener on 127.0.0.1:9997 (TCP/HTTP)\"]}}"
+    },
+    {
+      "name": "edge listens only on its allowed loopback TCP ports 18554 (RTSP), 19997 (API), 19998 (metrics) (its UDP use is covered by the TCP-only proofs)",
+      "pass": true,
+      "detail": "{\"sockets\": {\"tcp_listen\": [\"127.0.0.1:18554\", \"127.0.0.1:19997\", \"127.0.0.1:19998\"], \"udp\": []}, \"log\": [\"INF [metrics] started with listener on 127.0.0.1:19998 (TCP/HTTP)\", \"INF [RTSP] started with listeners on 127.0.0.1:18554 (TCP/RTSP)\", \"INF [API] started with listener on 127.0.0.1:19997 (TCP/HTTP)\"]}"
+    },
+    {
+      "name": "the cloud RTSPS listener 127.0.0.1:8322 serves exactly this certificate (same SHA-256); it verifies against itself for 'localhost' and '127.0.0.1', and is not trusted by the Windows store (no trust-store change)",
+      "pass": true,
+      "detail": "served sha256=52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac TLSv1.3 TLS_AES_128_GCM_SHA256; localhost=True; 127.0.0.1=True; system store: SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1035)"
+    },
+    {
+      "name": "native forward, correct destFingerprint (edge udpMaxPayloadSize 1472): cloud path cam1 becomes ready from an RTSPS session over TCP, stays ready, and ffprobe reads it from 127.0.0.1:8554 as H.264 640x360 with no B-frames",
+      "pass": true,
+      "detail": "{\"ready_after_edge_start_s\": 0.051, \"ready_6s\": {\"true\": 12}, \"source\": \"rtspsSession\", \"sessions\": [{\"state\": \"publish\", \"transport\": \"TCP\", \"profile\": \"SAVP\"}], \"ffprobe\": {\"codec_name\": \"h264\", \"profile\": \"Constrained Baseline\", \"width\": 640, \"height\": 360, \"has_b_frames\": 0, \"avg_frame_rate\": \"10/1\", \"pix_fmt\": \"yuv420p\", \"error\": \"\"}, \"decoded_pict_types_5s\": {\"I\": 2, \"P\": 38}, \"inbound_kbps\": 501.3, \"short_buffer_errors\": 0}"
+    },
+    {
+      "name": "FFmpeg pump (edge runOnAvailable: ffmpeg -rtsp_transport tcp -an -c copy -> rtsps://, with -tls_verify 0, i.e. NO certificate check) forwards over RTSPS using TCP SETUPs only; cloud path cam2-pump ready and readable at 8554 as H.264 640x360",
+      "pass": true,
+      "detail": "{\"ready_after_edge_start_s\": 4.834, \"ready_6s\": {\"true\": 12}, \"sessions\": [{\"state\": \"publish\", \"transport\": \"TCP\", \"profile\": \"AVP\"}], \"cloud_setups\": {\"setup_requests\": 3, \"tcp\": 3, \"not_tcp\": 0, \"user_agents\": [\"Lavf63.1.102\"], \"transports\": [\"RTP/AVP/TCP;unicast;interleaved=N-N\", \"RTP/AVP/TCP;unicast;interleaved=N-N;mode=record\"]}, \"ffprobe\": {\"codec_name\": \"h264\", \"profile\": \"Constrained Baseline\", \"width\": 640, \"height\": 360, \"has_b_frames\": 0, \"avg_frame_rate\": \"10/1\", \"pix_fmt\": \"yuv420p\", \"error\": \"\"}, \"hook_publish\": [{\"seq\": 9, \"t\": 25.22, \"mode\": \"policy\", \"json\": {\"ip\": \"127.0.0.1\", \"user\": \"\", \"password\": \"\", \"token\": \"\", \"action\": \"publish\", \"path\": \"cam2-pump\", \"protocol\": \"rtsp\", \"id\": \"f0b78a9c-6f7e-417e-907f-003d19b7bda3\", \"query\": \"\", \"userAgent\": \"Lavf63.1.102\"}, \"response\": 401}], \"edge_children\": [\"ffmpeg.exe\"]}"
+    },
+    {
+      "name": "native forward, wrong destFingerprint (a second self-signed certificate): refused at the TLS handshake; cloud path cam1-wrongfp never ready in 45.4 s, the edge log reports the fingerprint mismatch, the cloud logs the TLS alert, the hook is never called for it, and cam1 stays ready meanwhile",
+      "pass": true,
+      "detail": "{\"ever_ready\": false, \"edge_errors\": 10, \"first_error\": [\"ERR [path cam1-wrongfp] [RTSPS dest 1 b66d22fb] source fingerprint does not match: expected 192968c00fbda67f78af7536800b7aa1c38fb15a7c6abe6c1ef1f86fd54390a6, got 52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac\"], \"hook_calls_for_path\": 0, \"cloud_tls_alerts\": 20, \"cam1_ready_samples\": {\"true\": 10}}"
+    },
+    {
+      "name": "native forward, no destFingerprint: the self-signed certificate fails Go's default verification, so the push is refused too (cam1-nofp never ready, edge log reports the x509 error, no hook call)",
+      "pass": true,
+      "detail": "{\"ever_ready\": false, \"edge_errors\": 10, \"first_error\": [\"ERR [path cam1-nofp] [RTSPS dest 1 105b5f62] tls: failed to verify certificate: x509: certificate signed by unknown authority\"], \"hook_calls_for_path\": 0}"
+    },
+    {
+      "name": "the hook receives the real MediaMTX JSON (user, password, token, ip, action, path, protocol, id, query, plus userAgent): the native and FFmpeg RTSPS publishes and the RTSPS/RTSP reads all report protocol 'rtsp', never 'rtsps'; every request carries a UUID id",
+      "pass": true,
+      "detail": "{\"keys\": [\"action\", \"id\", \"ip\", \"password\", \"path\", \"protocol\", \"query\", \"token\", \"user\", \"userAgent\"], \"action:protocol\": {\"publish:rtsp\": 10, \"read:rtsp\": 19}, \"publish_example\": {\"ip\": \"127.0.0.1\", \"user\": \"edge-node-1\", \"password\": \"***\", \"token\": \"***\", \"action\": \"publish\", \"path\": \"cam1\", \"protocol\": \"rtsp\", \"id\": \"97aeec77-df31-46d5-9cf1-b394b36ba1a0\", \"query\": \"\", \"userAgent\": \"gortsplib\"}, \"pump_publish_example\": {\"ip\": \"127.0.0.1\", \"user\": \"edge-node-1\", \"password\": \"***\", \"token\": \"***\", \"action\": \"publish\", \"path\": \"cam2-pump\", \"protocol\": \"rtsp\", \"id\": \"f0b78a9c-6f7e-417e-907f-003d19b7bda3\", \"query\": \"\", \"userAgent\": \"Lavf63.1.102\"}, \"rtsps_read_example\": {\"ip\": \"127.0.0.1\", \"user\": \"viewer\", \"password\": \"***\", \"token\": \"***\", \"action\": \"read\", \"path\": \"cam1\", \"protocol\": \"rtsp\", \"id\": \"bb23617d-7138-47c3-9f31-e3666991f83e\", \"query\": \"\", \"userAgent\": \"aiv-spike\"}, \"id_matches_api\": {\"publish\": {\"2183e5ab-6e57-4c36-b438-6a151c56eeb8\": [\"no match\"], \"97aeec77-df31-46d5-9cf1-b394b36ba1a0\": [\"rtspssessions\"]}, \"read_rtsps\": {\"a9eb36fb-d811-4c23-9fd9-baaf280fca94\": [\"rtspsconns\"], \"bb23617d-7138-47c3-9f31-e3666991f83e\": [\"rtspssessions\"]}, \"read_rtsp\": {\"137949da-7623-4a3b-912e-127c21f250de\": [\"rtspconns\"], \"1a3dac36-e621-4c7e-a461-45e989b9b30d\": [\"rtspsessions\"]}}, \"token_equals_password\": {\"credentialed_requests\": 19, \"token_equal\": 19}, \"rtsps_read_frames\": 40, \"rtsp_read_frames\": 40}"
+    },
+    {
+      "name": "reference policy works (valid 200, wrong password 401, anonymous 401) and every non-2xx hook answer, a dropped connection or an unreachable hook denies even valid credentials (RTSP 401)",
+      "pass": true,
+      "detail": "{\"policy\": {\"valid\": 200, \"wrong_password\": 401, \"anonymous\": 401}, \"401\": {\"valid\": 401, \"wrong_password\": 401, \"anonymous\": 401}, \"403\": {\"valid\": 401, \"wrong_password\": 401, \"anonymous\": 401}, \"500\": {\"valid\": 401, \"wrong_password\": 401, \"anonymous\": 401}, \"drop\": {\"valid\": 401, \"wrong_password\": 401, \"anonymous\": 401}, \"unreachable\": {\"valid\": 401, \"wrong_password\": 401, \"anonymous\": 401}}"
+    },
+    {
+      "name": "behaviour for malformed/empty hook answers recorded: HTTP 200 with an empty body, a non-JSON body or a JSON 'deny' body, and 204, each tested with valid, wrong and no credentials; a 3 s slow hook tested too",
+      "pass": true,
+      "detail": "{\"outcome\": {\"200-empty\": \"ALLOWS everyone: valid, wrong password and anonymous all get 200\", \"200-malformed\": \"ALLOWS everyone: valid, wrong password and anonymous all get 200\", \"200-json-deny\": \"ALLOWS everyone: valid, wrong password and anonymous all get 200\", \"204\": \"ALLOWS everyone: valid, wrong password and anonymous all get 200\"}, \"slow_3s\": {\"rtsp_status\": 200, \"elapsed_s\": 3.004, \"error\": null, \"www_authenticate\": []}, \"running_forward_not_reauthorised\": {\"cam1_ready_before\": true, \"cam1_ready_after\": true, \"inbound_bytes_before\": 3473907, \"inbound_bytes_after\": 5301485, \"publish_session_unchanged\": true}}"
+    },
+    {
+      "name": "TCP only for everything except the native forward: every SETUP by the edge's sources (to the mock), by the FFmpeg pump and by every reader (ffprobe, python) is RTP/AVP/TCP; no UDP socket owned by the mock/cloud MediaMTX, FFmpeg pump, ffprobe, OpenSSL or the spike python in 1199 psutil samples over 133.0 s",
+      "pass": true,
+      "detail": "{\"setups\": {\"mock (edge sources + the spike's packet-size read)\": {\"setup_requests\": 7, \"tcp\": 7, \"not_tcp\": 0, \"user_agents\": [\"aiv-spike\", \"gortsplib\"], \"transports\": [\"RTP/AVP/TCP;unicast;interleaved=N-N\"]}, \"edge sources (client side)\": {\"setup_requests\": 6, \"tcp\": 6, \"not_tcp\": 0, \"user_agents\": [\"gortsplib\"], \"transports\": [\"RTP/AVP/TCP;unicast;interleaved=N-N\"]}, \"cloud, non-gortsplib clients (ffprobe, FFmpeg pump, python)\": {\"setup_requests\": 8, \"tcp\": 8, \"not_tcp\": 0, \"user_agents\": [\"Lavf63.1.102\", \"aiv-spike\"], \"transports\": [\"RTP/AVP/TCP;unicast;interleaved=N-N\", \"RTP/AVP/TCP;unicast;interleaved=N-N;mode=record\"]}}, \"non_edge_udp\": [], \"pump_processes\": [\"ffmpeg.exe(child of edge)\"], \"pump_tcp\": [\"127.0.0.1:18554\", \"127.0.0.1:8322\"], \"samples\": 1199}"
+    },
+    {
+      "name": "native forward uses TCP only (no UDP offer, no UDP socket)",
+      "pass": false,
+      "detail": "{\"edge_forward_setups\": {\"setup_requests\": 12, \"tcp\": 6, \"not_tcp\": 6, \"user_agents\": [\"gortsplib\"], \"transports\": [\"RTP/SAVP/TCP;unicast;interleaved=N-N;mode=record\", \"RTP/SAVP;unicast;client_port=N-N;mode=record\"]}, \"udp_offers\": 6, \"udp_sockets_during_held_udp_setup\": {\"0.0.0.0:48302\": 0.0, \":::48303\": 0.0, \"0.0.0.0:48303\": 0.0, \":::48302\": 0.0}, \"sampler_edge_udp\": [{\"process\": \"edge-stub\", \"laddr\": \"0.0.0.0:48302\", \"first_seen_s\": 124.617}, {\"process\": \"edge-stub\", \"laddr\": \"0.0.0.0:48303\", \"first_seen_s\": 124.617}, {\"process\": \"edge-stub\", \"laddr\": \":::48302\", \"first_seen_s\": 124.617}, {\"process\": \"edge-stub\", \"laddr\": \":::48303\", \"first_seen_s\": 124.617}]}"
+    }
+  ],
+  "measurements": {
+    "ports_busy_before_start": [],
+    "clip_main": {
+      "path": ".local\\media\\synthetic_main_640x360_10fps_gop20.mp4",
+      "created_now": false,
+      "sha256": "eea56d77342cba6f9854de5c4aae17b108f0373b13e99440fff9cbaab3c56d4a",
+      "codec": "h264",
+      "profile": "Constrained Baseline",
+      "width": 640,
+      "height": 360,
+      "avg_frame_rate": "10/1",
+      "has_b_frames": 0,
+      "bit_rate": 501404,
+      "keyframe_intervals_frames": [
+        20
+      ]
+    },
+    "tls": {
+      "cloud_cert": {
+        "crt": ".local\\spikes\\P0-3a\\tls\\cloud-rtsps.crt",
+        "key": ".local\\spikes\\P0-3a\\tls\\cloud-rtsps.key",
+        "key_type": "RSA 2048",
+        "subject": "CN=localhost",
+        "san": "DNS:localhost, IP Address:127.0.0.1",
+        "not_after": "Dec 27 05:13:29 2026 GMT",
+        "sha256_python_der": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac",
+        "sha256_openssl": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+      },
+      "wrong_fingerprint_used": "192968c00fbda67f78af7536800b7aa1c38fb15a7c6abe6c1ef1f86fd54390a6",
+      "openssl_x509_output": [
+        "subject=CN=localhost",
+        "notAfter=Dec 27 05:13:29 2026 GMT",
+        "X509v3 Basic Constraints: critical",
+        "    CA:TRUE",
+        "X509v3 Subject Alternative Name: ",
+        "    DNS:localhost, IP Address:127.0.0.1",
+        "sha256 Fingerprint=52:D1:69:6E:35:38:71:81:07:E6:75:56:8C:36:79:89:5C:29:B6:13:4C:C0:D8:C7:80:57:E4:FF:DD:37:47:AC"
+      ],
+      "fingerprint_format": "lower-case hex SHA-256 of the DER certificate, no colons (the reference config's openssl | tr -d ':' recipe, lower-cased)"
+    },
+    "startup": {
+      "sockets": {
+        "mock": {
+          "tcp_listen": [
+            "127.0.0.1:29997",
+            "127.0.0.77:10554"
+          ],
+          "udp": []
+        },
+        "cloud": {
+          "tcp_listen": [
+            "127.0.0.1:8322",
+            "127.0.0.1:8554",
+            "127.0.0.1:9997",
+            "127.0.0.1:9998"
+          ],
+          "udp": []
+        }
+      },
+      "hook_listener": [
+        "tcp 127.0.0.1:8020 pid=11464"
+      ],
+      "listener_log_lines": {
+        "mock": [
+          "INF [RTSP] started with listeners on 127.0.0.77:10554 (TCP/RTSP)",
+          "INF [API] started with listener on 127.0.0.1:29997 (TCP/HTTP)"
+        ],
+        "cloud": [
+          "INF [metrics] started with listener on 127.0.0.1:9998 (TCP/HTTP)",
+          "INF [RTSP] started with listeners on 127.0.0.1:8554 (TCP/RTSP)",
+          "INF [RTSPS] started with listeners on 127.0.0.1:8322 (TCP/RTSPS)",
+          "INF [API] started with listener on 127.0.0.1:9997 (TCP/HTTP)"
+        ]
+      },
+      "mock_path_ready": true,
+      "cloud_rtsp_8554_accepts": true,
+      "cloud_config": {
+        "logLevel": "debug",
+        "logDestinations": [
+          "file"
+        ],
+        "logFile": "D:/AI Vision/.local/spikes/P0-3a/run/cloud.log",
+        "authMethod": "http",
+        "authInternalUsers": [],
+        "api": true,
+        "metrics": true,
+        "rtsp": true,
+        "rtspTransports": [
+          "tcp"
+        ],
+        "rtspEncryption": "optional",
+        "rtspAddress": "127.0.0.1:8554",
+        "rtspAuthMethods": [
+          "basic"
+        ],
+        "apiAddress": "127.0.0.1:9997",
+        "metricsAddress": "127.0.0.1:9998",
+        "rtspsAddress": "127.0.0.1:8322",
+        "rtspServerKey": "D:/AI Vision/.local/spikes/P0-3a/tls/cloud-rtsps.key",
+        "rtspServerCert": "D:/AI Vision/.local/spikes/P0-3a/tls/cloud-rtsps.crt",
+        "authHTTPAddress": "http://127.0.0.1:8020/mediamtx/auth",
+        "authHTTPExclude": [
+          {
+            "action": "api"
+          },
+          {
+            "action": "metrics"
+          }
+        ]
+      }
+    },
+    "native_forward_default_payload_size": {
+      "edge_udpMaxPayloadSize": "default (1452)",
+      "mock_max_rtp_packet_bytes": 1452,
+      "mock_rtp_packets_3s": 151,
+      "observed_s": 13.9,
+      "cloud_cam1_ready_samples": {
+        "true": 3,
+        "false": 21
+      },
+      "short_buffer_errors": 3,
+      "connect_attempts": 3,
+      "edge_errors_first": [
+        "WAR [path cam1] [RTSPS dest 1 2d36d306] switching to TCP because server requested it",
+        "ERR [path cam1] [RTSPS dest 1 2d36d306] short buffer",
+        "WAR [path cam1] [RTSPS dest 1 2d36d306] switching to TCP because server requested it",
+        "ERR [path cam1] [RTSPS dest 1 2d36d306] short buffer"
+      ],
+      "explanation": "SRTP adds a 10-byte auth tag; the forward's packet buffer is udpMaxPayloadSize bytes, so a 1452-byte source packet cannot be encrypted (exploration: 1461 fails, 1462 works)."
+    },
+    "edge_startup": {
+      "sockets": {
+        "tcp_listen": [
+          "127.0.0.1:18554",
+          "127.0.0.1:19997",
+          "127.0.0.1:19998"
+        ],
+        "udp": []
+      },
+      "listener_log_lines": [
+        "INF [metrics] started with listener on 127.0.0.1:19998 (TCP/HTTP)",
+        "INF [RTSP] started with listeners on 127.0.0.1:18554 (TCP/RTSP)",
+        "INF [API] started with listener on 127.0.0.1:19997 (TCP/HTTP)"
+      ],
+      "udpMaxPayloadSize": 1472,
+      "paths": {
+        "cam1": {
+          "source": "rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101",
+          "sourceOnDemand": false,
+          "forward": [
+            {
+              "dest": "rtsps://edge-node-1:***@127.0.0.1:8322/cam1",
+              "destFingerprint": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+            }
+          ]
+        },
+        "cam1-wrongfp": {
+          "source": "rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101",
+          "sourceOnDemand": false,
+          "forward": [
+            {
+              "dest": "rtsps://edge-node-1:***@127.0.0.1:8322/cam1-wrongfp",
+              "destFingerprint": "192968c00fbda67f78af7536800b7aa1c38fb15a7c6abe6c1ef1f86fd54390a6"
+            }
+          ]
+        },
+        "cam1-nofp": {
+          "source": "rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101",
+          "sourceOnDemand": false,
+          "forward": [
+            {
+              "dest": "rtsps://edge-node-1:***@127.0.0.1:8322/cam1-nofp"
+            }
+          ]
+        },
+        "cam2-pump": {
+          "source": "rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101",
+          "sourceOnDemand": false,
+          "runOnAvailable": "../../../../.tools/ffmpeg-n9.0.2-39-lgpl-shared/bin/ffmpeg.exe -hide_banner -nostdin -loglevel warning -rtsp_transport tcp -i rtsp://pump:***@127.0.0.1:18554/cam2-pump -map 0:v:0 -an -c copy -f rtsp -rtsp_transport tcp -tls_verify 0 rtsps://edge-node-1:***@127.0.0.1:8322/cam2-pump",
+          "runOnAvailableRestart": true
+        }
+      }
+    },
+    "rtsps_listener_tls": {
+      "served_unverified": {
+        "server_hostname": "localhost",
+        "verify": false,
+        "cafile": null,
+        "ok": true,
+        "tls_version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "sha256": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+      },
+      "verify_against_cert_localhost": {
+        "server_hostname": "localhost",
+        "verify": true,
+        "cafile": "cloud-rtsps.crt",
+        "ok": true,
+        "tls_version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "sha256": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+      },
+      "verify_against_cert_127_0_0_1": {
+        "server_hostname": "127.0.0.1",
+        "verify": true,
+        "cafile": "cloud-rtsps.crt",
+        "ok": true,
+        "tls_version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "sha256": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+      },
+      "verify_against_windows_store": {
+        "server_hostname": "localhost",
+        "verify": true,
+        "cafile": "system store",
+        "ok": false,
+        "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1035)"
+      }
+    },
+    "native_forward": {
+      "cloud_ready_after_edge_start_s": 0.051,
+      "ready_samples_6s": {
+        "true": 12
+      },
+      "cloud_path": {
+        "name": "cam1",
+        "confName": "all_others",
+        "source": {
+          "type": "rtspsSession",
+          "id": "97aeec77-df31-46d5-9cf1-b394b36ba1a0"
+        },
+        "ready": true,
+        "readyTime": "2026-11-27T10:43:49.2093026+05:30",
+        "online": true,
+        "tracks2": [
+          {
+            "codec": "H264",
+            "codecProps": {
+              "width": 640,
+              "height": 360,
+              "profile": "Baseline",
+              "level": "2.2"
+            }
+          }
+        ]
+      },
+      "cloud_rtsps_sessions": [
+        {
+          "id": "97aeec77-df31-46d5-9cf1-b394b36ba1a0",
+          "path": "cam1",
+          "state": "publish",
+          "transport": "TCP",
+          "profile": "SAVP",
+          "remoteAddr": "127.0.0.1:58109",
+          "query": ""
+        }
+      ],
+      "ffprobe_8554": {
+        "codec_name": "h264",
+        "profile": "Constrained Baseline",
+        "width": 640,
+        "height": 360,
+        "has_b_frames": 0,
+        "avg_frame_rate": "10/1",
+        "pix_fmt": "yuv420p",
+        "error": ""
+      },
+      "decode_5s_8554": {
+        "returncode": 0,
+        "pict_types": {
+          "I": 2,
+          "P": 38
+        },
+        "sizes": [
+          "640x360"
+        ]
+      },
+      "cloud_inbound_kbps_4s": 501.3,
+      "edge_forward_log": [
+        "INF [path cam1] [RTSPS dest 1 c6e3db33] forwarding to 'rtsps://127.0.0.1:8322/cam1'",
+        "WAR [path cam1] [RTSPS dest 1 c6e3db33] switching to TCP because server requested it"
+      ],
+      "short_buffer_errors": 0,
+      "cloud_metrics": {
+        "status": 200,
+        "sample": [
+          "paths{name=\"cam1\",state=\"ready\"} 1",
+          "paths{name=\"cam2-pump\",state=\"ready\"} 1",
+          "rtsps_sessions{id=\"97aeec77-df31-46d5-9cf1-b394b36ba1a0\",path=\"cam1\",remoteAddr=\"127.0.0.1:58109\",state=\"publish\"} 1",
+          "rtsps_sessions{id=\"f0b78a9c-6f7e-417e-907f-003d19b7bda3\",path=\"cam2-pump\",remoteAddr=\"127.0.0.1:49255\",state=\"publish\"} 1"
+        ]
+      },
+      "edge_metrics": {
+        "status": 200,
+        "sample": [
+          "paths{name=\"cam1\",state=\"ready\"} 1",
+          "paths{name=\"cam1-nofp\",state=\"ready\"} 1",
+          "paths{name=\"cam1-wrongfp\",state=\"ready\"} 1",
+          "paths{name=\"cam2-pump\",state=\"ready\"} 1"
+        ]
+      }
+    },
+    "ffmpeg_pump": {
+      "cloud_ready_after_edge_start_s": 4.834,
+      "ready_samples_6s": {
+        "true": 12
+      },
+      "cloud_path": {
+        "name": "cam2-pump",
+        "confName": "all_others",
+        "source": {
+          "type": "rtspsSession",
+          "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3"
+        },
+        "ready": true,
+        "readyTime": "2026-11-27T10:43:53.9927926+05:30",
+        "online": true,
+        "tracks2": [
+          {
+            "codec": "H264",
+            "codecProps": {
+              "width": 640,
+              "height": 360,
+              "profile": "Baseline",
+              "level": "2.2"
+            }
+          }
+        ]
+      },
+      "cloud_rtsps_sessions": [
+        {
+          "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+          "path": "cam2-pump",
+          "state": "publish",
+          "transport": "TCP",
+          "profile": "AVP",
+          "remoteAddr": "127.0.0.1:49255",
+          "query": ""
+        }
+      ],
+      "ffprobe_8554": {
+        "codec_name": "h264",
+        "profile": "Constrained Baseline",
+        "width": 640,
+        "height": 360,
+        "has_b_frames": 0,
+        "avg_frame_rate": "10/1",
+        "pix_fmt": "yuv420p",
+        "error": ""
+      },
+      "decode_5s_8554": {
+        "returncode": 0,
+        "pict_types": {
+          "I": 2,
+          "P": 38
+        },
+        "sizes": [
+          "640x360"
+        ]
+      },
+      "cloud_inbound_kbps_4s": 506.8,
+      "edge_children": [
+        {
+          "name": "ffmpeg.exe",
+          "pid": 11780,
+          "cmdline": "../../../../.tools/ffmpeg-n9.0.2-39-lgpl-shared/bin/ffmpeg.exe -hide_banner -nostdin -loglevel warning -rtsp_transport tcp -i rtsp://pump:***@127.0.0.1:18554/cam2-pump -map 0:v:0 -an -c copy -f rtsp -rtsp_transport tcp -tls_verify 0 rtsps://edge-node-1:***@127.0.0.1:8322/cam2-pump"
+        }
+      ],
+      "cloud_setups_for_path": {
+        "setup_requests": 3,
+        "tcp": 3,
+        "not_tcp": 0,
+        "user_agents": [
+          "Lavf63.1.102"
+        ],
+        "transports": [
+          "RTP/AVP/TCP;unicast;interleaved=N-N",
+          "RTP/AVP/TCP;unicast;interleaved=N-N;mode=record"
+        ]
+      },
+      "hook_publish_records": [
+        {
+          "seq": 9,
+          "t": 25.22,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "",
+            "password": "",
+            "token": "",
+            "action": "publish",
+            "path": "cam2-pump",
+            "protocol": "rtsp",
+            "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+            "query": "",
+            "userAgent": "Lavf63.1.102"
+          },
+          "response": 401
+        },
+        {
+          "seq": 10,
+          "t": 25.222,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "edge-node-1",
+            "password": "***",
+            "token": "***",
+            "action": "publish",
+            "path": "cam2-pump",
+            "protocol": "rtsp",
+            "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+            "query": "",
+            "userAgent": "Lavf63.1.102"
+          },
+          "response": 200
+        }
+      ],
+      "pump_command": "-hide_banner -nostdin -loglevel warning -rtsp_transport tcp -i rtsp://pump:***@127.0.0.1:18554/cam2-pump -map 0:v:0 -an -c copy -f rtsp -rtsp_transport tcp -tls_verify 0 rtsps://edge-node-1:***@127.0.0.1:8322/cam2-pump"
+    },
+    "refusal": {
+      "watched_s_after_edge_start": 45.4,
+      "api_polls": 10,
+      "cloud_ready_samples": {
+        "cam1-wrongfp": {},
+        "cam1-nofp": {}
+      },
+      "cam1_ready_samples": {
+        "true": 10
+      },
+      "edge_log_wrongfp": {
+        "errors_with_fingerprint": 10,
+        "first": [
+          "ERR [path cam1-wrongfp] [RTSPS dest 1 b66d22fb] source fingerprint does not match: expected 192968c00fbda67f78af7536800b7aa1c38fb15a7c6abe6c1ef1f86fd54390a6, got 52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+        ],
+        "retry_times": [
+          "10:43:49",
+          "10:43:54",
+          "10:43:59",
+          "10:44:04",
+          "10:44:09",
+          "10:44:14"
+        ]
+      },
+      "edge_log_nofp": {
+        "errors_with_certificate": 10,
+        "first": [
+          "ERR [path cam1-nofp] [RTSPS dest 1 105b5f62] tls: failed to verify certificate: x509: certificate signed by unknown authority"
+        ]
+      },
+      "cloud_log_tls_alerts": {
+        "count": 20,
+        "examples": [
+          "INF [RTSPS] [conn *] closed: remote error: tls: bad certificate"
+        ]
+      },
+      "hook_requests_by_path": {
+        "cam1": 14,
+        "cam2-pump": 8
+      }
+    },
+    "hook_fields": {
+      "json_keys_seen": [
+        "action",
+        "id",
+        "ip",
+        "password",
+        "path",
+        "protocol",
+        "query",
+        "token",
+        "user",
+        "userAgent"
+      ],
+      "http": {
+        "methods": [
+          "POST"
+        ],
+        "url_paths": [
+          "/mediamtx/auth"
+        ],
+        "headers": {
+          "Host": "127.0.0.1:8020",
+          "User-Agent": "Go-http-client/1.1",
+          "Content-Length": "183",
+          "Content-Type": "application/json",
+          "Accept-Encoding": "gzip"
+        }
+      },
+      "action_protocol_counts": {
+        "publish:rtsp": 10,
+        "read:rtsp": 19
+      },
+      "action_userAgent_counts": {
+        "publish:gortsplib": 8,
+        "publish:Lavf63.1.102": 2,
+        "read:": 12,
+        "read:Lavf63.1.102": 5,
+        "read:aiv-spike": 2
+      },
+      "token_equals_password": {
+        "credentialed_requests": 19,
+        "token_equal": 19
+      },
+      "anonymous_requests": 10,
+      "publish_native_rtsps": [
+        {
+          "seq": 1,
+          "t": 6.539,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "",
+            "password": "",
+            "token": "",
+            "action": "publish",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "fb44a514-8b31-47fd-b697-ffcd95477741",
+            "query": "",
+            "userAgent": "gortsplib"
+          },
+          "response": 401
+        },
+        {
+          "seq": 2,
+          "t": 6.542,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "edge-node-1",
+            "password": "***",
+            "token": "***",
+            "action": "publish",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "fb44a514-8b31-47fd-b697-ffcd95477741",
+            "query": "",
+            "userAgent": "gortsplib"
+          },
+          "response": 200
+        },
+        {
+          "seq": 3,
+          "t": 13.393,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "",
+            "password": "",
+            "token": "",
+            "action": "publish",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "1050de59-d393-495e-9007-67711a959be2",
+            "query": "",
+            "userAgent": "gortsplib"
+          },
+          "response": 401
+        }
+      ],
+      "publish_ffmpeg_pump_rtsps": [
+        {
+          "seq": 9,
+          "t": 25.22,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "",
+            "password": "",
+            "token": "",
+            "action": "publish",
+            "path": "cam2-pump",
+            "protocol": "rtsp",
+            "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+            "query": "",
+            "userAgent": "Lavf63.1.102"
+          },
+          "response": 401
+        },
+        {
+          "seq": 10,
+          "t": 25.222,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "edge-node-1",
+            "password": "***",
+            "token": "***",
+            "action": "publish",
+            "path": "cam2-pump",
+            "protocol": "rtsp",
+            "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+            "query": "",
+            "userAgent": "Lavf63.1.102"
+          },
+          "response": 200
+        }
+      ],
+      "read_rtsps_python_tls": [
+        {
+          "seq": 23,
+          "t": 65.815,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "viewer",
+            "password": "***",
+            "token": "***",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "a9eb36fb-d811-4c23-9fd9-baaf280fca94",
+            "query": "",
+            "userAgent": ""
+          },
+          "response": 200
+        },
+        {
+          "seq": 24,
+          "t": 65.818,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "viewer",
+            "password": "***",
+            "token": "***",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "bb23617d-7138-47c3-9f31-e3666991f83e",
+            "query": "",
+            "userAgent": "aiv-spike"
+          },
+          "response": 200
+        }
+      ],
+      "read_rtsp_8554_python": [
+        {
+          "seq": 25,
+          "t": 69.916,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "viewer",
+            "password": "***",
+            "token": "***",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "137949da-7623-4a3b-912e-127c21f250de",
+            "query": "",
+            "userAgent": ""
+          },
+          "response": 200
+        },
+        {
+          "seq": 26,
+          "t": 69.92,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "viewer",
+            "password": "***",
+            "token": "***",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "1a3dac36-e621-4c7e-a461-45e989b9b30d",
+            "query": "",
+            "userAgent": "aiv-spike"
+          },
+          "response": 200
+        }
+      ],
+      "read_rtsps_ffmpeg": [
+        {
+          "seq": 27,
+          "t": 74.067,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "",
+            "password": "",
+            "token": "",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "7839245c-055a-4888-b9f0-dc3f1e96bf5f",
+            "query": "",
+            "userAgent": ""
+          },
+          "response": 401
+        },
+        {
+          "seq": 28,
+          "t": 74.069,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "viewer",
+            "password": "***",
+            "token": "***",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "7839245c-055a-4888-b9f0-dc3f1e96bf5f",
+            "query": "",
+            "userAgent": ""
+          },
+          "response": 200
+        },
+        {
+          "seq": 29,
+          "t": 74.071,
+          "mode": "policy",
+          "json": {
+            "ip": "127.0.0.1",
+            "user": "viewer",
+            "password": "***",
+            "token": "***",
+            "action": "read",
+            "path": "cam1",
+            "protocol": "rtsp",
+            "id": "579ee3ad-187c-44aa-8788-de58707c68f3",
+            "query": "",
+            "userAgent": "Lavf63.1.102"
+          },
+          "response": 200
+        }
+      ],
+      "id_matches_api": {
+        "publish": {
+          "2183e5ab-6e57-4c36-b438-6a151c56eeb8": [
+            "no match"
+          ],
+          "97aeec77-df31-46d5-9cf1-b394b36ba1a0": [
+            "rtspssessions"
+          ]
+        },
+        "read_rtsps": {
+          "a9eb36fb-d811-4c23-9fd9-baaf280fca94": [
+            "rtspsconns"
+          ],
+          "bb23617d-7138-47c3-9f31-e3666991f83e": [
+            "rtspssessions"
+          ]
+        },
+        "read_rtsp": {
+          "137949da-7623-4a3b-912e-127c21f250de": [
+            "rtspconns"
+          ],
+          "1a3dac36-e621-4c7e-a461-45e989b9b30d": [
+            "rtspsessions"
+          ]
+        }
+      },
+      "id_is_uuid": {
+        "true": 29
+      },
+      "query_values": [
+        ""
+      ],
+      "ip_values": [
+        "127.0.0.1"
+      ],
+      "calls": {
+        "python RTSPS read (DESCRIBE+SETUP+PLAY)": 2,
+        "python RTSP read": 2,
+        "ffprobe RTSPS reads": 3
+      }
+    },
+    "rtsps_read_python": {
+      "ok": true,
+      "error": null,
+      "frames": 40,
+      "setup_transport": "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=B676890A",
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "tls": {
+        "version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "peer_sha256": "52d1696e3538718107e675568c3679895c29b6134cc0d8c78057e4ffdd3747ac"
+      }
+    },
+    "rtsp_read_python_8554": {
+      "ok": true,
+      "error": null,
+      "frames": 40,
+      "setup_transport": "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=12DD418F",
+      "statuses": [
+        200,
+        200,
+        200
+      ]
+    },
+    "ffmpeg_rtsps_read_schannel": {
+      "default_verify": {
+        "returncode": 1,
+        "codec": null,
+        "size": null,
+        "error": "[tls @ 0000014adbe88840] Creating security context failed (0x80090325)\nrtsps://viewer:***@127.0.0.1:8322/cam1: Unknown error occurred",
+        "hook_calls": 0
+      },
+      "tls_verify_0": {
+        "returncode": 0,
+        "codec": "h264",
+        "size": "640x360",
+        "error": "",
+        "hook_calls": 3
+      },
+      "ca_file_cert": {
+        "returncode": 1,
+        "codec": null,
+        "size": null,
+        "error": "[tls @ 000002227fc30240] Creating security context failed (0x80090325)\nrtsps://viewer:***@127.0.0.1:8322/cam1: Unknown error occurred",
+        "hook_calls": 0
+      }
+    },
+    "hook_response_matrix": {
+      "policy": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.017,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 401,
+            "elapsed_s": 1.526,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.019,
+            "error": null,
+            "www_authenticate": [
+              "Basic realm=\"ipcam\""
+            ]
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          200,
+          401,
+          401
+        ],
+        "cloud_log_auth_lines": [
+          "INF [RTSP] [conn *] closed: failed to authenticate: server replied with code 401",
+          "WAR [RTSP] [conn *] failed to authenticate: server replied with code 401"
+        ]
+      },
+      "200-empty": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.029,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.002,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.002,
+            "error": null,
+            "www_authenticate": []
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          200,
+          200,
+          200
+        ],
+        "cloud_log_auth_lines": []
+      },
+      "200-malformed": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.029,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.014,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.015,
+            "error": null,
+            "www_authenticate": []
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          200,
+          200,
+          200
+        ],
+        "cloud_log_auth_lines": []
+      },
+      "200-json-deny": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.003,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.026,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.016,
+            "error": null,
+            "www_authenticate": []
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          200,
+          200,
+          200
+        ],
+        "cloud_log_auth_lines": []
+      },
+      "204": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.017,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.003,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 200,
+            "elapsed_s": 0.003,
+            "error": null,
+            "www_authenticate": []
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          204,
+          204,
+          204
+        ],
+        "cloud_log_auth_lines": []
+      },
+      "401": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 401,
+            "elapsed_s": 2.89,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 401,
+            "elapsed_s": 1.846,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.019,
+            "error": null,
+            "www_authenticate": [
+              "Basic realm=\"ipcam\""
+            ]
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          401,
+          401,
+          401
+        ],
+        "cloud_log_auth_lines": [
+          "INF [RTSP] [conn *] closed: failed to authenticate: server replied with code 401",
+          "WAR [RTSP] [conn *] failed to authenticate: server replied with code 401"
+        ]
+      },
+      "403": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 401,
+            "elapsed_s": 1.104,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 401,
+            "elapsed_s": 1.434,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.027,
+            "error": null,
+            "www_authenticate": [
+              "Basic realm=\"ipcam\""
+            ]
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          403,
+          403,
+          403
+        ],
+        "cloud_log_auth_lines": [
+          "INF [RTSP] [conn *] closed: failed to authenticate: server replied with code 403",
+          "WAR [RTSP] [conn *] failed to authenticate: server replied with code 403"
+        ]
+      },
+      "500": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 401,
+            "elapsed_s": 2.596,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 401,
+            "elapsed_s": 1.998,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.031,
+            "error": null,
+            "www_authenticate": [
+              "Basic realm=\"ipcam\""
+            ]
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          500,
+          500,
+          500
+        ],
+        "cloud_log_auth_lines": [
+          "INF [RTSP] [conn *] closed: failed to authenticate: server replied with code 500",
+          "WAR [RTSP] [conn *] failed to authenticate: server replied with code 500"
+        ]
+      },
+      "drop": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 401,
+            "elapsed_s": 3.222,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 401,
+            "elapsed_s": 1.237,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.031,
+            "error": null,
+            "www_authenticate": [
+              "Basic realm=\"ipcam\""
+            ]
+          }
+        },
+        "hook_calls": 3,
+        "hook_responses": [
+          null,
+          null,
+          null
+        ],
+        "cloud_log_auth_lines": [
+          "INF [RTSP] [conn *] closed: failed to authenticate: HTTP request failed: Post \"http://127.0.0.1:8020/mediamtx/auth\": EOF",
+          "WAR [RTSP] [conn *] failed to authenticate: HTTP request failed: Post \"http://127.0.0.1:8020/mediamtx/auth\": EOF"
+        ]
+      },
+      "slow": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 200,
+            "elapsed_s": 3.004,
+            "error": null,
+            "www_authenticate": []
+          }
+        },
+        "hook_calls": 1,
+        "hook_responses": [
+          200
+        ],
+        "cloud_log_auth_lines": []
+      },
+      "unreachable": {
+        "cases": {
+          "valid": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.292,
+            "error": null,
+            "www_authenticate": []
+          },
+          "wrong_password": {
+            "rtsp_status": 401,
+            "elapsed_s": 3.694,
+            "error": null,
+            "www_authenticate": []
+          },
+          "anonymous": {
+            "rtsp_status": 401,
+            "elapsed_s": 0.001,
+            "error": null,
+            "www_authenticate": [
+              "Basic realm=\"ipcam\""
+            ]
+          }
+        },
+        "hook_calls": 0,
+        "hook_responses": [],
+        "cloud_log_auth_lines": [
+          "INF [RTSP] [conn *] closed: failed to authenticate: HTTP request failed: Post \"http://127.0.0.1:8020/mediamtx/auth\": dial tcp 127.0.0.1:8020: connectex: No connection could be made because the target machine actively refused it.",
+          "WAR [RTSP] [conn *] failed to authenticate: HTTP request failed: Post \"http://127.0.0.1:8020/mediamtx/auth\": dial tcp 127.0.0.1:8020: connectex: No connection could be made because the target machine actively refused it."
+        ]
+      }
+    },
+    "running_forward_during_matrix": {
+      "cam1_ready_before": true,
+      "cam1_ready_after": true,
+      "inbound_bytes_before": 3473907,
+      "inbound_bytes_after": 5301485,
+      "publish_session_unchanged": true
+    },
+    "hook_response_matrix_summary": {
+      "policy": {
+        "valid": 200,
+        "wrong_password": 401,
+        "anonymous": 401
+      },
+      "200-empty": {
+        "valid": 200,
+        "wrong_password": 200,
+        "anonymous": 200
+      },
+      "200-malformed": {
+        "valid": 200,
+        "wrong_password": 200,
+        "anonymous": 200
+      },
+      "200-json-deny": {
+        "valid": 200,
+        "wrong_password": 200,
+        "anonymous": 200
+      },
+      "204": {
+        "valid": 200,
+        "wrong_password": 200,
+        "anonymous": 200
+      },
+      "401": {
+        "valid": 401,
+        "wrong_password": 401,
+        "anonymous": 401
+      },
+      "403": {
+        "valid": 401,
+        "wrong_password": 401,
+        "anonymous": 401
+      },
+      "500": {
+        "valid": 401,
+        "wrong_password": 401,
+        "anonymous": 401
+      },
+      "drop": {
+        "valid": 401,
+        "wrong_password": 401,
+        "anonymous": 401
+      },
+      "slow": {
+        "valid": 200
+      },
+      "unreachable": {
+        "valid": 401,
+        "wrong_password": 401,
+        "anonymous": 401
+      }
+    },
+    "revocation_kick": {
+      "sessions_before": 1,
+      "kick_http_status": 200,
+      "not_ready_from_s": 0.04,
+      "ready_samples_while_denied": "0/45",
+      "publish_attempts_denied_in_12s": 4,
+      "publish_attempt_offsets_s": [
+        0.0,
+        6.7
+      ],
+      "ready_again_after_allow_s": 5.18,
+      "edge_log_after_kick": [
+        "ERR [path cam1] [RTSPS dest 1 c6e3db33] EOF",
+        "ERR [path cam1] [RTSPS dest 1 c6e3db33] bad status code: 401 (Unauthorized)",
+        "WAR [path cam1] [RTSPS dest 1 c6e3db33] switching to TCP because server requested it"
+      ]
+    },
+    "session_transports_seen": {
+      "cam1": [
+        {
+          "id": "97aeec77-df31-46d5-9cf1-b394b36ba1a0",
+          "path": "cam1",
+          "state": "publish",
+          "transport": "TCP",
+          "profile": "SAVP",
+          "remoteAddr": "127.0.0.1:58109",
+          "query": ""
+        }
+      ],
+      "cam2-pump": [
+        {
+          "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+          "path": "cam2-pump",
+          "state": "publish",
+          "transport": "TCP",
+          "profile": "AVP",
+          "remoteAddr": "127.0.0.1:49255",
+          "query": ""
+        }
+      ]
+    },
+    "native_forward_udp_binding": {
+      "edge_udp_sockets": {
+        "0.0.0.0:48302": 0.0,
+        ":::48303": 0.0,
+        "0.0.0.0:48303": 0.0,
+        ":::48302": 0.0
+      },
+      "bind_addresses": [
+        "0.0.0.0",
+        "::"
+      ],
+      "stub_requests": [
+        {
+          "t": 0.056,
+          "method": "OPTIONS",
+          "transport": ""
+        },
+        {
+          "t": 0.056,
+          "method": "ANNOUNCE",
+          "transport": ""
+        },
+        {
+          "t": 0.057,
+          "method": "SETUP",
+          "transport": "RTP/SAVP;unicast;client_port=48302-48303;mode=record"
+        },
+        {
+          "t": 4.058,
+          "method": "SETUP",
+          "transport": "RTP/SAVP/TCP;unicast;interleaved=0-1;mode=record"
+        },
+        {
+          "t": 4.058,
+          "method": "RECORD",
+          "transport": ""
+        }
+      ],
+      "edge_log": [
+        "INF [path cam1] [RTSPS dest 1 1e941882] forwarding to 'rtsps://127.0.0.1:8322/cam1'",
+        "WAR [path cam1] [RTSPS dest 1 1e941882] switching to TCP because server requested it"
+      ]
+    },
+    "tcp_only_sources_pump_readers": {
+      "socket_sampler": {
+        "samples": 1199,
+        "errors": 0,
+        "span_s": 133.0,
+        "interval_s": 0.1,
+        "sample_cost_ms_p50": 3.9,
+        "sample_cost_ms_max": 2218.7,
+        "processes_seen": [
+          "cloud",
+          "edge",
+          "edge-default",
+          "edge-stub",
+          "ffmpeg.exe(child of edge)",
+          "frames-cam1-8554",
+          "frames-cam2-pump-8554",
+          "mock",
+          "probe-cam1-8554",
+          "probe-cam2-pump-8554",
+          "probe-rtsps-tls_verify_0",
+          "spike-python"
+        ],
+        "udp_sockets": [
+          {
+            "process": "edge-stub",
+            "laddr": "0.0.0.0:48302",
+            "first_seen_s": 124.617
+          },
+          {
+            "process": "edge-stub",
+            "laddr": "0.0.0.0:48303",
+            "first_seen_s": 124.617
+          },
+          {
+            "process": "edge-stub",
+            "laddr": ":::48302",
+            "first_seen_s": 124.617
+          },
+          {
+            "process": "edge-stub",
+            "laddr": ":::48303",
+            "first_seen_s": 124.617
+          }
+        ],
+        "tcp_to_spike_ports": {
+          "cloud": [
+            "127.0.0.1:8020"
+          ],
+          "edge": [
+            "127.0.0.1:8322",
+            "127.0.0.77:10554"
+          ],
+          "edge-default": [
+            "127.0.0.1:8322",
+            "127.0.0.77:10554"
+          ],
+          "edge-stub": [
+            "127.0.0.1:8322",
+            "127.0.0.77:10554"
+          ],
+          "ffmpeg.exe(child of edge)": [
+            "127.0.0.1:18554",
+            "127.0.0.1:8322"
+          ],
+          "frames-cam1-8554": [
+            "127.0.0.1:8554"
+          ],
+          "frames-cam2-pump-8554": [
+            "127.0.0.1:8554"
+          ],
+          "probe-cam1-8554": [
+            "127.0.0.1:8554"
+          ],
+          "probe-cam2-pump-8554": [
+            "127.0.0.1:8554"
+          ],
+          "probe-rtsps-tls_verify_0": [
+            "127.0.0.1:8322"
+          ],
+          "spike-python": [
+            "127.0.0.1:18554",
+            "127.0.0.1:8322",
+            "127.0.0.1:8554",
+            "127.0.0.1:9997",
+            "127.0.0.77:10554"
+          ]
+        }
+      },
+      "setups": {
+        "mock (edge sources + the spike's packet-size read)": {
+          "setup_requests": 7,
+          "tcp": 7,
+          "not_tcp": 0,
+          "user_agents": [
+            "aiv-spike",
+            "gortsplib"
+          ],
+          "transports": [
+            "RTP/AVP/TCP;unicast;interleaved=N-N"
+          ]
+        },
+        "edge sources (client side)": {
+          "setup_requests": 6,
+          "tcp": 6,
+          "not_tcp": 0,
+          "user_agents": [
+            "gortsplib"
+          ],
+          "transports": [
+            "RTP/AVP/TCP;unicast;interleaved=N-N"
+          ]
+        },
+        "cloud, non-gortsplib clients (ffprobe, FFmpeg pump, python)": {
+          "setup_requests": 8,
+          "tcp": 8,
+          "not_tcp": 0,
+          "user_agents": [
+            "Lavf63.1.102",
+            "aiv-spike"
+          ],
+          "transports": [
+            "RTP/AVP/TCP;unicast;interleaved=N-N",
+            "RTP/AVP/TCP;unicast;interleaved=N-N;mode=record"
+          ]
+        }
+      },
+      "pump_process_tcp": [
+        "127.0.0.1:18554",
+        "127.0.0.1:8322"
+      ],
+      "session_transports_seen": {
+        "cam1": [
+          {
+            "id": "97aeec77-df31-46d5-9cf1-b394b36ba1a0",
+            "path": "cam1",
+            "state": "publish",
+            "transport": "TCP",
+            "profile": "SAVP",
+            "remoteAddr": "127.0.0.1:58109",
+            "query": ""
+          }
+        ],
+        "cam2-pump": [
+          {
+            "id": "f0b78a9c-6f7e-417e-907f-003d19b7bda3",
+            "path": "cam2-pump",
+            "state": "publish",
+            "transport": "TCP",
+            "profile": "AVP",
+            "remoteAddr": "127.0.0.1:49255",
+            "query": ""
+          }
+        ]
+      }
+    },
+    "tcp_only_native_forward": {
+      "edge_forward_setups": {
+        "setup_requests": 12,
+        "tcp": 6,
+        "not_tcp": 6,
+        "user_agents": [
+          "gortsplib"
+        ],
+        "transports": [
+          "RTP/SAVP/TCP;unicast;interleaved=N-N;mode=record",
+          "RTP/SAVP;unicast;client_port=N-N;mode=record"
+        ]
+      },
+      "cloud_side_forward_setups": {
+        "setup_requests": 10,
+        "tcp": 5,
+        "not_tcp": 5,
+        "user_agents": [
+          "gortsplib"
+        ],
+        "transports": [
+          "RTP/SAVP/TCP;unicast;interleaved=N-N;mode=record",
+          "RTP/SAVP;unicast;client_port=N-N;mode=record"
+        ]
+      },
+      "udp_offer_then_tcp": 6,
+      "sampler_edge_udp": [
+        {
+          "process": "edge-stub",
+          "laddr": "0.0.0.0:48302",
+          "first_seen_s": 124.617
+        },
+        {
+          "process": "edge-stub",
+          "laddr": "0.0.0.0:48303",
+          "first_seen_s": 124.617
+        },
+        {
+          "process": "edge-stub",
+          "laddr": ":::48302",
+          "first_seen_s": 124.617
+        },
+        {
+          "process": "edge-stub",
+          "laddr": ":::48303",
+          "first_seen_s": 124.617
+        }
+      ],
+      "stub_capture_bind_addresses": [
+        "0.0.0.0",
+        "::"
+      ],
+      "stub_capture_sockets": {
+        "0.0.0.0:48302": 0.0,
+        ":::48303": 0.0,
+        "0.0.0.0:48303": 0.0,
+        ":::48302": 0.0
+      }
+    },
+    "socket_sampler_full_run": {
+      "samples": 1201,
+      "errors": 0,
+      "span_s": 134.2,
+      "interval_s": 0.1,
+      "sample_cost_ms_p50": 3.9,
+      "sample_cost_ms_max": 2218.7,
+      "processes_seen": [
+        "cloud",
+        "edge",
+        "edge-default",
+        "edge-stub",
+        "ffmpeg.exe(child of edge)",
+        "frames-cam1-8554",
+        "frames-cam2-pump-8554",
+        "mock",
+        "probe-cam1-8554",
+        "probe-cam2-pump-8554",
+        "probe-rtsps-tls_verify_0",
+        "spike-python"
+      ],
+      "udp_sockets": [
+        {
+          "process": "edge-stub",
+          "laddr": "0.0.0.0:48302",
+          "first_seen_s": 124.617
+        },
+        {
+          "process": "edge-stub",
+          "laddr": "0.0.0.0:48303",
+          "first_seen_s": 124.617
+        },
+        {
+          "process": "edge-stub",
+          "laddr": ":::48302",
+          "first_seen_s": 124.617
+        },
+        {
+          "process": "edge-stub",
+          "laddr": ":::48303",
+          "first_seen_s": 124.617
+        }
+      ],
+      "tcp_listen": {
+        "cloud": [
+          "127.0.0.1:8322",
+          "127.0.0.1:8554",
+          "127.0.0.1:9997",
+          "127.0.0.1:9998"
+        ],
+        "edge": [
+          "127.0.0.1:18554",
+          "127.0.0.1:19997",
+          "127.0.0.1:19998"
+        ],
+        "edge-default": [
+          "127.0.0.1:18554",
+          "127.0.0.1:19997",
+          "127.0.0.1:19998"
+        ],
+        "edge-stub": [
+          "127.0.0.1:18554",
+          "127.0.0.1:19997",
+          "127.0.0.1:19998"
+        ],
+        "mock": [
+          "127.0.0.1:29997",
+          "127.0.0.77:10554"
+        ],
+        "spike-python": [
+          "127.0.0.1:8020",
+          "127.0.0.1:8322"
+        ]
+      },
+      "tcp_to_spike_ports": {
+        "cloud": [
+          "127.0.0.1:8020"
+        ],
+        "edge": [
+          "127.0.0.1:8322",
+          "127.0.0.77:10554"
+        ],
+        "edge-default": [
+          "127.0.0.1:8322",
+          "127.0.0.77:10554"
+        ],
+        "edge-stub": [
+          "127.0.0.1:8322",
+          "127.0.0.77:10554"
+        ],
+        "ffmpeg.exe(child of edge)": [
+          "127.0.0.1:18554",
+          "127.0.0.1:8322"
+        ],
+        "frames-cam1-8554": [
+          "127.0.0.1:8554"
+        ],
+        "frames-cam2-pump-8554": [
+          "127.0.0.1:8554"
+        ],
+        "probe-cam1-8554": [
+          "127.0.0.1:8554"
+        ],
+        "probe-cam2-pump-8554": [
+          "127.0.0.1:8554"
+        ],
+        "probe-rtsps-tls_verify_0": [
+          "127.0.0.1:8322"
+        ],
+        "spike-python": [
+          "127.0.0.1:18554",
+          "127.0.0.1:8322",
+          "127.0.0.1:8554",
+          "127.0.0.1:9997",
+          "127.0.0.77:10554"
+        ]
+      }
+    },
+    "hook_requests_total": 63,
+    "cleanup": {
+      "stopped_at_teardown": [
+        "mock"
+      ],
+      "tool_processes_left": [],
+      "listeners_left": [],
+      "hook_stopped": true,
+      "clean": true
+    },
+    "exploration_runs": {
+      "note": "Separate throwaway exploration runs under the heavy lock (scripts in git-ignored .local/spikes/P0-3a/explore*.py, results explore*_result.json); not proofs. Each variant: edge forward of the mock main stream to the cloud, cloud path ready sampled every 0.5 s for ~14 s.",
+      "runs": [
+        ".local/runs/P0-3a-explore-20261127T045727Z.json",
+        ".local/runs/P0-3a-explore2-20261127T050015Z.json"
+      ],
+      "native_forward_edge_udpMaxPayloadSize_default_1452": {
+        "cloud_ready_samples": "1/28",
+        "short_buffer_errors": 3,
+        "ffprobe_8554": null
+      },
+      "native_forward_edge_udpMaxPayloadSize_1200": {
+        "cloud_ready_samples": "3/28",
+        "short_buffer_errors": 3,
+        "ffprobe_8554": null
+      },
+      "native_forward_source_packets_le_1200 (mock udpMaxPayloadSize 1200)": {
+        "cloud_ready_samples": "28/28",
+        "short_buffer_errors": 0,
+        "ffprobe_8554": "h264 640x360"
+      },
+      "native_forward_edge_udpMaxPayloadSize_1461": {
+        "cloud_ready_samples": "3/28",
+        "short_buffer_errors": 3,
+        "ffprobe_8554": null
+      },
+      "native_forward_edge_udpMaxPayloadSize_1462": {
+        "cloud_ready_samples": "28/28",
+        "short_buffer_errors": 0,
+        "ffprobe_8554": "h264 640x360"
+      },
+      "native_forward_edge_udpMaxPayloadSize_1472": {
+        "cloud_ready_samples": "28/28",
+        "short_buffer_errors": 0,
+        "ffprobe_8554": "h264 640x360"
+      },
+      "forward[0].rtspTransport (undocumented key)": {
+        "start_error": "edge-v3 did not listen on ('127.0.0.1', 18554): ERR: json: unknown field \"forward[0].rtspTransport\""
+      },
+      "ffmpeg_pump_runOnAvailable_backslash_path": "MediaMTX strips the backslashes: exec \".........toolsffmpeg-n9.0.2-39-lgpl-sharedbinffmpeg.exe\": executable file not found",
+      "ffmpeg_pump_runOnAvailable_forward_slash_path": {
+        "cloud_ready_samples": "25/32",
+        "short_buffer_errors": 0,
+        "ffprobe_8554": "h264 640x360"
+      },
+      "udp_sockets_during_held_udp_setup": {
+        "0.0.0.0:29733": 0.0,
+        ":::29733": 0.0,
+        ":::29732": 0.0,
+        "0.0.0.0:29732": 0.0,
+        ":::39439": 8.57,
+        "0.0.0.0:39439": 8.57,
+        ":::39438": 8.57,
+        "0.0.0.0:39438": 8.57
+      }
+    }
+  },
+  "resource": {
+    "runs": [
+      ".local/runs/P0-3a-20261127T051325Z.json"
+    ],
+    "peak_tree_private_mb": 290.6,
+    "peak_tree_working_set_mb": 223.5,
+    "min_available_mb": 693,
+    "max_commit_pct": 61.9,
+    "duration_s": 139.1,
+    "heavy_status": "FAILED",
+    "heavy_exit_code": 1,
+    "guard_before_available_mb": 819,
+    "note": "heavy_status FAILED only because pytest exits 1 when a proof fails (the native-forward TCP-only proof); no guard refusal, no lock wait. min_available_mb is system-wide.",
+    "earlier_runs": [
+      ".local/runs/P0-3a-20261127T045240Z.json (first draft: native forward failed with 'short buffer')",
+      ".local/runs/P0-3a-20261127T050909Z.json (same result as the final run; pump ready time was measured at poll time)"
+    ]
+  },
+  "verdict": "Spec not met; fallback recorded in docs/adr/0004-media-server.md. Native MediaMTX 1.21.4 forward pushes over RTSPS with destFingerprint (wrong or missing fingerprint refused at TLS before any hook call) once the edge's udpMaxPayloadSize >= source RTP packet + 10 ('short buffer' otherwise), but every connection attempt first offers UDP and binds UDP sockets on 0.0.0.0 and ::, with no setting to stop it, so 'TCP only' fails. The FFmpeg pump (runOnAvailable, -rtsp_transport tcp -an -c copy) is TCP only but its schannel TLS reaches a self-signed cloud only with -tls_verify 0 (no pinning). The HTTP hook gets user, password, token (= the password), ip, action, path, protocol ('rtsp' for RTSPS too), id (connection id at DESCRIBE, session id at ANNOUNCE/SETUP), query and userAgent; MediaMTX decides on the HTTP status alone: every 2xx allows whatever the body says, anything else denies.",
+  "adr": "docs/adr/0004-media-server.md",
+  "notes": "Forward methods: MediaMTX 1.21.4 documents a native path-level forward list (reference mediamtx.yml, 'Default path settings -> Forward': forward[].dest rtsp(s)://..., forward[].destFingerprint) and no runOnReady (its hooks are runOnInit/runOnDemand/runOnAvailable/runOnOnline/runOnRead...), so the FFmpeg pump runs from runOnAvailable. MediaMTX splits runOn* commands itself and treats backslashes as escapes, so the pump's ffmpeg.exe is given as a forward-slash path relative to the edge's working directory. The cloud uses rtspEncryption optional (plain 8554 and RTSPS 8322 at once), rtspTransports [tcp], rtspAuthMethods [basic] and authMethod http with authHTTPExclude api+metrics (both bound to 127.0.0.1). Cloud, edge and mock ran at logLevel debug so that every RTSP SETUP (Transport, User-Agent) is in their logs; MediaMTX redacts Authorization there but prints the native forward's MIKEY KeyMgmt header, whose URI contains the edge publisher's user and password in clear text (git-ignored .local logs only; scrubbed here). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-3a and scrubbed (with their Basic encodings) from this file; hook records show password and token only as '***'. The certificate and key are throwaway (30 days) and were never added to any trust store. The stalling RTSPS stub (cloud_edge_helpers.StallingRtspsStub) ran on 127.0.0.1:8322 only after the cloud was stopped. All processes were stopped after the run (measurements.cleanup)."
+}
