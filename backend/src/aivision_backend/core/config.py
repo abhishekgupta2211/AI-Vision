@@ -25,6 +25,8 @@ class Settings:
     internal_service_token: str = field(repr=False, default="")
     media_public_base: str = "/media"                  # WHEP base the browser uses; same origin (proxied to MediaMTX)
     media_ingest_base: str = "rtsp://127.0.0.1:8554"    # where edges publish (RTSPS in production)
+    media_read_base: str = "rtsp://127.0.0.1:8554"      # private RTSP the AI worker reads
+    object_dir: Path = ROOT / ".local" / "objects"
 
     @property
     def production(self) -> bool:
@@ -77,7 +79,10 @@ def load_settings(**overrides) -> Settings:
     origin = overrides.pop("public_app_origin", None) or os.environ.get("AIV_PUBLIC_APP_ORIGIN", "https://app.localhost:8443")
     mail_dir = Path(overrides.pop("mail_dir", None) or os.environ.get("AIV_MAIL_DIR", ROOT / ".local" / "mail"))
     internal = os.environ.get("AIV_INTERNAL_TOKEN") or keys["internal_service"].hex()
-    for env_name, field_name in (("AIV_MEDIA_PUBLIC_BASE", "media_public_base"), ("AIV_MEDIA_INGEST_BASE", "media_ingest_base")):
+    if os.environ.get("AIV_OBJECT_DIR") and "object_dir" not in overrides:
+        overrides["object_dir"] = Path(os.environ["AIV_OBJECT_DIR"])
+    for env_name, field_name in (("AIV_MEDIA_PUBLIC_BASE", "media_public_base"), ("AIV_MEDIA_INGEST_BASE", "media_ingest_base"),
+                                 ("AIV_MEDIA_READ_BASE", "media_read_base")):
         if os.environ.get(env_name) and field_name not in overrides:
             overrides[field_name] = os.environ[env_name].rstrip("/")
     return Settings(env=env, db_api_dsn=dsn, public_app_origin=origin.rstrip("/"), mail_dir=mail_dir, keys=keys,

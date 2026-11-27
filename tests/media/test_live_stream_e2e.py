@@ -240,3 +240,51 @@ def test_live_view_plays_and_revocation_kicks_within_5s():
     print(json.dumps({"first_frames_s": round(first_frames_s, 2), "frames": frames, "kick_s": round(kick_s, 2),
                       "hook_p99_ms": agent["hook_p99_ms"], "hook_calls": agent["hook_calls"], "kicks": agent["kicks"]}))
     assert agent["hook_p99_ms"] is not None and agent["hook_p99_ms"] < 25  # D-232 PC L1 bound
+
+
+def test_ai_worker_runs_real_inference_on_the_live_stream():
+    """D-193 subset: RTSP -> edge pump -> cloud -> AI worker with real YOLOX-Tiny inference (OpenVINO). The scene is the
+    synthetic test pattern (no person), so the counters must rise while no event is created (empty scene gives 0 events).
+    A real person-detection run needs the approved evaluation clips (Table B, owner decision C-8)."""
+    cam = _setup_camera()
+    time.sleep(2.5)
+    _pump(cam["publish"], name="pump-ai")
+    deadline = time.time() + 30
+    while time.time() < deadline and not ((_path_info(cam["path"]) or {}).get("ready")):
+        time.sleep(0.5)
+    assert (_path_info(cam["path"]) or {}).get("ready")
+    zone = [[0.5, 0.0], [1.0, 0.0], [1.0, 1.0], [0.5, 1.0]]
+    st, cfg = cam["api"].call("PUT", f"/api/v1/cameras/{cam['camera_id']}/ai", {"enabled": True, "module_key": "restricted_zone_intrusion", "zone": zone})
+    assert st == 200 and cfg["config_version"] == 1
+    stats_file = RUN / "ai-stats.json"
+    stats_file.unlink(missing_ok=True)
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(str(ROOT / x) for x in ("contracts/src", "ai-engine/src")),
+           "AIV_INTERNAL_URL": INTERNAL}
+    worker = mh.Proc("ai-worker", [PY, "-m", "aivision_ai.worker", "--fps", "3", "--poll", "2", "--stats-file", stats_file], RUN, env=env)
+    STATE.setdefault("extra", []).append(worker)
+    stats = {}
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        time.sleep(1)
+        if stats_file.exists():
+            try:
+                stats = json.loads(stats_file.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            cs = stats.get("cameras", {}).get(cam["camera_id"], {})
+            if cs.get("analysed", 0) >= 30:
+                break
+    assert worker.alive(), worker.stdout_text()[-2000:]
+    cs = stats.get("cameras", {}).get(cam["camera_id"], {})
+    assert cs.get("frames_in", 0) >= 60 and cs.get("analysed", 0) >= 30, stats
+    assert stats["model_sha256"] == "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+    assert stats["inferences"] >= 33 and stats["infer_ms_p50"] is not None
+    assert stats["events_posted"] == 0 and stats["event_errors"] == 0
+    assert cam["api"].call("GET", "/api/v1/events")[1]["items"] == []
+    # switching AI off removes the camera from the worker within one poll
+    cam["api"].call("PUT", f"/api/v1/cameras/{cam['camera_id']}/ai", {"enabled": False, "module_key": "restricted_zone_intrusion", "zone": zone})
+    time.sleep(5)
+    after = json.loads(stats_file.read_text(encoding="utf-8"))
+    assert cam["camera_id"] not in after.get("cameras", {})
+    print(json.dumps({"ai_frames_in": cs["frames_in"], "ai_analysed": cs["analysed"], "infer_ms_p50": stats["infer_ms_p50"],
+                      "infer_ms_p95": stats["infer_ms_p95"], "events": stats["events_posted"]}))

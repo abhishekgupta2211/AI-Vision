@@ -29,6 +29,25 @@ def _pair_edge(owner, edge_client, site_id):
     return {"edge_id": dev["id"], "recorder_id": rec["id"], "camera_id": cams["ids"][0], "pairing_id": start["pairing_id"], "token": tok}
 
 
+def _seed_event(app_ctx, session, site_id, camera_id):
+    """An event of tenant A (test setup as superuser; app_api may not write events, only the worker role may)."""
+    import asyncpg
+
+    from aivision_backend.db import devdb
+
+    async def go():
+        conn = await asyncpg.connect(host=devdb.HOST, port=devdb.PORT, user="aiv_admin", password=devdb.load_secrets()["aiv_admin"],
+                                     database=app_ctx["db_name"])
+        try:
+            return await conn.fetchval("""INSERT INTO app.events (tenant_id, site_id, camera_id, type, occurred_at, model_sha256, config_version, source_key)
+                                          VALUES ($1, $2, $3, 'person_detected', now(), $4, 1, $5) RETURNING id""",
+                                       uuid.UUID(str(session["tenant"]["id"])), uuid.UUID(str(site_id)), uuid.UUID(str(camera_id)), "a" * 64,
+                                       f"seed-{uuid.uuid4().hex}")
+        finally:
+            await conn.close()
+    return str(run(go()))
+
+
 @pytest.fixture(scope="module")
 def two_tenants(app_ctx):
     from asgi_client import Client
@@ -43,10 +62,11 @@ def two_tenants(app_ctx):
     pending = run(a.post(f"/api/v1/sites/{site_a['id']}/edge-pairing-codes")).json()
     assert run(a.patch(f"/api/v1/cameras/{objs['camera_id']}", json={"forwarding_enabled": True})).status_code == 200
     viewer = run(a.post(f"/api/v1/cameras/{objs['camera_id']}/viewer-sessions")).json()
+    event_id = _seed_event(app_ctx, sa, site_a["id"], objs["camera_id"])
     return {"a": a, "b": b, "sa": sa, "sb": sb, "make": make,
             "ids": {"site_id": site_a["id"], "edge_id": objs["edge_id"], "recorder_id": objs["recorder_id"],
                     "camera_id": objs["camera_id"], "pairing_id": pending["pairing_id"],
-                    "viewer_session_id": viewer["viewer_session_id"]}, "token": objs["token"]}
+                    "viewer_session_id": viewer["viewer_session_id"], "event_id": event_id}, "token": objs["token"]}
 
 
 def _api_routes(app):
@@ -67,7 +87,7 @@ def test_every_id_route_hides_foreign_objects_exactly_like_missing_ones(app_ctx,
     b, ids = two_tenants["b"], two_tenants["ids"]
     routes = [(m, p) for m, p in _api_routes(app_ctx["app"]) if ID_PARAM.search(p)]
     assert len(routes) >= 12
-    bodies = {"PATCH": {"name": "hijack"}, "POST": {"match_code": "000000"}}
+    bodies = {"PATCH": {"name": "hijack"}, "POST": {"match_code": "000000"}, "PUT": {"enabled": False, "module_key": "person_detection"}}
     checked = 0
     for method, path in routes:
         params = ID_PARAM.findall(path)

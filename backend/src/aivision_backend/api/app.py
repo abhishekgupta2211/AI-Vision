@@ -11,12 +11,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 
-from aivision_backend.api import auth, devices, edge_gateway, live, sites
+from aivision_backend.api import auth, devices, edge_gateway, events, live, sites
 from aivision_backend.api.deps import csrf_guard
 from aivision_backend.core import errors
 from aivision_backend.core.config import Settings, load_settings
 from aivision_backend.core.db import Database
 from aivision_backend.core.mail import FileMailer
+from aivision_backend.core.objectstore import FsObjectStore
 
 log = logging.getLogger("aivision.api")
 
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None, *, database: Database | None = 
     app.state.db = database
     app.state.mailer = mailer or FileMailer(settings.mail_dir)
     app.state.publish_info = live.publish_info_factory(settings)
+    app.state.objects = FsObjectStore(settings.object_dir)
     errors.install(app)
 
     @app.middleware("http")
@@ -72,6 +74,7 @@ def create_app(settings: Settings | None = None, *, database: Database | None = 
     api.include_router(sites.router)
     api.include_router(devices.router)
     api.include_router(live.router)
+    api.include_router(events.router)
     app.include_router(api)
     app.include_router(edge_gateway.router, prefix="/edge/v1")
 
