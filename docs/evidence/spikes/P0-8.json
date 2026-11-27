@@ -1,0 +1,1554 @@
+{
+  "id": "P0-8",
+  "question": "Does Profile M (the M1 process union: PostgreSQL, API stand-in, Caddy, next start, mock recorder, edge MediaMTX + FFmpeg pump, cloud MediaMTX + auth-hook agent stand-in, AI stand-in at 3 fps with OpenVINO YOLOX-Tiny, one headless Edge WHEP tile, pytest + Playwright) run together on this 7.8 GB PC for 10 minutes with frame-age p95 <= 1.0 s and at least 300 MB of RAM available throughout (GOV-04, D-012)?",
+  "status": "PASS-SIMULATED",
+  "level": "L1",
+  "commit": "b769dec",
+  "started": "2026-11-27T08:21:18+00:00",
+  "ended": "2026-11-27T08:32:35+00:00",
+  "env": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.13.18",
+    "tools": {
+      "mediamtx": "v1.21.4",
+      "ffmpeg": "ffmpeg version n9.0.2-39-g7adfbe40dc-20261031 Copyright (c) 2000-2026 the FFmpeg developers",
+      "openssl": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+      "edge_installed": "158.0.4370.33",
+      "playwright": "1.65.2",
+      "node": "v24.13.0",
+      "caddy": "v2.11.9",
+      "postgres": "postgres (PostgreSQL) 18.7",
+      "next": "16.4.6"
+    },
+    "ram_total_mb": 7971,
+    "logical_cpus": 8
+  },
+  "simulated": [
+    "mock recorder: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 (P0-2) stands in for a real NVR/camera",
+    "synthetic video: FFmpeg testsrc2 640x360 10 fps encoded with libopenh264 (no camera footage)",
+    "loopback network: recorder, edge, cloud, API, web and browser on one PC (127.0.0.77 / 127.0.0.1 / ::1); no LAN, WAN or NAT",
+    "API stand-in: a minimal FastAPI + SQLAlchemy/asyncpg app with one RLS-scoped endpoint stands in for the product API",
+    "agent stand-in: the Python stdlib auth-hook stub on 127.0.0.1:8020 stands in for the media agent",
+    "AI stand-in: FFmpeg pipe decode + OpenVINO YOLOX-Tiny with no tracking, rules, events or storage stands in for the AI worker",
+    "web app: the 4-route P0-5 Next.js spike app stands in for the product web app",
+    "viewer: headless Edge (Playwright) with our own WHEP page stands in for a viewer's live tile"
+  ],
+  "proofs": [
+    {
+      "name": "all ten Profile M parts start: PostgreSQL, agent (hook stub), mock recorder, cloud MediaMTX, edge MediaMTX + FFmpeg pump (cloud path ready), API stand-in, next start, Caddy, AI stand-in (first inference), Edge WHEP tile (first frame); pytest orchestrates",
+      "pass": true,
+      "detail": "{\"started\": [\"postgres\", \"agent\", \"mock\", \"cloud\", \"edge+pump\", \"api\", \"next\", \"caddy\", \"ai\", \"whep\"], \"errors\": [], \"startup_s\": {\"postgres\": 9.44, \"agent_hook_stub\": 0.56, \"mock_recorder\": 0.58, \"cloud_mediamtx\": 0.61, \"edge_to_cloud_ready\": 4.12, \"api_standin\": 3.72, \"next_start\": 1.28, \"caddy\": 0.57, \"ai_first_inference\": 7.52, \"whep_first_frame\": 5.75, \"total\": 39.4}}"
+    },
+    {
+      "name": "every component listens only on its allowed loopback ports: PG 15432, hook 8020, mock 127.0.0.77:10554 + 29997, cloud 8554/8322/8889/9997/9998 TCP + UDP 127.0.0.1:8189 (the only UDP socket), edge 18554/19997/19998, API 8000, next 3100, Caddy 127.0.0.1:8443 + [::1]:8443 + 2019, AI health 8030",
+      "pass": true,
+      "detail": "{\"sockets\": {\"postgres\": {\"tcp_listen\": [\"127.0.0.1:15432\"], \"udp\": []}, \"agent stand-in (hook stub)\": {\"tcp_listen\": [\"127.0.0.1:8020\"], \"udp\": []}, \"mock recorder (mediamtx)\": {\"tcp_listen\": [\"127.0.0.1:29997\", \"127.0.0.77:10554\"], \"udp\": []}, \"cloud mediamtx\": {\"tcp_listen\": [\"127.0.0.1:8322\", \"127.0.0.1:8554\", \"127.0.0.1:8889\", \"127.0.0.1:9997\", \"127.0.0.1:9998\"], \"udp\": [\"127.0.0.1:8189\"]}, \"edge mediamtx\": {\"tcp_listen\": [\"127.0.0.1:18554\", \"127.0.0.1:19997\", \"127.0.0.1:19998\"], \"udp\": []}, \"api stand-in (uvicorn)\": {\"tcp_listen\": [\"127.0.0.1:8000\"], \"udp\": []}, \"next start\": {\"tcp_listen\": [\"127.0.0.1:3100\"], \"udp\": []}, \"caddy\": {\"tcp_listen\": [\"127.0.0.1:2019\", \"127.0.0.1:8443\", \"::1:8443\"], \"udp\": []}, \"ai stand-in (python + openvino)\": {\"tcp_listen\": [\"127.0.0.1:8030\"], \"udp\": []}}, \"unexpected\": {}}"
+    },
+    {
+      "name": "PostgreSQL scratch cluster with the bootstrap.sql roles; app.cameras has RLS ENABLE+FORCE; app_api (not superuser, no BYPASSRLS) sees 0 rows without tenant context, 2 rows for tenant A, 0 again after the transaction",
+      "pass": true,
+      "detail": "{\"no_context\": \"0\", \"tenant_a\": \"2\", \"after_commit\": \"0\", \"force\": \"true,enabled=true\", \"role\": \"app_api,super=false,bypassrls=false\"}"
+    },
+    {
+      "name": "Caddy serves app.localhost and api.localhost with certificates from its own local CA (verify against that root file succeeds) that Windows does not trust (verify against the system store fails: no trust-store change); app and API answer 200 through Caddy",
+      "pass": true,
+      "detail": "{\"app\": {\"ok\": true, \"tls_version\": \"TLSv1.3\", \"issuer\": {\"commonName\": \"Caddy Local Authority - ECC Intermediate\"}, \"san\": [\"app.localhost\"], \"alpn\": null}, \"api\": {\"ok\": true, \"issuer\": {\"commonName\": \"Caddy Local Authority - ECC Intermediate\"}, \"san\": [\"api.localhost\"]}, \"windows_store\": \"SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1035)\", \"through_caddy\": {\"app\": 200, \"api_healthz\": 200}}"
+    },
+    {
+      "name": "the 600 s window ran with every component alive at every 20 s check (all processes, postgres, the pump under the edge)",
+      "pass": true,
+      "detail": "{\"duration_s\": 602.0, \"checks\": 31, \"problems\": []}"
+    },
+    {
+      "name": "API request loop through Caddy (api.localhost -> uvicorn -> PostgreSQL RLS) ran at ~5 requests/s cycling tenant A / tenant B / no tenant; isolation held on every answer (A exactly its 2 cameras, B its 1, no tenant 0) and >= 99 % answered 200",
+      "pass": true,
+      "detail": "{\"requests\": 3010, \"rate_per_s\": 5.0, \"ok\": 3010, \"by_case\": {\"no tenant\": {\"requests\": 1004, \"ok\": 1004}, \"tenant A\": {\"requests\": 1003, \"ok\": 1003}, \"tenant B\": {\"requests\": 1003, \"ok\": 1003}}, \"isolation_violations\": 0, \"errors\": {}, \"latency_ms\": {\"n\": 3010, \"p50\": 5.4, \"p95\": 30.0, \"p99\": 73.9, \"max\": 181.5, \"min\": 2.7, \"mean\": 9.0}}"
+    },
+    {
+      "name": "page requests (/, /cameras) to next start through Caddy (app.localhost) every 5 s all answered 200 text/html",
+      "pass": true,
+      "detail": "{\"requests\": 120, \"ok\": 120, \"by_case\": {\"/cameras\": {\"requests\": 60, \"ok\": 60}, \"/\": {\"requests\": 60, \"ok\": 60}}, \"errors\": {}, \"latency_ms\": {\"n\": 120, \"p50\": 4.2, \"p95\": 33.6, \"p99\": 82.8, \"max\": 90.8, \"min\": 2.1, \"mean\": 8.9}}"
+    },
+    {
+      "name": "one Edge WHEP tile kept playing the cloud path for the whole window: 640x360 on every 2 s sample, >= 90 % of the 6000 frames decoded, framesDecoded rose in every 2 s sample interval (freezes reported from Chrome's stats)",
+      "pass": true,
+      "detail": "{\"window_s\": 599.998, \"frames_decoded_in_window\": 6000, \"expected_frames\": 6000, \"decoded_fps\": 10.0, \"currentTime_advance_s\": 599.999, \"sizes_seen\": [\"640x360\"], \"frames_dropped\": 0, \"packets_lost\": 0, \"ice_pairs_seen\": [\"udp 127.0.0.1:53408 (prflx) <-> 127.0.0.1:8189 (host)\"], \"decoder\": null, \"intervals_without_new_frame\": 0, \"snapshot_errors\": 0, \"freeze_count_window\": 1, \"total_freezes_duration_s_window\": 0.394, \"definition\": \"Chrome inbound-rtp freezeCount/totalFreezesDuration (a freeze = an inter-frame gap > max(3 x mean, mean + 150 ms))\"}"
+    },
+    {
+      "name": "AI stand-in (FFmpeg RTSP/TCP decode -> 416x234 BGR pipe -> 3 fps sampled (python) -> OpenVINO YOLOX-Tiny, 2 threads, f32) inferred >= 90 % of 3 fps over the window with one decoder process (no restart), no 2 s gap, and >= 99 % of frames identified by MD5",
+      "pass": true,
+      "detail": "{\"frames_in_window\": 1792, \"fps_in_window\": 2.977, \"expected\": 1806, \"decoded_fps_in_window\": 10.0, \"md5_unknown_in_window\": 0, \"longest_gap_between_inferences_s\": 0.925, \"decoder_generations\": [1], \"skipped_ticks_in_window\": 14, \"stale_drops_in_window\": 379, \"inference_ms\": {\"n\": 1792, \"p50\": 77.79, \"p95\": 289.82, \"p99\": 534.18, \"max\": 682.38, \"min\": 49.87, \"mean\": 103.58}}"
+    },
+    {
+      "name": "frame age p95 <= 1.0 s over the window (GOV-04 criterion): recorder emission -> inference complete, >= 99 % of inferred frames matched to their emission",
+      "pass": true,
+      "detail": "{\"frames\": 1792, \"unmatched\": 0, \"age_s\": {\"n\": 1792, \"p50\": 0.381, \"p95\": 0.629, \"p99\": 0.88, \"max\": 1.185, \"min\": 0.24, \"mean\": 0.41}, \"transport_s\": {\"n\": 1792, \"p50\": 0.101, \"p95\": 0.123, \"p99\": 0.165, \"max\": 0.25, \"min\": -0.003, \"mean\": 0.101}, \"cloud_to_pipe_s\": {\"n\": 1792, \"p50\": 0.201, \"p95\": 0.206, \"p99\": 0.239, \"max\": 0.451, \"min\": -0.001, \"mean\": 0.2}, \"pipe_to_done_s\": {\"n\": 1792, \"p50\": 0.08, \"p95\": 0.317, \"p99\": 0.574, \"max\": 0.695, \"min\": 0.052, \"mean\": 0.109}, \"over_1s\": 2, \"per_minute_p95_s\": [0.897, 0.762, 0.455, 0.429, 0.41, 0.568, 0.511, 0.454, 0.642, 0.429]}"
+    },
+    {
+      "name": "available memory >= 300 MB in every 2 s sample of the window (GOV-04 criterion)",
+      "pass": true,
+      "detail": "{\"samples\": 299, \"available_min_mb\": 589, \"available_mean_mb\": 876.3, \"spans_below_300\": [], \"total_private_peak_mb\": 1125.1, \"commit_max_pct\": 63.7}"
+    },
+    {
+      "name": "not PARTIAL by the pytest-side samples: available memory never below 200 MB for more than 10 s over the whole run (the heavy lock's own record is checked by --merge-run)",
+      "pass": true,
+      "detail": "{\"spans_below_200\": []}"
+    },
+    {
+      "name": "per-component private memory, working set and CPU recorded every 2 s for all 14 components (PG, API, Caddy, next start, agent, mock, edge, pump, cloud, AI python, AI decoder, Playwright driver, msedge, pytest)",
+      "pass": true,
+      "detail": "{\"missing_or_sparse\": [], \"peak_private_mb\": {\"postgres\": 32.4, \"api stand-in (uvicorn)\": 62.6, \"caddy\": 62.4, \"next start\": 81.3, \"agent stand-in (hook stub)\": 18.4, \"mock recorder (mediamtx)\": 69.2, \"edge mediamtx\": 69.9, \"ffmpeg pump\": 20.4, \"cloud mediamtx\": 75.9, \"ai stand-in (python + openvino)\": 156.7, \"ai decoder (ffmpeg)\": 25.3, \"playwright driver (node)\": 114.0, \"msedge (1 WHEP tile)\": 307.3, \"pytest orchestrator\": 52.7}, \"total_peak_private_mb\": 1125.1}"
+    },
+    {
+      "name": "loopback only for the whole run (psutil every 1 s): every TCP listener and UDP socket of PostgreSQL, the stand-ins, Caddy, next start, the three MediaMTX, both FFmpeg processes, the Playwright driver and pytest is on 127.0.0.1/127.0.0.77/::1, and the only UDP socket is the cloud's ICE 127.0.0.1:8189 (Edge's own sockets are reported, not part of this proof)",
+      "pass": true,
+      "detail": "{\"non_loopback\": [], \"stack_udp\": [\"cloud mediamtx 127.0.0.1:8189\"], \"samples\": 654, \"browser_bound\": [\"msedge (1 WHEP tile) 0.0.0.0:53408\", \"msedge (1 WHEP tile) 0.0.0.0:53409\", \"msedge (1 WHEP tile) :::53409\"]}"
+    },
+    {
+      "name": "clean-up: every process this spike started was stopped (PostgreSQL by pg_ctl stop -m fast, Caddy by its admin /stop, the stand-ins by stop files) and no listener remains on the P0-8 ports",
+      "pass": true,
+      "detail": "{\"processes_left\": [], \"listeners_left\": [], \"edge_with_playwright_profile_left\": [], \"browser_tree_left\": {}, \"temp_profiles_left\": [], \"postmaster_pid_file_left\": false, \"clean\": true}"
+    },
+    {
+      "name": "no new Windows Firewall rule: rules for D:\\AI Vision programs stay at the 2 mediamtx.exe blocks from P0-3a and the total rule count is unchanged (read-only Get-NetFirewall* query before and after)",
+      "pass": true,
+      "detail": "{\"before\": {\"aiv\": 2, \"aiv_programs\": [\"d:\\\\ai vision\\\\.tools\\\\mediamtx-1.21.4\\\\mediamtx.exe\"], \"msedge\": 1, \"total\": 811}, \"after\": {\"aiv\": 2, \"aiv_programs\": [\"d:\\\\ai vision\\\\.tools\\\\mediamtx-1.21.4\\\\mediamtx.exe\"], \"msedge\": 1, \"total\": 811}}"
+    },
+    {
+      "name": "heavy-lock run record (scripts/Heavy.ps1, its own 2 s samples): the run is not marked PARTIAL and Available MBytes stays >= 300 MB in every sample inside the window",
+      "pass": true,
+      "detail": "{\"heavy_status\": \"OK\", \"min_available_mb\": 544, \"min_available_mb_in_window\": 653.0, \"samples_in_window\": 270, \"max_commit_pct\": 63.6}"
+    }
+  ],
+  "measurements": {
+    "run_mode": {
+      "window_s": 600.0,
+      "settle_s": 20.0,
+      "sample_interval_s": 2.0,
+      "smoke": false
+    },
+    "ports_busy_before_start": [],
+    "background_at_start": {
+      "available_mb": 1427,
+      "processes": 300,
+      "all_processes_private_mb": 11311,
+      "chrome_exe_processes": 13,
+      "chrome_exe_private_mb": 1067,
+      "commit_mb": 14285,
+      "commit_limit_mb": 25379,
+      "commit_pct": 56.3
+    },
+    "startup_s": {
+      "postgres": 9.44,
+      "agent_hook_stub": 0.56,
+      "mock_recorder": 0.58,
+      "cloud_mediamtx": 0.61,
+      "edge_to_cloud_ready": 4.12,
+      "api_standin": 3.72,
+      "next_start": 1.28,
+      "caddy": 0.57,
+      "ai_first_inference": 7.52,
+      "whep_first_frame": 5.75,
+      "total": 39.4
+    },
+    "clock_check": {
+      "ok": true,
+      "parent_before": 15077.849486,
+      "child": 15077.984557,
+      "parent_after": 15078.048168,
+      "child_minus_before_s": 0.1351,
+      "clock": "QueryPerformanceCounter()",
+      "resolution_s": 1e-07
+    },
+    "clip_main": {
+      "path": ".local\\media\\synthetic_main_640x360_10fps_gop20.mp4",
+      "created_now": false,
+      "sha256": "eea56d77342cba6f9854de5c4aae17b108f0373b13e99440fff9cbaab3c56d4a",
+      "codec": "h264",
+      "profile": "Constrained Baseline",
+      "width": 640,
+      "height": 360,
+      "avg_frame_rate": "10/1",
+      "has_b_frames": 0,
+      "bit_rate": 501404,
+      "packets": 300,
+      "keyframe_intervals_frames": [
+        20
+      ]
+    },
+    "frame_identity": {
+      "clip_access_units": 300,
+      "unique_au_hashes": 300,
+      "au_hash_duplicates": 0,
+      "raw_frames": 300,
+      "unique_raw_md5": 300,
+      "raw_md5_duplicates": 0,
+      "raw_chain": "scale=416:234:flags=bilinear, bgr24 (identical in the AI stand-in; frame selection does not change pixels)"
+    },
+    "ai_sampling": {
+      "sample_in": "python",
+      "sample_fps": 3.0,
+      "exploration": {
+        "question": "where does the AI decoder's delay come from (cloud arrival -> raw frame read from FFmpeg's pipe, mock -> cloud MediaMTX direct, no other load; P0-8 exploration runs, not evidence)",
+        "runs": [
+          ".local/runs/P0-8-explore-20261127T080926Z.json",
+          ".local/runs/P0-8-explore2-20261127T081448Z.json"
+        ],
+        "median_ms": {
+          "FFmpeg defaults (frame threads) + fps=3 filter": 1301.0,
+          "-fflags nobuffer -flags low_delay -threads 1 + fps=3 filter": 502.3,
+          "same + fps=3:round=down": 502.0,
+          "same + select (~3 fps)": 402.5,
+          "same, no fps filter (all 10 fps piped)": 201.5,
+          "same, no fps filter, -probesize 32 -analyzeduration 0": 201.8,
+          "same, output -r 3 -fps_mode cfr": 2801.0,
+          "same, output -r 3 -fps_mode vfr": "refused by FFmpeg 9 (-r with a non-CFR fps_mode)"
+        },
+        "conclusion": "latency moves in whole frames (100 ms at 10 fps); FFmpeg's fps filter holds ~3 frames, so the AI stand-in pipes every decoded frame and samples 3 fps itself (first frame at or after each 1/3 s tick), as the AI annex's decode_fps / sampled_fps / mailbox design does",
+        "full_stack_smoke_with_ffmpeg_fps_filter": {
+          "run": ".local/runs/P0-8-smoke-20261127T080354Z.json",
+          "window_s": 40,
+          "frame_age_s": {
+            "p50": 0.758,
+            "p95": 1.176,
+            "max": 1.866
+          },
+          "cloud_to_pipe_s_p50": 0.502,
+          "note": "spec-literal variant (FFmpeg fps=3 filter before the pipe)"
+        }
+      }
+    },
+    "postgres": {
+      "initdb": {
+        "rc": 0,
+        "s": 8.0
+      },
+      "pg_ctl_start_rc": 0,
+      "start_s": 0.5,
+      "app_api_checks": {
+        "no_context": "0",
+        "tenant_a": "2",
+        "after_commit": "0",
+        "force": "true,enabled=true",
+        "role": "app_api,super=false,bypassrls=false"
+      },
+      "psql_rc": 0
+    },
+    "api_healthz_direct": {
+      "status": 200,
+      "json": {
+        "ok": true,
+        "uptime_s": 0.7
+      }
+    },
+    "next_direct": {
+      "status": 200,
+      "bytes": 6359,
+      "elapsed_s": 0.042
+    },
+    "caddy_tls": {
+      "app_verified_with_caddy_root": {
+        "sni": "app.localhost",
+        "verify": true,
+        "cafile": "root.crt",
+        "ok": true,
+        "tls_version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "sha256": "56f7e72781e74fbc16cda788fa45581a774fb1c8e3de93545428c5db995f24d1",
+        "alpn": null,
+        "subject": {},
+        "issuer": {
+          "commonName": "Caddy Local Authority - ECC Intermediate"
+        },
+        "san": [
+          "app.localhost"
+        ],
+        "not_after": "Nov 27 20:05:13 2026 GMT"
+      },
+      "api_verified_with_caddy_root": {
+        "sni": "api.localhost",
+        "verify": true,
+        "cafile": "root.crt",
+        "ok": true,
+        "tls_version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "sha256": "d3b529098ea07c1341f95f93728755b80fda8e6188678e2782fec38bbca8d9f2",
+        "alpn": null,
+        "subject": {},
+        "issuer": {
+          "commonName": "Caddy Local Authority - ECC Intermediate"
+        },
+        "san": [
+          "api.localhost"
+        ],
+        "not_after": "Nov 27 20:05:13 2026 GMT"
+      },
+      "app_against_windows_store": {
+        "sni": "app.localhost",
+        "verify": true,
+        "cafile": "windows store",
+        "ok": false,
+        "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1035)"
+      },
+      "app_ipv6_loopback_unverified": {
+        "sni": "app.localhost",
+        "verify": false,
+        "cafile": null,
+        "ok": true,
+        "tls_version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "sha256": "56f7e72781e74fbc16cda788fa45581a774fb1c8e3de93545428c5db995f24d1",
+        "alpn": "http/1.1"
+      },
+      "caddy_root_ca": ".local\\xdg-data\\caddy\\pki\\authorities\\local\\root.crt",
+      "caddyfile": [
+        "{",
+        "\tadmin 127.0.0.1:2019",
+        "\tpersist_config off",
+        "\tauto_https disable_redirects",
+        "\tlocal_certs",
+        "\tskip_install_trust",
+        "\tdefault_bind 127.0.0.1 ::1",
+        "\tgrace_period 3s",
+        "\tservers {",
+        "\t\tprotocols h1 h2",
+        "\t}",
+        "}",
+        "",
+        "app.localhost:8443 {",
+        "\treverse_proxy 127.0.0.1:3100",
+        "}",
+        "",
+        "api.localhost:8443 {",
+        "\treverse_proxy 127.0.0.1:8000",
+        "}"
+      ]
+    },
+    "through_caddy_first": {
+      "app": {
+        "status": 200,
+        "bytes": 6359,
+        "headers": {
+          "cache-control": "s-maxage=31536000",
+          "content-length": "6359",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Fri, 27 Nov 2026 08:21:51 GMT",
+          "etag": "\"wlaepu9tfl4wn\"",
+          "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding",
+          "via": "1.1 Caddy",
+          "x-nextjs-cache": "HIT",
+          "x-nextjs-prerender": "1",
+          "x-nextjs-stale-time": "300"
+        },
+        "tls": "TLSv1.3",
+        "peer_sha256": "56f7e72781e74fbc16cda788fa45581a774fb1c8e3de93545428c5db995f24d1",
+        "elapsed_s": 0.006
+      },
+      "api_healthz": {
+        "status": 200,
+        "bytes": 26,
+        "body": "{\"ok\":true,\"uptime_s\":2.7}",
+        "headers": {
+          "content-length": "26",
+          "content-type": "application/json",
+          "date": "Fri, 27 Nov 2026 08:21:51 GMT",
+          "server": "uvicorn",
+          "via": "1.1 Caddy"
+        },
+        "tls": "TLSv1.3",
+        "peer_sha256": "d3b529098ea07c1341f95f93728755b80fda8e6188678e2782fec38bbca8d9f2",
+        "elapsed_s": 0.023
+      }
+    },
+    "whep_start": {
+      "edge_version": "158.0.4370.33",
+      "launch_s": 1.722,
+      "switches_on_cmdline": [
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+        "--disable-quic",
+        "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion,WebRtcHideLocalIpsWithMdns"
+      ],
+      "sandbox_kept": true,
+      "page": {
+        "origin": "http://127.0.0.1:8889",
+        "href": "http://127.0.0.1:8889/",
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "rvfc": true,
+        "secureContext": true,
+        "navigation_status": 404,
+        "open_s": 0.147
+      },
+      "whep_status": 201,
+      "first_frame": {
+        "t_ms": 2121.6,
+        "width": 640,
+        "height": 360,
+        "presentedFrames": 1,
+        "receiveTime_ms": 2107.2
+      },
+      "error": null,
+      "milestones_ms": {
+        "offer_set_ms": 1174.9,
+        "ice_gathering_done_ms": 1304.9,
+        "whep_answer_ms": 1571.8,
+        "answer_set_ms": 1577.9,
+        "ice_connected_ms": 1581.8,
+        "pc_connected_ms": 1589.9,
+        "track_ms": 1577.4,
+        "loadeddata_ms": 2134.1,
+        "first_frame_ms": 2133.4,
+        "currentTime_gt0_ms": 2134.4,
+        "playing_ms": 2134.2
+      },
+      "timed_out": false
+    },
+    "started": [
+      "postgres",
+      "agent",
+      "mock",
+      "cloud",
+      "edge+pump",
+      "api",
+      "next",
+      "caddy",
+      "ai",
+      "whep"
+    ],
+    "startup_errors": [],
+    "listeners_at_start": {
+      "postgres": {
+        "tcp_listen": [
+          "127.0.0.1:15432"
+        ],
+        "udp": []
+      },
+      "agent stand-in (hook stub)": {
+        "tcp_listen": [
+          "127.0.0.1:8020"
+        ],
+        "udp": []
+      },
+      "mock recorder (mediamtx)": {
+        "tcp_listen": [
+          "127.0.0.1:29997",
+          "127.0.0.77:10554"
+        ],
+        "udp": []
+      },
+      "cloud mediamtx": {
+        "tcp_listen": [
+          "127.0.0.1:8322",
+          "127.0.0.1:8554",
+          "127.0.0.1:8889",
+          "127.0.0.1:9997",
+          "127.0.0.1:9998"
+        ],
+        "udp": [
+          "127.0.0.1:8189"
+        ]
+      },
+      "edge mediamtx": {
+        "tcp_listen": [
+          "127.0.0.1:18554",
+          "127.0.0.1:19997",
+          "127.0.0.1:19998"
+        ],
+        "udp": []
+      },
+      "api stand-in (uvicorn)": {
+        "tcp_listen": [
+          "127.0.0.1:8000"
+        ],
+        "udp": []
+      },
+      "next start": {
+        "tcp_listen": [
+          "127.0.0.1:3100"
+        ],
+        "udp": []
+      },
+      "caddy": {
+        "tcp_listen": [
+          "127.0.0.1:2019",
+          "127.0.0.1:8443",
+          "::1:8443"
+        ],
+        "udp": []
+      },
+      "ai stand-in (python + openvino)": {
+        "tcp_listen": [
+          "127.0.0.1:8030"
+        ],
+        "udp": []
+      }
+    },
+    "window": {
+      "utc0": "2026-11-27T08:22:25.054+00:00",
+      "settle_s": 20.0,
+      "utc1": "2026-11-27T08:32:27.055+00:00",
+      "duration_s": 602.0
+    },
+    "liveness_checks": {
+      "checks": 31,
+      "any_dead": []
+    },
+    "ai_health_polls": {
+      "polls": 31,
+      "first": [
+        {
+          "t": 0.0,
+          "ok": true,
+          "frames_read": 261,
+          "frames_inferred": 76,
+          "not_sampled": 163,
+          "ticks_skipped": 2,
+          "mailbox_stale_drops": 22,
+          "ffmpeg_starts": 1,
+          "md5_unknown": 0,
+          "last_age_hint_s": 0.251
+        }
+      ],
+      "last": [
+        {
+          "t": 600.0,
+          "ok": true,
+          "frames_read": 6261,
+          "frames_inferred": 1862,
+          "not_sampled": 3998,
+          "ticks_skipped": 16,
+          "mailbox_stale_drops": 401,
+          "ffmpeg_starts": 1,
+          "md5_unknown": 0,
+          "last_age_hint_s": 0.259
+        }
+      ]
+    },
+    "api_loop": {
+      "window": {
+        "requests": 3010,
+        "rate_per_s": 5.0,
+        "ok": 3010,
+        "by_case": {
+          "no tenant": {
+            "requests": 1004,
+            "ok": 1004
+          },
+          "tenant A": {
+            "requests": 1003,
+            "ok": 1003
+          },
+          "tenant B": {
+            "requests": 1003,
+            "ok": 1003
+          }
+        },
+        "errors": {},
+        "latency_ms": {
+          "n": 3010,
+          "p50": 5.4,
+          "p95": 30.0,
+          "p99": 73.9,
+          "max": 181.5,
+          "min": 2.7,
+          "mean": 9.0
+        }
+      },
+      "whole_run": {
+        "requests": 3111,
+        "ok": 3111,
+        "by_case": {
+          "tenant A": {
+            "requests": 1037,
+            "ok": 1037
+          },
+          "tenant B": {
+            "requests": 1037,
+            "ok": 1037
+          },
+          "no tenant": {
+            "requests": 1037,
+            "ok": 1037
+          }
+        },
+        "errors": {}
+      },
+      "tls": "verified against Caddy's local root",
+      "expected_per_case": {
+        "tenant A": [
+          "a-cam-1",
+          "a-cam-2"
+        ],
+        "tenant B": [
+          "b-cam-1"
+        ],
+        "no tenant": []
+      }
+    },
+    "page_loop": {
+      "window": {
+        "requests": 120,
+        "rate_per_s": 0.2,
+        "ok": 120,
+        "by_case": {
+          "/cameras": {
+            "requests": 60,
+            "ok": 60
+          },
+          "/": {
+            "requests": 60,
+            "ok": 60
+          }
+        },
+        "errors": {},
+        "latency_ms": {
+          "n": 120,
+          "p50": 4.2,
+          "p95": 33.6,
+          "p99": 82.8,
+          "max": 90.8,
+          "min": 2.1,
+          "mean": 8.9
+        }
+      },
+      "paths": [
+        "/",
+        "/cameras"
+      ]
+    },
+    "whep_tile": {
+      "summary": {
+        "samples": 301,
+        "window_s": 599.998,
+        "frames_decoded_in_window": 6000,
+        "expected_frames": 6000,
+        "decoded_fps": 10.0,
+        "presented_in_window": 5991,
+        "currentTime_start": 20.193,
+        "currentTime_end": 620.192,
+        "currentTime_advance_s": 599.999,
+        "currentTime_went_back": 0,
+        "longest_interval_without_new_decoded_frame_s": 2.18,
+        "sizes_seen": [
+          "640x360"
+        ],
+        "size_ok_every_sample": true,
+        "frames_dropped": 0,
+        "packets_lost": 0,
+        "freeze_count": 1,
+        "ice_pairs_seen": [
+          "udp 127.0.0.1:53408 (prflx) <-> 127.0.0.1:8189 (host)"
+        ],
+        "ice_states": [
+          "connected"
+        ],
+        "conn_states": [
+          "connected"
+        ],
+        "decoder": null,
+        "codec": {
+          "mimeType": "video/H264",
+          "sdpFmtpLine": "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "payloadType": 108,
+          "clockRate": 90000
+        },
+        "quality_last": {
+          "total": 6203,
+          "dropped": 9
+        },
+        "mean_decode_ms": 0.77,
+        "mean_jitter_buffer_ms": 7.8
+      },
+      "snapshot_errors": 0,
+      "last": {
+        "inbound": {
+          "framesDecoded": 6203,
+          "framesReceived": 6203,
+          "framesDropped": 0,
+          "keyFramesDecoded": 311,
+          "frameWidth": 640,
+          "frameHeight": 360,
+          "framesPerSecond": 10,
+          "packetsReceived": 36242,
+          "packetsLost": 0,
+          "bytesReceived": 38919065,
+          "jitter": 0,
+          "jitterBufferDelay": 48.399032,
+          "jitterBufferEmittedCount": 6203,
+          "totalDecodeTime": 4.752755,
+          "totalProcessingDelay": 53.558524999999996,
+          "totalInterFrameDelay": 620.189,
+          "freezeCount": 1,
+          "totalFreezesDuration": 0.394,
+          "pauseCount": 0,
+          "totalPausesDuration": 0,
+          "nackCount": 0,
+          "pliCount": 3,
+          "firCount": 0,
+          "codecId": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+        },
+        "codec": {
+          "mimeType": "video/H264",
+          "sdpFmtpLine": "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "payloadType": 108,
+          "clockRate": 90000
+        },
+        "pair": {
+          "state": "succeeded",
+          "nominated": true,
+          "bytesReceived": 39743173,
+          "bytesSent": 211779,
+          "packetsReceived": 36865,
+          "currentRoundTripTime": 0.001,
+          "totalRoundTripTime": 0.21,
+          "requestsSent": 232,
+          "requestsReceived": 313,
+          "responsesReceived": 232,
+          "responsesSent": 313,
+          "consentRequestsSent": 231
+        },
+        "local": {
+          "address": "127.0.0.1",
+          "port": 53408,
+          "protocol": "udp",
+          "candidateType": "prflx",
+          "networkType": "unknown",
+          "priority": 1845501695
+        },
+        "remote": {
+          "address": "127.0.0.1",
+          "port": 8189,
+          "protocol": "udp",
+          "candidateType": "host",
+          "priority": 2130706431
+        },
+        "quality": {
+          "total": 6203,
+          "dropped": 9
+        }
+      },
+      "samples_compact": [
+        [
+          0.006,
+          203,
+          20.19
+        ],
+        [
+          30.008,
+          503,
+          50.19
+        ],
+        [
+          60.012,
+          803,
+          80.19
+        ],
+        [
+          90.007,
+          1103,
+          110.19
+        ],
+        [
+          120.004,
+          1403,
+          140.19
+        ],
+        [
+          150.004,
+          1703,
+          170.19
+        ],
+        [
+          180.004,
+          2003,
+          200.19
+        ],
+        [
+          210.006,
+          2303,
+          230.19
+        ],
+        [
+          240.008,
+          2603,
+          260.19
+        ],
+        [
+          270.003,
+          2903,
+          290.19
+        ],
+        [
+          300.003,
+          3203,
+          320.19
+        ],
+        [
+          330.008,
+          3503,
+          350.19
+        ],
+        [
+          360.005,
+          3803,
+          380.19
+        ],
+        [
+          390.034,
+          4102,
+          410.2
+        ],
+        [
+          420.004,
+          4403,
+          440.19
+        ],
+        [
+          450.007,
+          4703,
+          470.19
+        ],
+        [
+          480.005,
+          5003,
+          500.19
+        ],
+        [
+          510.006,
+          5303,
+          530.19
+        ],
+        [
+          540.005,
+          5603,
+          560.19
+        ],
+        [
+          570.004,
+          5903,
+          590.19
+        ],
+        [
+          600.004,
+          6203,
+          620.19
+        ]
+      ],
+      "intervals_without_new_frame": [],
+      "freezes": {
+        "freeze_count_window": 1,
+        "total_freezes_duration_s_window": 0.394,
+        "definition": "Chrome inbound-rtp freezeCount/totalFreezesDuration (a freeze = an inter-frame gap > max(3 x mean, mean + 150 ms))"
+      }
+    },
+    "ai_standin": {
+      "frames_in_window": 1792,
+      "fps_in_window": 2.977,
+      "expected": 1806,
+      "md5_unknown_in_window": 0,
+      "unmatched_in_window": 0,
+      "longest_gap_between_inferences_s": 0.925,
+      "decoder_generations": [
+        1
+      ],
+      "sample_in": "python",
+      "decoded_fps_in_window": 10.0,
+      "skipped_ticks_in_window": 14,
+      "stale_drops_in_window": 379,
+      "frames_total": 1868,
+      "preprocess_ms": {
+        "n": 1792,
+        "p50": 0.97,
+        "p95": 2.44,
+        "p99": 6.09,
+        "max": 101.56,
+        "min": 0.47,
+        "mean": 1.29
+      },
+      "inference_ms": {
+        "n": 1792,
+        "p50": 77.79,
+        "p95": 289.82,
+        "p99": 534.18,
+        "max": 682.38,
+        "min": 49.87,
+        "mean": 103.58
+      },
+      "head_decode_ms": {
+        "n": 1792,
+        "p50": 0.66,
+        "p95": 1.39,
+        "p99": 2.95,
+        "max": 45.21,
+        "min": 0.28,
+        "mean": 0.79
+      },
+      "mailbox_wait_ms": {
+        "n": 1792,
+        "p50": 0.67,
+        "p95": 15.66,
+        "p99": 82.14,
+        "max": 100.17,
+        "min": 0.38,
+        "mean": 3.59
+      },
+      "candidates_score_ge_0_3": {
+        "n": 1792,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 1.0,
+        "max": 1.0,
+        "min": 0.0,
+        "mean": 0.0
+      }
+    },
+    "frame_age": {
+      "method": "age = t_done (AI stand-in: OpenVINO infer + head decode finished) - time the same picture left the mock recorder (Python RTSP/TCP reader on 127.0.0.77:10554, access unit identified by its slice-NAL hash -> clip frame number; the AI frame identified by the MD5 of its raw bytes -> clip frame number; loop instance chosen by continuity); time.monotonic() = QueryPerformanceCounter in every process (measurements.clock_check). Excludes a real camera's capture + encode delay before the recorder.",
+      "frames": 1792,
+      "age_s": {
+        "n": 1792,
+        "p50": 0.381,
+        "p95": 0.629,
+        "p99": 0.88,
+        "max": 1.185,
+        "min": 0.24,
+        "mean": 0.41
+      },
+      "upstream_mock_to_pipe_s": {
+        "n": 1792,
+        "p50": 0.302,
+        "p95": 0.308,
+        "p99": 0.343,
+        "max": 0.58,
+        "min": 0.079,
+        "mean": 0.301
+      },
+      "transport_mock_to_cloud_s (edge + FFmpeg pump + RTSPS)": {
+        "n": 1792,
+        "p50": 0.101,
+        "p95": 0.123,
+        "p99": 0.165,
+        "max": 0.25,
+        "min": -0.003,
+        "mean": 0.101
+      },
+      "cloud_to_pipe_s (AI FFmpeg RTSP read + decode + fps/scale + pipe)": {
+        "n": 1792,
+        "p50": 0.201,
+        "p95": 0.206,
+        "p99": 0.239,
+        "max": 0.451,
+        "min": -0.001,
+        "mean": 0.2
+      },
+      "pipe_to_done_s (mailbox + preprocess + inference + head decode)": {
+        "n": 1792,
+        "p50": 0.08,
+        "p95": 0.317,
+        "p99": 0.574,
+        "max": 0.695,
+        "min": 0.052,
+        "mean": 0.109
+      },
+      "with_cloud_hop_matched": 1792,
+      "over_1s": 2,
+      "over_2s": 0,
+      "per_minute_p95_s": [
+        0.897,
+        0.762,
+        0.455,
+        0.429,
+        0.41,
+        0.568,
+        0.511,
+        0.454,
+        0.642,
+        0.429
+      ],
+      "reference_readers": {
+        "mock": {
+          "frames": 6020,
+          "attempts": {
+            "PLAY 200": 1
+          },
+          "sessions": 1,
+          "rtp_seq_lost": 0,
+          "packets": 31168,
+          "transport": [
+            "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=7E6EBA02"
+          ],
+          "gaps_max_gap_s": 0.3292,
+          "gaps_p99_gap_s": 0.157,
+          "gaps_gaps_over_0_5s": 0,
+          "gaps_gaps_over_2s": 0,
+          "gaps_mean_fps": 10.0,
+          "hash_not_in_clip": 0
+        },
+        "cloud_8554": {
+          "frames": 6020,
+          "attempts": {
+            "PLAY 200": 1
+          },
+          "sessions": 1,
+          "rtp_seq_lost": 0,
+          "packets": 31292,
+          "transport": [
+            "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=2B82C239"
+          ],
+          "gaps_max_gap_s": 0.3994,
+          "gaps_p99_gap_s": 0.1709,
+          "gaps_gaps_over_0_5s": 0,
+          "gaps_gaps_over_2s": 0,
+          "gaps_mean_fps": 10.0,
+          "hash_not_in_clip": 0
+        }
+      }
+    },
+    "memory": {
+      "window": {
+        "components": {
+          "postgres": {
+            "samples": 299,
+            "processes": [
+              10
+            ],
+            "peak_private_mb": 32.4,
+            "mean_private_mb": 31.8,
+            "peak_working_set_mb": 138.4,
+            "mean_working_set_mb": 128.8,
+            "cpu_mean_pct_of_core": 0.5,
+            "cpu_max_pct_of_core": 5.4
+          },
+          "api stand-in (uvicorn)": {
+            "samples": 299,
+            "processes": [
+              2
+            ],
+            "peak_private_mb": 62.6,
+            "mean_private_mb": 62.3,
+            "peak_working_set_mb": 82.8,
+            "mean_working_set_mb": 42.9,
+            "cpu_mean_pct_of_core": 2.3,
+            "cpu_max_pct_of_core": 7.8
+          },
+          "caddy": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 62.4,
+            "mean_private_mb": 61.4,
+            "peak_working_set_mb": 37.4,
+            "mean_working_set_mb": 36.6,
+            "cpu_mean_pct_of_core": 0.6,
+            "cpu_max_pct_of_core": 6.2
+          },
+          "next start": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 81.3,
+            "mean_private_mb": 80.5,
+            "peak_working_set_mb": 71.8,
+            "mean_working_set_mb": 51.7,
+            "cpu_mean_pct_of_core": 0.1,
+            "cpu_max_pct_of_core": 1.6
+          },
+          "agent stand-in (hook stub)": {
+            "samples": 299,
+            "processes": [
+              2
+            ],
+            "peak_private_mb": 18.4,
+            "mean_private_mb": 18.2,
+            "peak_working_set_mb": 32.8,
+            "mean_working_set_mb": 20.2,
+            "cpu_mean_pct_of_core": 0.1,
+            "cpu_max_pct_of_core": 0.8
+          },
+          "mock recorder (mediamtx)": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 69.2,
+            "mean_private_mb": 68.9,
+            "peak_working_set_mb": 36.7,
+            "mean_working_set_mb": 35.3,
+            "cpu_mean_pct_of_core": 0.3,
+            "cpu_max_pct_of_core": 4.7
+          },
+          "edge mediamtx": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 69.9,
+            "mean_private_mb": 69.1,
+            "peak_working_set_mb": 38.5,
+            "mean_working_set_mb": 36.9,
+            "cpu_mean_pct_of_core": 0.2,
+            "cpu_max_pct_of_core": 5.4
+          },
+          "ffmpeg pump": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 20.4,
+            "mean_private_mb": 19.9,
+            "peak_working_set_mb": 21.1,
+            "mean_working_set_mb": 18.6,
+            "cpu_mean_pct_of_core": 0.1,
+            "cpu_max_pct_of_core": 2.3
+          },
+          "cloud mediamtx": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 75.9,
+            "mean_private_mb": 75.3,
+            "peak_working_set_mb": 47.0,
+            "mean_working_set_mb": 45.4,
+            "cpu_mean_pct_of_core": 0.7,
+            "cpu_max_pct_of_core": 5.5
+          },
+          "ai stand-in (python + openvino)": {
+            "samples": 299,
+            "processes": [
+              2
+            ],
+            "peak_private_mb": 156.7,
+            "mean_private_mb": 155.5,
+            "peak_working_set_mb": 165.8,
+            "mean_working_set_mb": 108.1,
+            "cpu_mean_pct_of_core": 46.1,
+            "cpu_max_pct_of_core": 70.8
+          },
+          "ai decoder (ffmpeg)": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 25.3,
+            "mean_private_mb": 25.1,
+            "peak_working_set_mb": 26.5,
+            "mean_working_set_mb": 23.4,
+            "cpu_mean_pct_of_core": 3.5,
+            "cpu_max_pct_of_core": 13.1
+          },
+          "playwright driver (node)": {
+            "samples": 299,
+            "processes": [
+              1
+            ],
+            "peak_private_mb": 114.0,
+            "mean_private_mb": 93.5,
+            "peak_working_set_mb": 104.7,
+            "mean_working_set_mb": 56.4,
+            "cpu_mean_pct_of_core": 0.1,
+            "cpu_max_pct_of_core": 11.7
+          },
+          "msedge (1 WHEP tile)": {
+            "samples": 299,
+            "processes": [
+              7,
+              8
+            ],
+            "peak_private_mb": 307.3,
+            "mean_private_mb": 298.7,
+            "peak_working_set_mb": 559.9,
+            "mean_working_set_mb": 424.5,
+            "cpu_mean_pct_of_core": 6.3,
+            "cpu_max_pct_of_core": 41.3
+          },
+          "pytest orchestrator": {
+            "samples": 299,
+            "processes": [
+              2
+            ],
+            "peak_private_mb": 52.7,
+            "mean_private_mb": 49.7,
+            "peak_working_set_mb": 69.5,
+            "mean_working_set_mb": 45.6,
+            "cpu_mean_pct_of_core": 7.7,
+            "cpu_max_pct_of_core": 16.5
+          }
+        },
+        "total": {
+          "peak_private_mb": 1125.1,
+          "mean_private_mb": 1110.0,
+          "sum_of_component_peaks_mb": 1148.5,
+          "peak_working_set_mb": 1418.3,
+          "mean_working_set_mb": 1074.5
+        },
+        "system": {
+          "samples": 299,
+          "available_min_mb": 589,
+          "available_mean_mb": 876.3,
+          "available_max_mb": 1111,
+          "cpu_mean_pct": 40.8,
+          "cpu_max_pct": 99.7,
+          "commit_max_pct": 63.7,
+          "commit_mean_pct": 62.2
+        }
+      },
+      "whole_run": {
+        "total": {
+          "peak_private_mb": 1174.2,
+          "mean_private_mb": 1069.0,
+          "sum_of_component_peaks_mb": 1195.8,
+          "peak_working_set_mb": 1468.0,
+          "mean_working_set_mb": 1049.3
+        },
+        "system": {
+          "samples": 328,
+          "available_min_mb": 539,
+          "available_mean_mb": 886.8,
+          "available_max_mb": 1381,
+          "cpu_mean_pct": 42.1,
+          "cpu_max_pct": 99.7,
+          "commit_max_pct": 63.7,
+          "commit_mean_pct": 61.9
+        },
+        "peak_private_mb_by_component": {
+          "postgres": 32.4,
+          "api stand-in (uvicorn)": 62.6,
+          "caddy": 62.4,
+          "next start": 109.2,
+          "agent stand-in (hook stub)": 18.4,
+          "mock recorder (mediamtx)": 69.2,
+          "edge mediamtx": 69.9,
+          "ffmpeg pump": 20.4,
+          "cloud mediamtx": 75.9,
+          "ai stand-in (python + openvino)": 156.7,
+          "ai decoder (ffmpeg)": 25.3,
+          "playwright driver (node)": 114.0,
+          "msedge (1 WHEP tile)": 326.7,
+          "pytest orchestrator": 52.7
+        }
+      },
+      "sampler": {
+        "interval_s": 2.0,
+        "samples_window": 299,
+        "samples_run": 328,
+        "errors": {},
+        "cost_ms_p50": 48.1,
+        "cost_ms_max": 4120.4
+      },
+      "spans_below_300mb_in_window": [],
+      "spans_below_200mb_whole_run": [],
+      "private_bytes_note": "private = Windows PrivateUsage (commit charged to the process); shared sections such as PostgreSQL shared_buffers (64 MB) and mapped DLL images are not in it; working set is shown too"
+    },
+    "cloud_sessions_at_end": {
+      "cloud_rtsp_sessions": [
+        {
+          "path": "cam1",
+          "state": "read",
+          "transport": "TCP",
+          "user": "probe"
+        },
+        {
+          "path": "cam1",
+          "state": "read",
+          "transport": "TCP",
+          "user": "ai-worker"
+        }
+      ],
+      "cloud_rtsps_sessions": [
+        {
+          "path": "cam1",
+          "state": "publish",
+          "transport": "TCP",
+          "user": "edge-node-1"
+        }
+      ],
+      "cloud_webrtc_sessions": [
+        {
+          "path": "cam1",
+          "state": "read",
+          "localCandidate": "host/udp/127.0.0.1/8189",
+          "remoteCandidate": "prflx/udp/127.0.0.1/53408",
+          "user": "viewer"
+        }
+      ]
+    },
+    "logs": {
+      "mock": {
+        "lines": 14,
+        "err_war": 0,
+        "first": [],
+        "pump_command_exits": 0
+      },
+      "edge": {
+        "lines": 13,
+        "err_war": 0,
+        "first": [],
+        "pump_command_exits": 0
+      },
+      "cloud": {
+        "lines": 23,
+        "err_war": 0,
+        "first": [],
+        "pump_command_exits": 0
+      },
+      "ai_decoder_tail": ""
+    },
+    "stop": {
+      "whep_delete_status": 200,
+      "edge_close": {
+        "errors": [],
+        "processes_tracked": 10,
+        "labels_tracked": [
+          "msedge:browser",
+          "msedge:crashpad-handler",
+          "msedge:gpu-process",
+          "msedge:identity_helper",
+          "msedge:renderer",
+          "msedge:utility:Extractor",
+          "msedge:utility:NetworkService",
+          "msedge:utility:StorageService",
+          "playwright-driver(node)"
+        ],
+        "left_after_close_killed": [],
+        "temp_profile_removed": true,
+        "temp_profile_parent": "D:\\AI Vision\\.local\\tmp"
+      },
+      "ai_exit": 0,
+      "hook_exit": 0,
+      "caddy_admin_stop": 200,
+      "caddy_exit": 0,
+      "stopped_by_terminate": [
+        "next",
+        "api",
+        "edge",
+        "cloud",
+        "mock"
+      ],
+      "pg_ctl_stop_rc": 0
+    },
+    "agent_hook_stats": {
+      "requests": 8,
+      "json_requests": 8,
+      "uptime_s": 648.9,
+      "by_action_protocol_answer": {
+        "publish:rtsp:401": 1,
+        "publish:rtsp:200": 1,
+        "read:rtsp:200": 4,
+        "read:rtsp:401": 1,
+        "read:webrtc:200": 1
+      },
+      "by_user_path": {
+        "(anonymous)@cam1": 2,
+        "edge-node-1@cam1": 1,
+        "probe@cam1": 2,
+        "ai-worker@cam1": 2,
+        "viewer@cam1": 1
+      },
+      "answers": {
+        "401": 2,
+        "200": 6
+      },
+      "first_utc": "2026-11-27T08:21:45.572+00:00",
+      "last_utc": "2026-11-27T08:22:04.120+00:00"
+    },
+    "ai_standin_stats": {
+      "pid": 20448,
+      "started_mono": 15104.7960548,
+      "ffmpeg_starts": 1,
+      "ffmpeg_exits": [
+        {
+          "rc": 1,
+          "t": 636.69,
+          "frames": 6302
+        }
+      ],
+      "ffmpeg_pids": [
+        20928
+      ],
+      "frames_read": 6302,
+      "frames_inferred": 1874,
+      "not_sampled": 4026,
+      "ticks_skipped": 16,
+      "md5_unknown": 0,
+      "last_t_done": 15741.1436277,
+      "errors": [],
+      "sample_in": "python",
+      "sample_fps": 3.0,
+      "ffmpeg_args": [
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "warning",
+        "-fflags",
+        "nobuffer",
+        "-flags",
+        "low_delay",
+        "-threads",
+        "1",
+        "-rtsp_transport",
+        "tcp",
+        "-timeout",
+        "10000000",
+        "-i",
+        "rtsp://***@127.0.0.1:8554/cam1",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-vf",
+        "scale=416:234:flags=bilinear",
+        "-pix_fmt",
+        "bgr24",
+        "-fps_mode",
+        "passthrough",
+        "-f",
+        "rawvideo",
+        "-flush_packets",
+        "1",
+        "pipe:1"
+      ],
+      "model_load_ms": 434.2,
+      "openvino": {
+        "version": "2026.4.1-22982-e213a147257-releases/2026/4",
+        "requested": {
+          "PERFORMANCE_HINT": "LATENCY",
+          "INFERENCE_NUM_THREADS": "2",
+          "INFERENCE_PRECISION_HINT": "f32"
+        },
+        "effective": {
+          "PERFORMANCE_HINT": "LATENCY",
+          "INFERENCE_NUM_THREADS": "2",
+          "INFERENCE_PRECISION_HINT": "<Type: 'float32'>",
+          "NUM_STREAMS": "1",
+          "EXECUTION_DEVICES": "['CPU']"
+        }
+      },
+      "mem_after_load": {
+        "private_mb": 151.9,
+        "peak_private_mb": 155.1,
+        "working_set_mb": 158.4,
+        "peak_working_set_mb": 159.6
+      },
+      "ffmpeg_pid": 20928,
+      "mailbox": {
+        "puts": 6302,
+        "stale_drops": 401
+      },
+      "mem_final": {
+        "private_mb": 154.6,
+        "peak_private_mb": 156.1,
+        "working_set_mb": 96.1,
+        "peak_working_set_mb": 162.9
+      },
+      "ended_mono": 15741.4986305,
+      "modules": [
+        "numpy",
+        "openvino"
+      ],
+      "openblas_num_threads": "1"
+    },
+    "sockets_whole_run": {
+      "samples": 654,
+      "errors": 0,
+      "span_s": 664.3,
+      "interval_s": 1.0,
+      "processes_seen": [
+        "agent stand-in (hook stub)",
+        "ai decoder (ffmpeg)",
+        "ai stand-in (python + openvino)",
+        "api stand-in (uvicorn)",
+        "caddy",
+        "cloud mediamtx",
+        "edge mediamtx",
+        "ffmpeg pump",
+        "mock recorder (mediamtx)",
+        "msedge (1 WHEP tile)",
+        "next start",
+        "postgres",
+        "pytest orchestrator"
+      ],
+      "stack_bound": [
+        "agent stand-in (hook stub) 127.0.0.1:8020",
+        "ai stand-in (python + openvino) 127.0.0.1:8030",
+        "api stand-in (uvicorn) 127.0.0.1:8000",
+        "caddy 127.0.0.1:2019",
+        "caddy 127.0.0.1:8443",
+        "caddy ::1:8443",
+        "cloud mediamtx 127.0.0.1:8189",
+        "cloud mediamtx 127.0.0.1:8322",
+        "cloud mediamtx 127.0.0.1:8554",
+        "cloud mediamtx 127.0.0.1:8889",
+        "cloud mediamtx 127.0.0.1:9997",
+        "cloud mediamtx 127.0.0.1:9998",
+        "edge mediamtx 127.0.0.1:18554",
+        "edge mediamtx 127.0.0.1:19997",
+        "edge mediamtx 127.0.0.1:19998",
+        "mock recorder (mediamtx) 127.0.0.1:29997",
+        "mock recorder (mediamtx) 127.0.0.77:10554",
+        "next start 127.0.0.1:3100",
+        "postgres 127.0.0.1:15432"
+      ],
+      "stack_udp": [
+        "cloud mediamtx 127.0.0.1:8189"
+      ],
+      "browser_bound": [
+        "msedge (1 WHEP tile) 0.0.0.0:53408",
+        "msedge (1 WHEP tile) 0.0.0.0:53409",
+        "msedge (1 WHEP tile) :::53409"
+      ],
+      "tcp_remote_non_loopback": {
+        "msedge (1 WHEP tile)": 1
+      }
+    },
+    "cleanup": {
+      "processes_left": [],
+      "listeners_left": [],
+      "edge_with_playwright_profile_left": [],
+      "browser_tree_left": {},
+      "temp_profiles_left": [],
+      "postmaster_pid_file_left": false,
+      "clean": true
+    },
+    "firewall_rules": {
+      "before": {
+        "aiv": 2,
+        "aiv_programs": [
+          "d:\\ai vision\\.tools\\mediamtx-1.21.4\\mediamtx.exe"
+        ],
+        "msedge": 1,
+        "total": 811
+      },
+      "after": {
+        "aiv": 2,
+        "aiv_programs": [
+          "d:\\ai vision\\.tools\\mediamtx-1.21.4\\mediamtx.exe"
+        ],
+        "msedge": 1,
+        "total": 811
+      }
+    }
+  },
+  "resource": {
+    "runs": [
+      ".local/runs/P0-8-20261127T082111Z.json"
+    ],
+    "heavy_status": "OK",
+    "heavy_exit_code": 0,
+    "duration_s": 687.2,
+    "lock_wait_s": 0.0,
+    "peak_tree_private_mb": 1194.7,
+    "peak_tree_working_set_mb": 1329.5,
+    "min_available_mb": 544,
+    "max_commit_pct": 63.6,
+    "guard_before_available_mb": 1453,
+    "guard_before_commit_pct": 56.1,
+    "samples": 306,
+    "samples_in_window": 270,
+    "min_available_mb_in_window": 653.0,
+    "note": "Heavy.ps1 samples the pytest process tree (venv launcher + pytest + its children; PostgreSQL is detached by pg_ctl and not in that tree) and system Available MBytes / commit every 2 s over the whole run (start-up and clean-up included); heavy_status FAILED only means pytest exited non-zero because a proof failed."
+  },
+  "verdict": "Profile M ran together for 600 s on this PC and met GOV-04: frame age p50/p95/max 0.381/0.629/1.185 s over 1792 inferred frames; minimum available memory 589 MB in the window; peak simultaneous private memory of the whole stack 1125.1 MB. All parts stayed up, tenant isolation held on every API answer, the Edge WHEP tile kept playing, every listener stayed on loopback and no firewall rule was added.",
+  "adr": "docs/adr/0007-ai-runtime.md",
+  "notes": "Topology and settings: module docstring of tests/spikes/test_p0_8_footprint.py. Mock recorder = the P0-2 alwaysAvailableFile MediaMTX (ADR 0014; the spec row's 'inner MediaMTX + FFmpeg source' variant would add one MediaMTX and one FFmpeg). Main stream 101 (640x360, ~500 kb/s) is forwarded, decoded by the AI stand-in and shown in the WHEP tile (D-143's default is the sub stream, so this is the heavier case). Edge to cloud uses the FFmpeg pump (runOnAvailable, -rtsp_transport tcp -an -c copy, RTSPS with -tls_verify 0), never the native forward (P0-3a: it binds UDP on all interfaces). The cloud authenticates every RTSP/RTSPS/WHEP client through the agent stand-in (hook stub process on 127.0.0.1:8020; counts in measurements.agent_hook_stats). The AI stand-in runs with OPENBLAS_NUM_THREADS=1 (numpy's default OpenBLAS pool commits ~225 MB private for nothing, P0-4); FFmpeg decodes with -fflags nobuffer -flags low_delay -threads 1 and pipes every decoded frame, and the stand-in samples 3 fps itself: the spec row's wording (FFmpeg producing 3 fps) was tried first, but FFmpeg 9's fps filter holds ~3 frames (~300 ms) and FFmpeg's default frame threading another ~1.1 s (measurements.ai_sampling.exploration, with the full-stack smoke result of the literal variant: p95 1.176 s). Inference still runs at 3 fps. pytest never imports numpy. The Edge tile uses whep_client.HARDENED_SWITCHES/FEATURES (ADR 0004). Caddy runs with 'caddy run' (never start/trust), XDG_DATA_HOME/XDG_CONFIG_HOME under .local, local_certs, skip_install_trust, persist_config off, default_bind 127.0.0.1 ::1, protocols h1 h2, admin 127.0.0.1:2019; clients verify against Caddy's root file (measurements.api_loop.tls). PostgreSQL is not a child of pytest (pg_ctl detaches it), so the heavy lock's process-tree peak misses it; measurements.memory includes it. Reference timestamps come from Python reader threads (pytest) and the AI process; thread scheduling adds a few ms of noise (the hop split shows minima of about -3 ms), negligible against the 1.0 s bound. Inference inside the full stack is slower than isolated (P0-4) because of CPU contention with the stack and with the other programs running on the PC (measurements.background_at_start). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-8 and scrubbed (with their Basic encodings) from this file; this PC's own LAN/IPv6 addresses are redacted. All processes were stopped after the run (measurements.cleanup)."
+}

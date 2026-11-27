@@ -1,0 +1,2908 @@
+{
+  "id": "GOV-04",
+  "spike": "P0-8",
+  "profile": "M (D-012: PG, api, Caddy, 2 MediaMTX + mock, agent, edge pump, next start, AI at 3 fps, 1 msedge WHEP tile, pytest + Playwright)",
+  "status": "PASS-SIMULATED",
+  "level": "L1",
+  "commit": "b769dec",
+  "started": "2026-11-27T08:21:18+00:00",
+  "ended": "2026-11-27T08:32:35+00:00",
+  "env": {
+    "ram_total_mb": 7971,
+    "logical_cpus": 8,
+    "os": "Windows 11 (10.0.26300)"
+  },
+  "simulated": [
+    "mock recorder: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 (P0-2) stands in for a real NVR/camera",
+    "synthetic video: FFmpeg testsrc2 640x360 10 fps encoded with libopenh264 (no camera footage)",
+    "loopback network: recorder, edge, cloud, API, web and browser on one PC (127.0.0.77 / 127.0.0.1 / ::1); no LAN, WAN or NAT",
+    "API stand-in: a minimal FastAPI + SQLAlchemy/asyncpg app with one RLS-scoped endpoint stands in for the product API",
+    "agent stand-in: the Python stdlib auth-hook stub on 127.0.0.1:8020 stands in for the media agent",
+    "AI stand-in: FFmpeg pipe decode + OpenVINO YOLOX-Tiny with no tracking, rules, events or storage stands in for the AI worker",
+    "web app: the 4-route P0-5 Next.js spike app stands in for the product web app",
+    "viewer: headless Edge (Playwright) with our own WHEP page stands in for a viewer's live tile"
+  ],
+  "window": {
+    "duration_s": 602.0,
+    "utc_start": "2026-11-27T08:22:25.054+00:00",
+    "utc_end": "2026-11-27T08:32:27.055+00:00",
+    "sample_interval_s": 2.0
+  },
+  "criteria": {
+    "frame_age_p95_max_s": 1.0,
+    "available_min_mb": 300,
+    "partial_rule": "< 200 MB for > 10 s"
+  },
+  "results": {
+    "frame_age_s": {
+      "n": 1792,
+      "p50": 0.381,
+      "p95": 0.629,
+      "p99": 0.88,
+      "max": 1.185,
+      "min": 0.24,
+      "mean": 0.41
+    },
+    "available_min_mb_window": 589,
+    "available_mean_mb_window": 876.3,
+    "commit_max_pct_window": 63.7,
+    "cpu_mean_pct_window": 40.8,
+    "cpu_max_pct_window": 99.7,
+    "frame_age_ok": true,
+    "available_ok": true,
+    "not_partial_pytest_side": true,
+    "not_partial_heavy_lock": true,
+    "available_min_mb_window_heavy_lock": 653.0
+  },
+  "components": [
+    {
+      "component": "postgres",
+      "samples": 299,
+      "processes": [
+        10
+      ],
+      "peak_private_mb": 32.4,
+      "mean_private_mb": 31.8,
+      "peak_working_set_mb": 138.4,
+      "mean_working_set_mb": 128.8,
+      "cpu_mean_pct_of_core": 0.5,
+      "cpu_max_pct_of_core": 5.4
+    },
+    {
+      "component": "api stand-in (uvicorn)",
+      "samples": 299,
+      "processes": [
+        2
+      ],
+      "peak_private_mb": 62.6,
+      "mean_private_mb": 62.3,
+      "peak_working_set_mb": 82.8,
+      "mean_working_set_mb": 42.9,
+      "cpu_mean_pct_of_core": 2.3,
+      "cpu_max_pct_of_core": 7.8
+    },
+    {
+      "component": "caddy",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 62.4,
+      "mean_private_mb": 61.4,
+      "peak_working_set_mb": 37.4,
+      "mean_working_set_mb": 36.6,
+      "cpu_mean_pct_of_core": 0.6,
+      "cpu_max_pct_of_core": 6.2
+    },
+    {
+      "component": "next start",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 81.3,
+      "mean_private_mb": 80.5,
+      "peak_working_set_mb": 71.8,
+      "mean_working_set_mb": 51.7,
+      "cpu_mean_pct_of_core": 0.1,
+      "cpu_max_pct_of_core": 1.6
+    },
+    {
+      "component": "agent stand-in (hook stub)",
+      "samples": 299,
+      "processes": [
+        2
+      ],
+      "peak_private_mb": 18.4,
+      "mean_private_mb": 18.2,
+      "peak_working_set_mb": 32.8,
+      "mean_working_set_mb": 20.2,
+      "cpu_mean_pct_of_core": 0.1,
+      "cpu_max_pct_of_core": 0.8
+    },
+    {
+      "component": "mock recorder (mediamtx)",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 69.2,
+      "mean_private_mb": 68.9,
+      "peak_working_set_mb": 36.7,
+      "mean_working_set_mb": 35.3,
+      "cpu_mean_pct_of_core": 0.3,
+      "cpu_max_pct_of_core": 4.7
+    },
+    {
+      "component": "edge mediamtx",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 69.9,
+      "mean_private_mb": 69.1,
+      "peak_working_set_mb": 38.5,
+      "mean_working_set_mb": 36.9,
+      "cpu_mean_pct_of_core": 0.2,
+      "cpu_max_pct_of_core": 5.4
+    },
+    {
+      "component": "ffmpeg pump",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 20.4,
+      "mean_private_mb": 19.9,
+      "peak_working_set_mb": 21.1,
+      "mean_working_set_mb": 18.6,
+      "cpu_mean_pct_of_core": 0.1,
+      "cpu_max_pct_of_core": 2.3
+    },
+    {
+      "component": "cloud mediamtx",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 75.9,
+      "mean_private_mb": 75.3,
+      "peak_working_set_mb": 47.0,
+      "mean_working_set_mb": 45.4,
+      "cpu_mean_pct_of_core": 0.7,
+      "cpu_max_pct_of_core": 5.5
+    },
+    {
+      "component": "ai stand-in (python + openvino)",
+      "samples": 299,
+      "processes": [
+        2
+      ],
+      "peak_private_mb": 156.7,
+      "mean_private_mb": 155.5,
+      "peak_working_set_mb": 165.8,
+      "mean_working_set_mb": 108.1,
+      "cpu_mean_pct_of_core": 46.1,
+      "cpu_max_pct_of_core": 70.8
+    },
+    {
+      "component": "ai decoder (ffmpeg)",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 25.3,
+      "mean_private_mb": 25.1,
+      "peak_working_set_mb": 26.5,
+      "mean_working_set_mb": 23.4,
+      "cpu_mean_pct_of_core": 3.5,
+      "cpu_max_pct_of_core": 13.1
+    },
+    {
+      "component": "playwright driver (node)",
+      "samples": 299,
+      "processes": [
+        1
+      ],
+      "peak_private_mb": 114.0,
+      "mean_private_mb": 93.5,
+      "peak_working_set_mb": 104.7,
+      "mean_working_set_mb": 56.4,
+      "cpu_mean_pct_of_core": 0.1,
+      "cpu_max_pct_of_core": 11.7
+    },
+    {
+      "component": "msedge (1 WHEP tile)",
+      "samples": 299,
+      "processes": [
+        7,
+        8
+      ],
+      "peak_private_mb": 307.3,
+      "mean_private_mb": 298.7,
+      "peak_working_set_mb": 559.9,
+      "mean_working_set_mb": 424.5,
+      "cpu_mean_pct_of_core": 6.3,
+      "cpu_max_pct_of_core": 41.3
+    },
+    {
+      "component": "pytest orchestrator",
+      "samples": 299,
+      "processes": [
+        2
+      ],
+      "peak_private_mb": 52.7,
+      "mean_private_mb": 49.7,
+      "peak_working_set_mb": 69.5,
+      "mean_working_set_mb": 45.6,
+      "cpu_mean_pct_of_core": 7.7,
+      "cpu_max_pct_of_core": 16.5
+    }
+  ],
+  "total": {
+    "peak_private_mb": 1125.1,
+    "mean_private_mb": 1110.0,
+    "sum_of_component_peaks_mb": 1148.5,
+    "peak_working_set_mb": 1418.3,
+    "mean_working_set_mb": 1074.5
+  },
+  "background_at_start": {
+    "available_mb": 1427,
+    "processes": 300,
+    "all_processes_private_mb": 11311,
+    "chrome_exe_processes": 13,
+    "chrome_exe_private_mb": 1067,
+    "commit_mb": 14285,
+    "commit_limit_mb": 25379,
+    "commit_pct": 56.3
+  },
+  "units": "MB = 2^20 bytes; private = Windows PrivateUsage; ws = working set; cpu = % of one logical core (system cpu = % of all cores)",
+  "series": [
+    {
+      "t": -59.5,
+      "avail_mb": 1380,
+      "commit_pct": 56.0,
+      "total_private_mb": 42.0,
+      "total_ws_mb": 60.1,
+      "cpu_sys_pct": 69.0
+    },
+    {
+      "t": -55.4,
+      "avail_mb": 1381,
+      "commit_pct": 56.0,
+      "total_private_mb": 42.0,
+      "total_ws_mb": 60.1,
+      "cpu_sys_pct": 31.2
+    },
+    {
+      "t": -53.4,
+      "avail_mb": 1330,
+      "commit_pct": 56.7,
+      "total_private_mb": 38.2,
+      "total_ws_mb": 56.4,
+      "cpu_sys_pct": 83.1
+    },
+    {
+      "t": -51.3,
+      "avail_mb": 1291,
+      "commit_pct": 56.7,
+      "total_private_mb": 38.2,
+      "total_ws_mb": 56.5,
+      "cpu_sys_pct": 73.2
+    },
+    {
+      "t": -49.3,
+      "avail_mb": 1317,
+      "commit_pct": 56.0,
+      "total_private_mb": 38.2,
+      "total_ws_mb": 56.5,
+      "cpu_sys_pct": 65.5
+    },
+    {
+      "t": -47.3,
+      "avail_mb": 1321,
+      "commit_pct": 56.1,
+      "total_private_mb": 38.2,
+      "total_ws_mb": 56.5,
+      "cpu_sys_pct": 53.5
+    },
+    {
+      "t": -45.3,
+      "avail_mb": 1257,
+      "commit_pct": 56.9,
+      "total_private_mb": 65.6,
+      "total_ws_mb": 178.2,
+      "cpu_sys_pct": 72.0
+    },
+    {
+      "t": -43.3,
+      "avail_mb": 1235,
+      "commit_pct": 57.3,
+      "total_private_mb": 210.1,
+      "total_ws_mb": 274.4,
+      "cpu_sys_pct": 46.8
+    },
+    {
+      "t": -41.2,
+      "avail_mb": 1206,
+      "commit_pct": 57.6,
+      "total_private_mb": 293.0,
+      "total_ws_mb": 326.9,
+      "cpu_sys_pct": 54.2
+    },
+    {
+      "t": -39.2,
+      "avail_mb": 1203,
+      "commit_pct": 57.6,
+      "total_private_mb": 293.4,
+      "total_ws_mb": 329.0,
+      "cpu_sys_pct": 32.5
+    },
+    {
+      "t": -37.2,
+      "avail_mb": 1147,
+      "commit_pct": 57.8,
+      "total_private_mb": 342.0,
+      "total_ws_mb": 395.3,
+      "cpu_sys_pct": 49.3
+    },
+    {
+      "t": -35.2,
+      "avail_mb": 1113,
+      "commit_pct": 58.0,
+      "total_private_mb": 396.4,
+      "total_ws_mb": 478.6,
+      "cpu_sys_pct": 52.1
+    },
+    {
+      "t": -33.2,
+      "avail_mb": 1009,
+      "commit_pct": 58.6,
+      "total_private_mb": 554.8,
+      "total_ws_mb": 583.4,
+      "cpu_sys_pct": 48.8
+    },
+    {
+      "t": -31.1,
+      "avail_mb": 921,
+      "commit_pct": 59.2,
+      "total_private_mb": 708.7,
+      "total_ws_mb": 735.5,
+      "cpu_sys_pct": 56.4
+    },
+    {
+      "t": -29.1,
+      "avail_mb": 892,
+      "commit_pct": 59.3,
+      "total_private_mb": 709.9,
+      "total_ws_mb": 737.0,
+      "cpu_sys_pct": 49.2
+    },
+    {
+      "t": -27.1,
+      "avail_mb": 887,
+      "commit_pct": 59.3,
+      "total_private_mb": 711.9,
+      "total_ws_mb": 739.9,
+      "cpu_sys_pct": 39.6
+    },
+    {
+      "t": -25.1,
+      "avail_mb": 814,
+      "commit_pct": 59.5,
+      "total_private_mb": 726.4,
+      "total_ws_mb": 754.1,
+      "cpu_sys_pct": 53.6
+    },
+    {
+      "t": -23.1,
+      "avail_mb": 569,
+      "commit_pct": 61.0,
+      "total_private_mb": 1064.7,
+      "total_ws_mb": 1284.7,
+      "cpu_sys_pct": 89.5
+    },
+    {
+      "t": -21.1,
+      "avail_mb": 539,
+      "commit_pct": 61.4,
+      "total_private_mb": 1148.0,
+      "total_ws_mb": 1418.8,
+      "cpu_sys_pct": 96.8
+    },
+    {
+      "t": -19.1,
+      "avail_mb": 774,
+      "commit_pct": 61.4,
+      "total_private_mb": 1174.2,
+      "total_ws_mb": 1468.0,
+      "cpu_sys_pct": 56.8
+    },
+    {
+      "t": -17.1,
+      "avail_mb": 785,
+      "commit_pct": 61.2,
+      "total_private_mb": 1143.6,
+      "total_ws_mb": 1457.6,
+      "cpu_sys_pct": 50.9
+    },
+    {
+      "t": -15.1,
+      "avail_mb": 785,
+      "commit_pct": 61.3,
+      "total_private_mb": 1143.6,
+      "total_ws_mb": 1459.1,
+      "cpu_sys_pct": 54.1
+    },
+    {
+      "t": -13.1,
+      "avail_mb": 790,
+      "commit_pct": 61.2,
+      "total_private_mb": 1142.9,
+      "total_ws_mb": 1458.8,
+      "cpu_sys_pct": 54.0
+    },
+    {
+      "t": -11.0,
+      "avail_mb": 799,
+      "commit_pct": 61.1,
+      "total_private_mb": 1117.3,
+      "total_ws_mb": 1413.7,
+      "cpu_sys_pct": 49.5
+    },
+    {
+      "t": -9.0,
+      "avail_mb": 801,
+      "commit_pct": 61.1,
+      "total_private_mb": 1112.7,
+      "total_ws_mb": 1409.8,
+      "cpu_sys_pct": 50.8
+    },
+    {
+      "t": -7.0,
+      "avail_mb": 809,
+      "commit_pct": 61.0,
+      "total_private_mb": 1113.1,
+      "total_ws_mb": 1410.5,
+      "cpu_sys_pct": 43.1
+    },
+    {
+      "t": -5.0,
+      "avail_mb": 824,
+      "commit_pct": 61.1,
+      "total_private_mb": 1114.6,
+      "total_ws_mb": 1411.9,
+      "cpu_sys_pct": 47.1
+    },
+    {
+      "t": -3.0,
+      "avail_mb": 830,
+      "commit_pct": 61.0,
+      "total_private_mb": 1114.8,
+      "total_ws_mb": 1412.5,
+      "cpu_sys_pct": 48.9
+    },
+    {
+      "t": -1.0,
+      "avail_mb": 838,
+      "commit_pct": 61.1,
+      "total_private_mb": 1115.7,
+      "total_ws_mb": 1414.1,
+      "cpu_sys_pct": 44.5
+    },
+    {
+      "t": 1.0,
+      "avail_mb": 836,
+      "commit_pct": 61.0,
+      "total_private_mb": 1117.4,
+      "total_ws_mb": 1416.4,
+      "cpu_sys_pct": 47.0
+    },
+    {
+      "t": 3.0,
+      "avail_mb": 829,
+      "commit_pct": 61.0,
+      "total_private_mb": 1117.9,
+      "total_ws_mb": 1417.2,
+      "cpu_sys_pct": 45.0
+    },
+    {
+      "t": 5.0,
+      "avail_mb": 825,
+      "commit_pct": 61.0,
+      "total_private_mb": 1118.7,
+      "total_ws_mb": 1418.3,
+      "cpu_sys_pct": 53.6
+    },
+    {
+      "t": 7.0,
+      "avail_mb": 833,
+      "commit_pct": 60.9,
+      "total_private_mb": 1097.2,
+      "total_ws_mb": 1405.9,
+      "cpu_sys_pct": 48.9
+    },
+    {
+      "t": 9.0,
+      "avail_mb": 836,
+      "commit_pct": 60.9,
+      "total_private_mb": 1088.5,
+      "total_ws_mb": 1387.2,
+      "cpu_sys_pct": 44.5
+    },
+    {
+      "t": 11.1,
+      "avail_mb": 808,
+      "commit_pct": 60.9,
+      "total_private_mb": 1088.2,
+      "total_ws_mb": 1390.0,
+      "cpu_sys_pct": 80.7
+    },
+    {
+      "t": 13.1,
+      "avail_mb": 731,
+      "commit_pct": 61.3,
+      "total_private_mb": 1089.3,
+      "total_ws_mb": 1391.3,
+      "cpu_sys_pct": 74.9
+    },
+    {
+      "t": 15.1,
+      "avail_mb": 833,
+      "commit_pct": 61.4,
+      "total_private_mb": 1090.5,
+      "total_ws_mb": 1383.6,
+      "cpu_sys_pct": 77.8
+    },
+    {
+      "t": 17.1,
+      "avail_mb": 836,
+      "commit_pct": 61.2,
+      "total_private_mb": 1090.8,
+      "total_ws_mb": 1384.5,
+      "cpu_sys_pct": 70.0
+    },
+    {
+      "t": 19.1,
+      "avail_mb": 839,
+      "commit_pct": 61.0,
+      "total_private_mb": 1091.0,
+      "total_ws_mb": 1384.5,
+      "cpu_sys_pct": 55.7
+    },
+    {
+      "t": 21.1,
+      "avail_mb": 838,
+      "commit_pct": 61.0,
+      "total_private_mb": 1092.0,
+      "total_ws_mb": 1385.6,
+      "cpu_sys_pct": 51.4
+    },
+    {
+      "t": 23.1,
+      "avail_mb": 831,
+      "commit_pct": 61.0,
+      "total_private_mb": 1092.4,
+      "total_ws_mb": 1386.2,
+      "cpu_sys_pct": 53.3
+    },
+    {
+      "t": 25.1,
+      "avail_mb": 830,
+      "commit_pct": 61.0,
+      "total_private_mb": 1092.7,
+      "total_ws_mb": 1386.6,
+      "cpu_sys_pct": 56.7
+    },
+    {
+      "t": 27.1,
+      "avail_mb": 847,
+      "commit_pct": 60.9,
+      "total_private_mb": 1092.8,
+      "total_ws_mb": 1387.1,
+      "cpu_sys_pct": 49.4
+    },
+    {
+      "t": 29.1,
+      "avail_mb": 812,
+      "commit_pct": 61.1,
+      "total_private_mb": 1093.3,
+      "total_ws_mb": 1387.4,
+      "cpu_sys_pct": 61.1
+    },
+    {
+      "t": 31.1,
+      "avail_mb": 790,
+      "commit_pct": 61.2,
+      "total_private_mb": 1093.4,
+      "total_ws_mb": 1387.6,
+      "cpu_sys_pct": 77.0
+    },
+    {
+      "t": 33.1,
+      "avail_mb": 726,
+      "commit_pct": 61.5,
+      "total_private_mb": 1093.5,
+      "total_ws_mb": 1387.8,
+      "cpu_sys_pct": 73.2
+    },
+    {
+      "t": 35.2,
+      "avail_mb": 849,
+      "commit_pct": 61.4,
+      "total_private_mb": 1093.9,
+      "total_ws_mb": 1364.1,
+      "cpu_sys_pct": 68.8
+    },
+    {
+      "t": 37.2,
+      "avail_mb": 836,
+      "commit_pct": 61.4,
+      "total_private_mb": 1088.6,
+      "total_ws_mb": 1356.6,
+      "cpu_sys_pct": 58.5
+    },
+    {
+      "t": 39.2,
+      "avail_mb": 834,
+      "commit_pct": 61.4,
+      "total_private_mb": 1089.4,
+      "total_ws_mb": 1357.5,
+      "cpu_sys_pct": 43.9
+    },
+    {
+      "t": 41.2,
+      "avail_mb": 848,
+      "commit_pct": 61.3,
+      "total_private_mb": 1089.0,
+      "total_ws_mb": 1357.9,
+      "cpu_sys_pct": 55.1
+    },
+    {
+      "t": 43.2,
+      "avail_mb": 702,
+      "commit_pct": 61.8,
+      "total_private_mb": 1088.9,
+      "total_ws_mb": 1357.4,
+      "cpu_sys_pct": 91.5
+    },
+    {
+      "t": 45.2,
+      "avail_mb": 724,
+      "commit_pct": 61.9,
+      "total_private_mb": 1089.4,
+      "total_ws_mb": 1247.3,
+      "cpu_sys_pct": 99.7
+    },
+    {
+      "t": 47.2,
+      "avail_mb": 770,
+      "commit_pct": 61.9,
+      "total_private_mb": 1088.8,
+      "total_ws_mb": 1247.4,
+      "cpu_sys_pct": 99.5
+    },
+    {
+      "t": 49.2,
+      "avail_mb": 785,
+      "commit_pct": 61.9,
+      "total_private_mb": 1088.9,
+      "total_ws_mb": 1247.3,
+      "cpu_sys_pct": 99.5
+    },
+    {
+      "t": 51.3,
+      "avail_mb": 782,
+      "commit_pct": 61.9,
+      "total_private_mb": 1089.3,
+      "total_ws_mb": 1247.9,
+      "cpu_sys_pct": 97.9
+    },
+    {
+      "t": 53.3,
+      "avail_mb": 787,
+      "commit_pct": 61.9,
+      "total_private_mb": 1093.3,
+      "total_ws_mb": 1253.0,
+      "cpu_sys_pct": 96.9
+    },
+    {
+      "t": 55.3,
+      "avail_mb": 787,
+      "commit_pct": 61.9,
+      "total_private_mb": 1093.0,
+      "total_ws_mb": 1253.4,
+      "cpu_sys_pct": 98.0
+    },
+    {
+      "t": 57.3,
+      "avail_mb": 792,
+      "commit_pct": 61.9,
+      "total_private_mb": 1091.9,
+      "total_ws_mb": 1239.9,
+      "cpu_sys_pct": 99.3
+    },
+    {
+      "t": 59.3,
+      "avail_mb": 888,
+      "commit_pct": 61.8,
+      "total_private_mb": 1092.4,
+      "total_ws_mb": 1240.4,
+      "cpu_sys_pct": 99.0
+    },
+    {
+      "t": 61.3,
+      "avail_mb": 862,
+      "commit_pct": 61.9,
+      "total_private_mb": 1091.9,
+      "total_ws_mb": 1240.2,
+      "cpu_sys_pct": 98.0
+    },
+    {
+      "t": 63.3,
+      "avail_mb": 876,
+      "commit_pct": 61.8,
+      "total_private_mb": 1092.0,
+      "total_ws_mb": 1240.5,
+      "cpu_sys_pct": 97.8
+    },
+    {
+      "t": 65.3,
+      "avail_mb": 859,
+      "commit_pct": 61.9,
+      "total_private_mb": 1092.5,
+      "total_ws_mb": 1240.7,
+      "cpu_sys_pct": 98.4
+    },
+    {
+      "t": 67.3,
+      "avail_mb": 868,
+      "commit_pct": 61.8,
+      "total_private_mb": 1093.4,
+      "total_ws_mb": 1241.3,
+      "cpu_sys_pct": 96.6
+    },
+    {
+      "t": 69.3,
+      "avail_mb": 849,
+      "commit_pct": 61.9,
+      "total_private_mb": 1093.6,
+      "total_ws_mb": 1241.6,
+      "cpu_sys_pct": 98.4
+    },
+    {
+      "t": 71.3,
+      "avail_mb": 876,
+      "commit_pct": 61.8,
+      "total_private_mb": 1093.6,
+      "total_ws_mb": 1241.9,
+      "cpu_sys_pct": 98.4
+    },
+    {
+      "t": 73.3,
+      "avail_mb": 846,
+      "commit_pct": 61.8,
+      "total_private_mb": 1093.7,
+      "total_ws_mb": 1242.0,
+      "cpu_sys_pct": 97.2
+    },
+    {
+      "t": 75.3,
+      "avail_mb": 819,
+      "commit_pct": 61.8,
+      "total_private_mb": 1093.8,
+      "total_ws_mb": 1241.8,
+      "cpu_sys_pct": 98.3
+    },
+    {
+      "t": 77.4,
+      "avail_mb": 823,
+      "commit_pct": 61.7,
+      "total_private_mb": 1093.9,
+      "total_ws_mb": 1242.0,
+      "cpu_sys_pct": 97.0
+    },
+    {
+      "t": 79.4,
+      "avail_mb": 992,
+      "commit_pct": 60.9,
+      "total_private_mb": 1094.5,
+      "total_ws_mb": 1242.7,
+      "cpu_sys_pct": 94.5
+    },
+    {
+      "t": 81.4,
+      "avail_mb": 977,
+      "commit_pct": 60.9,
+      "total_private_mb": 1095.4,
+      "total_ws_mb": 1243.7,
+      "cpu_sys_pct": 37.9
+    },
+    {
+      "t": 83.4,
+      "avail_mb": 961,
+      "commit_pct": 60.9,
+      "total_private_mb": 1096.0,
+      "total_ws_mb": 1244.3,
+      "cpu_sys_pct": 44.0
+    },
+    {
+      "t": 85.4,
+      "avail_mb": 977,
+      "commit_pct": 60.9,
+      "total_private_mb": 1096.4,
+      "total_ws_mb": 1244.8,
+      "cpu_sys_pct": 51.1
+    },
+    {
+      "t": 87.4,
+      "avail_mb": 961,
+      "commit_pct": 61.0,
+      "total_private_mb": 1096.8,
+      "total_ws_mb": 1245.3,
+      "cpu_sys_pct": 37.9
+    },
+    {
+      "t": 89.4,
+      "avail_mb": 946,
+      "commit_pct": 61.0,
+      "total_private_mb": 1097.0,
+      "total_ws_mb": 1245.6,
+      "cpu_sys_pct": 46.9
+    },
+    {
+      "t": 91.4,
+      "avail_mb": 930,
+      "commit_pct": 61.0,
+      "total_private_mb": 1097.0,
+      "total_ws_mb": 1246.0,
+      "cpu_sys_pct": 26.4
+    },
+    {
+      "t": 93.4,
+      "avail_mb": 928,
+      "commit_pct": 61.0,
+      "total_private_mb": 1097.2,
+      "total_ws_mb": 1246.3,
+      "cpu_sys_pct": 28.9
+    },
+    {
+      "t": 95.4,
+      "avail_mb": 914,
+      "commit_pct": 61.0,
+      "total_private_mb": 1097.7,
+      "total_ws_mb": 1246.8,
+      "cpu_sys_pct": 24.7
+    },
+    {
+      "t": 97.5,
+      "avail_mb": 915,
+      "commit_pct": 61.1,
+      "total_private_mb": 1098.9,
+      "total_ws_mb": 1247.4,
+      "cpu_sys_pct": 54.7
+    },
+    {
+      "t": 99.5,
+      "avail_mb": 900,
+      "commit_pct": 61.1,
+      "total_private_mb": 1099.5,
+      "total_ws_mb": 1249.0,
+      "cpu_sys_pct": 57.7
+    },
+    {
+      "t": 101.5,
+      "avail_mb": 894,
+      "commit_pct": 61.1,
+      "total_private_mb": 1099.6,
+      "total_ws_mb": 1249.6,
+      "cpu_sys_pct": 39.8
+    },
+    {
+      "t": 103.5,
+      "avail_mb": 896,
+      "commit_pct": 61.0,
+      "total_private_mb": 1100.1,
+      "total_ws_mb": 1250.1,
+      "cpu_sys_pct": 46.3
+    },
+    {
+      "t": 105.5,
+      "avail_mb": 901,
+      "commit_pct": 61.0,
+      "total_private_mb": 1099.3,
+      "total_ws_mb": 1249.4,
+      "cpu_sys_pct": 42.9
+    },
+    {
+      "t": 107.5,
+      "avail_mb": 903,
+      "commit_pct": 61.0,
+      "total_private_mb": 1099.5,
+      "total_ws_mb": 1249.7,
+      "cpu_sys_pct": 35.1
+    },
+    {
+      "t": 109.5,
+      "avail_mb": 914,
+      "commit_pct": 60.9,
+      "total_private_mb": 1099.6,
+      "total_ws_mb": 1250.0,
+      "cpu_sys_pct": 48.5
+    },
+    {
+      "t": 111.5,
+      "avail_mb": 904,
+      "commit_pct": 60.9,
+      "total_private_mb": 1099.4,
+      "total_ws_mb": 1250.0,
+      "cpu_sys_pct": 45.3
+    },
+    {
+      "t": 113.5,
+      "avail_mb": 884,
+      "commit_pct": 61.0,
+      "total_private_mb": 1099.4,
+      "total_ws_mb": 1250.0,
+      "cpu_sys_pct": 54.9
+    },
+    {
+      "t": 115.5,
+      "avail_mb": 885,
+      "commit_pct": 61.1,
+      "total_private_mb": 1100.0,
+      "total_ws_mb": 1250.5,
+      "cpu_sys_pct": 43.6
+    },
+    {
+      "t": 117.6,
+      "avail_mb": 883,
+      "commit_pct": 61.1,
+      "total_private_mb": 1100.3,
+      "total_ws_mb": 1251.0,
+      "cpu_sys_pct": 44.3
+    },
+    {
+      "t": 119.6,
+      "avail_mb": 858,
+      "commit_pct": 61.2,
+      "total_private_mb": 1100.5,
+      "total_ws_mb": 1251.2,
+      "cpu_sys_pct": 46.5
+    },
+    {
+      "t": 121.6,
+      "avail_mb": 858,
+      "commit_pct": 61.1,
+      "total_private_mb": 1100.6,
+      "total_ws_mb": 1251.6,
+      "cpu_sys_pct": 41.3
+    },
+    {
+      "t": 123.6,
+      "avail_mb": 867,
+      "commit_pct": 61.1,
+      "total_private_mb": 1101.4,
+      "total_ws_mb": 1252.0,
+      "cpu_sys_pct": 44.7
+    },
+    {
+      "t": 125.6,
+      "avail_mb": 837,
+      "commit_pct": 61.1,
+      "total_private_mb": 1102.0,
+      "total_ws_mb": 1252.2,
+      "cpu_sys_pct": 47.0
+    },
+    {
+      "t": 127.6,
+      "avail_mb": 829,
+      "commit_pct": 61.1,
+      "total_private_mb": 1102.4,
+      "total_ws_mb": 1252.4,
+      "cpu_sys_pct": 47.2
+    },
+    {
+      "t": 129.7,
+      "avail_mb": 832,
+      "commit_pct": 61.1,
+      "total_private_mb": 1102.6,
+      "total_ws_mb": 1251.4,
+      "cpu_sys_pct": 49.9
+    },
+    {
+      "t": 131.7,
+      "avail_mb": 837,
+      "commit_pct": 61.0,
+      "total_private_mb": 1102.8,
+      "total_ws_mb": 1250.0,
+      "cpu_sys_pct": 52.4
+    },
+    {
+      "t": 133.7,
+      "avail_mb": 839,
+      "commit_pct": 61.0,
+      "total_private_mb": 1102.8,
+      "total_ws_mb": 1241.3,
+      "cpu_sys_pct": 50.0
+    },
+    {
+      "t": 135.7,
+      "avail_mb": 795,
+      "commit_pct": 61.0,
+      "total_private_mb": 1102.3,
+      "total_ws_mb": 1229.2,
+      "cpu_sys_pct": 68.6
+    },
+    {
+      "t": 137.7,
+      "avail_mb": 830,
+      "commit_pct": 61.1,
+      "total_private_mb": 1101.8,
+      "total_ws_mb": 1218.9,
+      "cpu_sys_pct": 71.5
+    },
+    {
+      "t": 139.8,
+      "avail_mb": 837,
+      "commit_pct": 60.9,
+      "total_private_mb": 1102.1,
+      "total_ws_mb": 1208.3,
+      "cpu_sys_pct": 49.6
+    },
+    {
+      "t": 141.8,
+      "avail_mb": 830,
+      "commit_pct": 60.9,
+      "total_private_mb": 1102.0,
+      "total_ws_mb": 1200.7,
+      "cpu_sys_pct": 49.7
+    },
+    {
+      "t": 143.9,
+      "avail_mb": 806,
+      "commit_pct": 61.1,
+      "total_private_mb": 1102.2,
+      "total_ws_mb": 1192.5,
+      "cpu_sys_pct": 46.7
+    },
+    {
+      "t": 145.9,
+      "avail_mb": 838,
+      "commit_pct": 61.0,
+      "total_private_mb": 1102.4,
+      "total_ws_mb": 1180.2,
+      "cpu_sys_pct": 54.9
+    },
+    {
+      "t": 147.9,
+      "avail_mb": 868,
+      "commit_pct": 60.9,
+      "total_private_mb": 1102.6,
+      "total_ws_mb": 1170.7,
+      "cpu_sys_pct": 40.6
+    },
+    {
+      "t": 149.9,
+      "avail_mb": 874,
+      "commit_pct": 61.0,
+      "total_private_mb": 1103.0,
+      "total_ws_mb": 1161.8,
+      "cpu_sys_pct": 36.7
+    },
+    {
+      "t": 151.9,
+      "avail_mb": 871,
+      "commit_pct": 61.0,
+      "total_private_mb": 1104.1,
+      "total_ws_mb": 1156.3,
+      "cpu_sys_pct": 35.5
+    },
+    {
+      "t": 153.9,
+      "avail_mb": 885,
+      "commit_pct": 60.9,
+      "total_private_mb": 1104.3,
+      "total_ws_mb": 1146.5,
+      "cpu_sys_pct": 33.2
+    },
+    {
+      "t": 155.9,
+      "avail_mb": 854,
+      "commit_pct": 61.1,
+      "total_private_mb": 1104.4,
+      "total_ws_mb": 1139.4,
+      "cpu_sys_pct": 52.9
+    },
+    {
+      "t": 158.0,
+      "avail_mb": 864,
+      "commit_pct": 61.1,
+      "total_private_mb": 1104.8,
+      "total_ws_mb": 1133.6,
+      "cpu_sys_pct": 51.9
+    },
+    {
+      "t": 160.0,
+      "avail_mb": 903,
+      "commit_pct": 61.0,
+      "total_private_mb": 1105.2,
+      "total_ws_mb": 1127.0,
+      "cpu_sys_pct": 38.9
+    },
+    {
+      "t": 162.0,
+      "avail_mb": 902,
+      "commit_pct": 61.0,
+      "total_private_mb": 1104.6,
+      "total_ws_mb": 1122.2,
+      "cpu_sys_pct": 36.9
+    },
+    {
+      "t": 164.1,
+      "avail_mb": 923,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.0,
+      "total_ws_mb": 1115.8,
+      "cpu_sys_pct": 42.6
+    },
+    {
+      "t": 166.1,
+      "avail_mb": 937,
+      "commit_pct": 60.9,
+      "total_private_mb": 1104.8,
+      "total_ws_mb": 1109.6,
+      "cpu_sys_pct": 39.3
+    },
+    {
+      "t": 168.1,
+      "avail_mb": 934,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.0,
+      "total_ws_mb": 1105.6,
+      "cpu_sys_pct": 40.2
+    },
+    {
+      "t": 170.1,
+      "avail_mb": 976,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.0,
+      "total_ws_mb": 1100.6,
+      "cpu_sys_pct": 39.4
+    },
+    {
+      "t": 172.1,
+      "avail_mb": 982,
+      "commit_pct": 60.9,
+      "total_private_mb": 1104.8,
+      "total_ws_mb": 1094.5,
+      "cpu_sys_pct": 24.2
+    },
+    {
+      "t": 174.1,
+      "avail_mb": 1003,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.0,
+      "total_ws_mb": 1089.3,
+      "cpu_sys_pct": 24.6
+    },
+    {
+      "t": 176.2,
+      "avail_mb": 1002,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.6,
+      "total_ws_mb": 1085.3,
+      "cpu_sys_pct": 15.3
+    },
+    {
+      "t": 178.2,
+      "avail_mb": 1039,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.5,
+      "total_ws_mb": 1081.7,
+      "cpu_sys_pct": 20.3
+    },
+    {
+      "t": 180.2,
+      "avail_mb": 1035,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.8,
+      "total_ws_mb": 1078.3,
+      "cpu_sys_pct": 17.0
+    },
+    {
+      "t": 182.2,
+      "avail_mb": 1032,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.5,
+      "total_ws_mb": 1073.6,
+      "cpu_sys_pct": 19.1
+    },
+    {
+      "t": 184.2,
+      "avail_mb": 1031,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.8,
+      "total_ws_mb": 1068.5,
+      "cpu_sys_pct": 18.5
+    },
+    {
+      "t": 186.2,
+      "avail_mb": 1076,
+      "commit_pct": 60.8,
+      "total_private_mb": 1106.2,
+      "total_ws_mb": 1062.8,
+      "cpu_sys_pct": 17.9
+    },
+    {
+      "t": 188.3,
+      "avail_mb": 1061,
+      "commit_pct": 61.0,
+      "total_private_mb": 1106.1,
+      "total_ws_mb": 1056.6,
+      "cpu_sys_pct": 29.5
+    },
+    {
+      "t": 190.3,
+      "avail_mb": 1066,
+      "commit_pct": 60.9,
+      "total_private_mb": 1106.2,
+      "total_ws_mb": 1053.7,
+      "cpu_sys_pct": 20.2
+    },
+    {
+      "t": 192.3,
+      "avail_mb": 1066,
+      "commit_pct": 60.9,
+      "total_private_mb": 1106.3,
+      "total_ws_mb": 1051.1,
+      "cpu_sys_pct": 14.1
+    },
+    {
+      "t": 194.3,
+      "avail_mb": 1066,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.7,
+      "total_ws_mb": 1047.4,
+      "cpu_sys_pct": 19.3
+    },
+    {
+      "t": 196.4,
+      "avail_mb": 1111,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.4,
+      "total_ws_mb": 1044.5,
+      "cpu_sys_pct": 18.4
+    },
+    {
+      "t": 198.4,
+      "avail_mb": 1108,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.8,
+      "total_ws_mb": 1042.4,
+      "cpu_sys_pct": 20.1
+    },
+    {
+      "t": 200.4,
+      "avail_mb": 1111,
+      "commit_pct": 60.9,
+      "total_private_mb": 1105.8,
+      "total_ws_mb": 1040.7,
+      "cpu_sys_pct": 17.1
+    },
+    {
+      "t": 202.4,
+      "avail_mb": 1087,
+      "commit_pct": 60.9,
+      "total_private_mb": 1106.3,
+      "total_ws_mb": 1038.8,
+      "cpu_sys_pct": 29.6
+    },
+    {
+      "t": 204.5,
+      "avail_mb": 1059,
+      "commit_pct": 60.9,
+      "total_private_mb": 1106.7,
+      "total_ws_mb": 1037.8,
+      "cpu_sys_pct": 52.5
+    },
+    {
+      "t": 206.5,
+      "avail_mb": 1060,
+      "commit_pct": 60.9,
+      "total_private_mb": 1106.8,
+      "total_ws_mb": 1036.5,
+      "cpu_sys_pct": 39.4
+    },
+    {
+      "t": 208.5,
+      "avail_mb": 1055,
+      "commit_pct": 60.9,
+      "total_private_mb": 1106.7,
+      "total_ws_mb": 1035.4,
+      "cpu_sys_pct": 44.8
+    },
+    {
+      "t": 210.5,
+      "avail_mb": 1070,
+      "commit_pct": 61.1,
+      "total_private_mb": 1107.1,
+      "total_ws_mb": 1034.1,
+      "cpu_sys_pct": 38.1
+    },
+    {
+      "t": 212.6,
+      "avail_mb": 1039,
+      "commit_pct": 61.2,
+      "total_private_mb": 1107.5,
+      "total_ws_mb": 1032.5,
+      "cpu_sys_pct": 22.4
+    },
+    {
+      "t": 214.6,
+      "avail_mb": 1030,
+      "commit_pct": 61.2,
+      "total_private_mb": 1107.6,
+      "total_ws_mb": 1028.8,
+      "cpu_sys_pct": 20.0
+    },
+    {
+      "t": 216.6,
+      "avail_mb": 1014,
+      "commit_pct": 61.2,
+      "total_private_mb": 1108.5,
+      "total_ws_mb": 1027.6,
+      "cpu_sys_pct": 15.5
+    },
+    {
+      "t": 218.6,
+      "avail_mb": 1014,
+      "commit_pct": 61.2,
+      "total_private_mb": 1108.4,
+      "total_ws_mb": 1026.9,
+      "cpu_sys_pct": 16.6
+    },
+    {
+      "t": 220.6,
+      "avail_mb": 1086,
+      "commit_pct": 60.9,
+      "total_private_mb": 1108.0,
+      "total_ws_mb": 1024.1,
+      "cpu_sys_pct": 24.7
+    },
+    {
+      "t": 222.7,
+      "avail_mb": 1079,
+      "commit_pct": 60.9,
+      "total_private_mb": 1108.1,
+      "total_ws_mb": 1023.4,
+      "cpu_sys_pct": 32.4
+    },
+    {
+      "t": 224.7,
+      "avail_mb": 1052,
+      "commit_pct": 61.1,
+      "total_private_mb": 1107.4,
+      "total_ws_mb": 1021.1,
+      "cpu_sys_pct": 35.7
+    },
+    {
+      "t": 226.7,
+      "avail_mb": 1028,
+      "commit_pct": 61.1,
+      "total_private_mb": 1107.2,
+      "total_ws_mb": 1019.8,
+      "cpu_sys_pct": 25.1
+    },
+    {
+      "t": 228.7,
+      "avail_mb": 1003,
+      "commit_pct": 61.3,
+      "total_private_mb": 1107.5,
+      "total_ws_mb": 1019.4,
+      "cpu_sys_pct": 29.6
+    },
+    {
+      "t": 230.8,
+      "avail_mb": 1088,
+      "commit_pct": 61.1,
+      "total_private_mb": 1107.8,
+      "total_ws_mb": 1018.5,
+      "cpu_sys_pct": 34.3
+    },
+    {
+      "t": 232.8,
+      "avail_mb": 1078,
+      "commit_pct": 61.1,
+      "total_private_mb": 1107.7,
+      "total_ws_mb": 1018.8,
+      "cpu_sys_pct": 23.7
+    },
+    {
+      "t": 234.8,
+      "avail_mb": 1047,
+      "commit_pct": 61.3,
+      "total_private_mb": 1108.4,
+      "total_ws_mb": 1017.8,
+      "cpu_sys_pct": 32.7
+    },
+    {
+      "t": 236.8,
+      "avail_mb": 987,
+      "commit_pct": 61.5,
+      "total_private_mb": 1108.6,
+      "total_ws_mb": 1017.2,
+      "cpu_sys_pct": 30.7
+    },
+    {
+      "t": 238.8,
+      "avail_mb": 1036,
+      "commit_pct": 61.3,
+      "total_private_mb": 1108.7,
+      "total_ws_mb": 1014.7,
+      "cpu_sys_pct": 36.6
+    },
+    {
+      "t": 240.9,
+      "avail_mb": 1019,
+      "commit_pct": 61.4,
+      "total_private_mb": 1108.6,
+      "total_ws_mb": 1012.5,
+      "cpu_sys_pct": 30.0
+    },
+    {
+      "t": 242.9,
+      "avail_mb": 1011,
+      "commit_pct": 61.4,
+      "total_private_mb": 1108.9,
+      "total_ws_mb": 1012.3,
+      "cpu_sys_pct": 24.7
+    },
+    {
+      "t": 244.9,
+      "avail_mb": 1008,
+      "commit_pct": 61.3,
+      "total_private_mb": 1108.8,
+      "total_ws_mb": 1011.1,
+      "cpu_sys_pct": 22.7
+    },
+    {
+      "t": 246.9,
+      "avail_mb": 1014,
+      "commit_pct": 61.3,
+      "total_private_mb": 1109.6,
+      "total_ws_mb": 1010.9,
+      "cpu_sys_pct": 34.6
+    },
+    {
+      "t": 248.9,
+      "avail_mb": 931,
+      "commit_pct": 61.4,
+      "total_private_mb": 1109.5,
+      "total_ws_mb": 1010.3,
+      "cpu_sys_pct": 44.0
+    },
+    {
+      "t": 250.9,
+      "avail_mb": 963,
+      "commit_pct": 61.5,
+      "total_private_mb": 1110.6,
+      "total_ws_mb": 1010.3,
+      "cpu_sys_pct": 39.4
+    },
+    {
+      "t": 252.9,
+      "avail_mb": 928,
+      "commit_pct": 61.7,
+      "total_private_mb": 1110.4,
+      "total_ws_mb": 1009.9,
+      "cpu_sys_pct": 28.2
+    },
+    {
+      "t": 255.0,
+      "avail_mb": 931,
+      "commit_pct": 61.6,
+      "total_private_mb": 1110.4,
+      "total_ws_mb": 1014.2,
+      "cpu_sys_pct": 41.4
+    },
+    {
+      "t": 257.0,
+      "avail_mb": 939,
+      "commit_pct": 61.6,
+      "total_private_mb": 1111.0,
+      "total_ws_mb": 1015.5,
+      "cpu_sys_pct": 27.7
+    },
+    {
+      "t": 259.0,
+      "avail_mb": 941,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.3,
+      "total_ws_mb": 1015.5,
+      "cpu_sys_pct": 22.4
+    },
+    {
+      "t": 261.0,
+      "avail_mb": 947,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.3,
+      "total_ws_mb": 1014.5,
+      "cpu_sys_pct": 23.9
+    },
+    {
+      "t": 263.0,
+      "avail_mb": 954,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.1,
+      "total_ws_mb": 1013.3,
+      "cpu_sys_pct": 20.5
+    },
+    {
+      "t": 265.0,
+      "avail_mb": 956,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.1,
+      "total_ws_mb": 1014.0,
+      "cpu_sys_pct": 22.7
+    },
+    {
+      "t": 267.0,
+      "avail_mb": 952,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.4,
+      "total_ws_mb": 1014.3,
+      "cpu_sys_pct": 20.4
+    },
+    {
+      "t": 269.0,
+      "avail_mb": 1008,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.5,
+      "total_ws_mb": 1014.7,
+      "cpu_sys_pct": 25.0
+    },
+    {
+      "t": 271.0,
+      "avail_mb": 1003,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.5,
+      "total_ws_mb": 1013.5,
+      "cpu_sys_pct": 18.0
+    },
+    {
+      "t": 273.0,
+      "avail_mb": 997,
+      "commit_pct": 61.5,
+      "total_private_mb": 1111.5,
+      "total_ws_mb": 1011.8,
+      "cpu_sys_pct": 16.7
+    },
+    {
+      "t": 275.1,
+      "avail_mb": 991,
+      "commit_pct": 61.4,
+      "total_private_mb": 1111.8,
+      "total_ws_mb": 1009.4,
+      "cpu_sys_pct": 26.5
+    },
+    {
+      "t": 277.1,
+      "avail_mb": 972,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.4,
+      "total_ws_mb": 1013.1,
+      "cpu_sys_pct": 32.3
+    },
+    {
+      "t": 279.1,
+      "avail_mb": 971,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.5,
+      "total_ws_mb": 1013.4,
+      "cpu_sys_pct": 18.8
+    },
+    {
+      "t": 281.1,
+      "avail_mb": 1013,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.9,
+      "total_ws_mb": 1014.2,
+      "cpu_sys_pct": 26.7
+    },
+    {
+      "t": 283.1,
+      "avail_mb": 1019,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.9,
+      "total_ws_mb": 1014.2,
+      "cpu_sys_pct": 23.0
+    },
+    {
+      "t": 285.1,
+      "avail_mb": 1025,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.3,
+      "total_ws_mb": 1013.3,
+      "cpu_sys_pct": 17.8
+    },
+    {
+      "t": 287.1,
+      "avail_mb": 1019,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.4,
+      "total_ws_mb": 1013.1,
+      "cpu_sys_pct": 13.4
+    },
+    {
+      "t": 289.1,
+      "avail_mb": 1020,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.1,
+      "total_ws_mb": 1012.3,
+      "cpu_sys_pct": 23.8
+    },
+    {
+      "t": 291.1,
+      "avail_mb": 1021,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.3,
+      "total_ws_mb": 1011.4,
+      "cpu_sys_pct": 16.4
+    },
+    {
+      "t": 293.2,
+      "avail_mb": 1021,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.4,
+      "total_ws_mb": 1011.4,
+      "cpu_sys_pct": 17.6
+    },
+    {
+      "t": 295.2,
+      "avail_mb": 1024,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.4,
+      "total_ws_mb": 1011.5,
+      "cpu_sys_pct": 18.5
+    },
+    {
+      "t": 297.2,
+      "avail_mb": 1070,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.5,
+      "total_ws_mb": 1011.2,
+      "cpu_sys_pct": 18.4
+    },
+    {
+      "t": 299.2,
+      "avail_mb": 1062,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.5,
+      "total_ws_mb": 1011.2,
+      "cpu_sys_pct": 17.4
+    },
+    {
+      "t": 301.2,
+      "avail_mb": 1061,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.3,
+      "total_ws_mb": 1010.9,
+      "cpu_sys_pct": 15.4
+    },
+    {
+      "t": 303.2,
+      "avail_mb": 1058,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.3,
+      "total_ws_mb": 1010.2,
+      "cpu_sys_pct": 14.0
+    },
+    {
+      "t": 305.2,
+      "avail_mb": 1057,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.3,
+      "total_ws_mb": 1009.9,
+      "cpu_sys_pct": 14.3
+    },
+    {
+      "t": 307.2,
+      "avail_mb": 1057,
+      "commit_pct": 61.4,
+      "total_private_mb": 1113.0,
+      "total_ws_mb": 1010.3,
+      "cpu_sys_pct": 17.0
+    },
+    {
+      "t": 309.2,
+      "avail_mb": 1101,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.9,
+      "total_ws_mb": 1010.0,
+      "cpu_sys_pct": 17.0
+    },
+    {
+      "t": 311.2,
+      "avail_mb": 1097,
+      "commit_pct": 61.4,
+      "total_private_mb": 1112.8,
+      "total_ws_mb": 1009.3,
+      "cpu_sys_pct": 15.0
+    },
+    {
+      "t": 313.2,
+      "avail_mb": 1097,
+      "commit_pct": 61.4,
+      "total_private_mb": 1113.0,
+      "total_ws_mb": 1009.5,
+      "cpu_sys_pct": 14.1
+    },
+    {
+      "t": 315.2,
+      "avail_mb": 1103,
+      "commit_pct": 61.3,
+      "total_private_mb": 1112.3,
+      "total_ws_mb": 1009.0,
+      "cpu_sys_pct": 16.7
+    },
+    {
+      "t": 317.2,
+      "avail_mb": 1105,
+      "commit_pct": 61.3,
+      "total_private_mb": 1112.5,
+      "total_ws_mb": 1008.8,
+      "cpu_sys_pct": 15.5
+    },
+    {
+      "t": 319.3,
+      "avail_mb": 1105,
+      "commit_pct": 61.3,
+      "total_private_mb": 1112.5,
+      "total_ws_mb": 1009.0,
+      "cpu_sys_pct": 17.8
+    },
+    {
+      "t": 321.3,
+      "avail_mb": 1104,
+      "commit_pct": 61.3,
+      "total_private_mb": 1112.7,
+      "total_ws_mb": 1009.4,
+      "cpu_sys_pct": 15.0
+    },
+    {
+      "t": 323.3,
+      "avail_mb": 1101,
+      "commit_pct": 61.3,
+      "total_private_mb": 1112.8,
+      "total_ws_mb": 1009.5,
+      "cpu_sys_pct": 16.9
+    },
+    {
+      "t": 325.3,
+      "avail_mb": 991,
+      "commit_pct": 61.5,
+      "total_private_mb": 1112.5,
+      "total_ws_mb": 1009.3,
+      "cpu_sys_pct": 39.1
+    },
+    {
+      "t": 327.3,
+      "avail_mb": 881,
+      "commit_pct": 61.7,
+      "total_private_mb": 1112.7,
+      "total_ws_mb": 1009.6,
+      "cpu_sys_pct": 65.9
+    },
+    {
+      "t": 329.3,
+      "avail_mb": 737,
+      "commit_pct": 62.1,
+      "total_private_mb": 1112.8,
+      "total_ws_mb": 1009.6,
+      "cpu_sys_pct": 73.2
+    },
+    {
+      "t": 331.3,
+      "avail_mb": 589,
+      "commit_pct": 62.9,
+      "total_private_mb": 1112.0,
+      "total_ws_mb": 999.7,
+      "cpu_sys_pct": 91.9
+    },
+    {
+      "t": 333.3,
+      "avail_mb": 689,
+      "commit_pct": 63.1,
+      "total_private_mb": 1112.0,
+      "total_ws_mb": 981.9,
+      "cpu_sys_pct": 92.6
+    },
+    {
+      "t": 335.3,
+      "avail_mb": 705,
+      "commit_pct": 63.6,
+      "total_private_mb": 1112.8,
+      "total_ws_mb": 982.0,
+      "cpu_sys_pct": 70.9
+    },
+    {
+      "t": 337.3,
+      "avail_mb": 762,
+      "commit_pct": 63.6,
+      "total_private_mb": 1113.3,
+      "total_ws_mb": 983.9,
+      "cpu_sys_pct": 54.8
+    },
+    {
+      "t": 339.3,
+      "avail_mb": 785,
+      "commit_pct": 63.4,
+      "total_private_mb": 1113.5,
+      "total_ws_mb": 984.9,
+      "cpu_sys_pct": 53.5
+    },
+    {
+      "t": 341.3,
+      "avail_mb": 772,
+      "commit_pct": 63.2,
+      "total_private_mb": 1113.9,
+      "total_ws_mb": 985.6,
+      "cpu_sys_pct": 54.1
+    },
+    {
+      "t": 343.3,
+      "avail_mb": 748,
+      "commit_pct": 63.3,
+      "total_private_mb": 1113.6,
+      "total_ws_mb": 985.9,
+      "cpu_sys_pct": 63.1
+    },
+    {
+      "t": 345.3,
+      "avail_mb": 782,
+      "commit_pct": 63.3,
+      "total_private_mb": 1112.9,
+      "total_ws_mb": 977.8,
+      "cpu_sys_pct": 40.2
+    },
+    {
+      "t": 347.4,
+      "avail_mb": 777,
+      "commit_pct": 63.3,
+      "total_private_mb": 1112.9,
+      "total_ws_mb": 978.5,
+      "cpu_sys_pct": 29.3
+    },
+    {
+      "t": 349.4,
+      "avail_mb": 785,
+      "commit_pct": 63.3,
+      "total_private_mb": 1113.2,
+      "total_ws_mb": 979.2,
+      "cpu_sys_pct": 21.5
+    },
+    {
+      "t": 351.4,
+      "avail_mb": 784,
+      "commit_pct": 63.2,
+      "total_private_mb": 1113.3,
+      "total_ws_mb": 980.5,
+      "cpu_sys_pct": 20.6
+    },
+    {
+      "t": 353.4,
+      "avail_mb": 758,
+      "commit_pct": 63.2,
+      "total_private_mb": 1113.4,
+      "total_ws_mb": 981.3,
+      "cpu_sys_pct": 32.0
+    },
+    {
+      "t": 355.4,
+      "avail_mb": 759,
+      "commit_pct": 63.3,
+      "total_private_mb": 1113.2,
+      "total_ws_mb": 982.0,
+      "cpu_sys_pct": 34.4
+    },
+    {
+      "t": 357.4,
+      "avail_mb": 716,
+      "commit_pct": 63.4,
+      "total_private_mb": 1113.6,
+      "total_ws_mb": 985.6,
+      "cpu_sys_pct": 55.8
+    },
+    {
+      "t": 359.4,
+      "avail_mb": 753,
+      "commit_pct": 63.4,
+      "total_private_mb": 1113.4,
+      "total_ws_mb": 984.0,
+      "cpu_sys_pct": 43.6
+    },
+    {
+      "t": 361.4,
+      "avail_mb": 778,
+      "commit_pct": 63.3,
+      "total_private_mb": 1113.6,
+      "total_ws_mb": 984.4,
+      "cpu_sys_pct": 66.2
+    },
+    {
+      "t": 363.4,
+      "avail_mb": 654,
+      "commit_pct": 63.5,
+      "total_private_mb": 1113.2,
+      "total_ws_mb": 985.4,
+      "cpu_sys_pct": 96.0
+    },
+    {
+      "t": 365.4,
+      "avail_mb": 800,
+      "commit_pct": 63.3,
+      "total_private_mb": 1113.5,
+      "total_ws_mb": 985.6,
+      "cpu_sys_pct": 65.8
+    },
+    {
+      "t": 367.4,
+      "avail_mb": 785,
+      "commit_pct": 63.3,
+      "total_private_mb": 1114.1,
+      "total_ws_mb": 987.3,
+      "cpu_sys_pct": 24.6
+    },
+    {
+      "t": 369.4,
+      "avail_mb": 793,
+      "commit_pct": 63.2,
+      "total_private_mb": 1113.8,
+      "total_ws_mb": 988.0,
+      "cpu_sys_pct": 22.4
+    },
+    {
+      "t": 371.4,
+      "avail_mb": 787,
+      "commit_pct": 63.2,
+      "total_private_mb": 1114.5,
+      "total_ws_mb": 989.7,
+      "cpu_sys_pct": 31.7
+    },
+    {
+      "t": 373.5,
+      "avail_mb": 833,
+      "commit_pct": 63.1,
+      "total_private_mb": 1114.9,
+      "total_ws_mb": 990.3,
+      "cpu_sys_pct": 23.0
+    },
+    {
+      "t": 375.5,
+      "avail_mb": 840,
+      "commit_pct": 63.1,
+      "total_private_mb": 1114.4,
+      "total_ws_mb": 990.6,
+      "cpu_sys_pct": 21.7
+    },
+    {
+      "t": 377.5,
+      "avail_mb": 844,
+      "commit_pct": 63.1,
+      "total_private_mb": 1114.3,
+      "total_ws_mb": 991.1,
+      "cpu_sys_pct": 24.9
+    },
+    {
+      "t": 379.5,
+      "avail_mb": 839,
+      "commit_pct": 63.1,
+      "total_private_mb": 1114.3,
+      "total_ws_mb": 992.9,
+      "cpu_sys_pct": 25.2
+    },
+    {
+      "t": 381.5,
+      "avail_mb": 771,
+      "commit_pct": 63.4,
+      "total_private_mb": 1114.1,
+      "total_ws_mb": 993.0,
+      "cpu_sys_pct": 57.0
+    },
+    {
+      "t": 383.5,
+      "avail_mb": 736,
+      "commit_pct": 63.4,
+      "total_private_mb": 1114.0,
+      "total_ws_mb": 993.3,
+      "cpu_sys_pct": 53.6
+    },
+    {
+      "t": 385.5,
+      "avail_mb": 795,
+      "commit_pct": 63.5,
+      "total_private_mb": 1114.5,
+      "total_ws_mb": 990.2,
+      "cpu_sys_pct": 35.2
+    },
+    {
+      "t": 387.5,
+      "avail_mb": 802,
+      "commit_pct": 63.4,
+      "total_private_mb": 1114.8,
+      "total_ws_mb": 990.6,
+      "cpu_sys_pct": 18.8
+    },
+    {
+      "t": 389.6,
+      "avail_mb": 817,
+      "commit_pct": 63.2,
+      "total_private_mb": 1114.7,
+      "total_ws_mb": 991.1,
+      "cpu_sys_pct": 30.6
+    },
+    {
+      "t": 391.6,
+      "avail_mb": 739,
+      "commit_pct": 63.3,
+      "total_private_mb": 1114.9,
+      "total_ws_mb": 991.5,
+      "cpu_sys_pct": 57.2
+    },
+    {
+      "t": 393.6,
+      "avail_mb": 799,
+      "commit_pct": 63.3,
+      "total_private_mb": 1114.8,
+      "total_ws_mb": 986.9,
+      "cpu_sys_pct": 63.0
+    },
+    {
+      "t": 395.6,
+      "avail_mb": 784,
+      "commit_pct": 63.3,
+      "total_private_mb": 1115.2,
+      "total_ws_mb": 987.5,
+      "cpu_sys_pct": 31.7
+    },
+    {
+      "t": 397.6,
+      "avail_mb": 769,
+      "commit_pct": 63.3,
+      "total_private_mb": 1115.6,
+      "total_ws_mb": 988.0,
+      "cpu_sys_pct": 44.2
+    },
+    {
+      "t": 399.6,
+      "avail_mb": 783,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.2,
+      "total_ws_mb": 987.9,
+      "cpu_sys_pct": 47.6
+    },
+    {
+      "t": 401.6,
+      "avail_mb": 794,
+      "commit_pct": 63.4,
+      "total_private_mb": 1115.6,
+      "total_ws_mb": 989.1,
+      "cpu_sys_pct": 53.6
+    },
+    {
+      "t": 403.6,
+      "avail_mb": 832,
+      "commit_pct": 63.4,
+      "total_private_mb": 1115.7,
+      "total_ws_mb": 984.8,
+      "cpu_sys_pct": 40.6
+    },
+    {
+      "t": 405.7,
+      "avail_mb": 819,
+      "commit_pct": 63.3,
+      "total_private_mb": 1115.3,
+      "total_ws_mb": 985.0,
+      "cpu_sys_pct": 66.1
+    },
+    {
+      "t": 407.7,
+      "avail_mb": 817,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.2,
+      "total_ws_mb": 985.4,
+      "cpu_sys_pct": 44.3
+    },
+    {
+      "t": 409.7,
+      "avail_mb": 814,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.3,
+      "total_ws_mb": 986.0,
+      "cpu_sys_pct": 53.5
+    },
+    {
+      "t": 411.7,
+      "avail_mb": 818,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.3,
+      "total_ws_mb": 986.3,
+      "cpu_sys_pct": 20.7
+    },
+    {
+      "t": 413.7,
+      "avail_mb": 819,
+      "commit_pct": 63.1,
+      "total_private_mb": 1115.1,
+      "total_ws_mb": 986.6,
+      "cpu_sys_pct": 15.5
+    },
+    {
+      "t": 415.8,
+      "avail_mb": 821,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.6,
+      "total_ws_mb": 987.1,
+      "cpu_sys_pct": 22.0
+    },
+    {
+      "t": 417.8,
+      "avail_mb": 827,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.5,
+      "total_ws_mb": 987.4,
+      "cpu_sys_pct": 20.5
+    },
+    {
+      "t": 419.8,
+      "avail_mb": 828,
+      "commit_pct": 63.2,
+      "total_private_mb": 1115.9,
+      "total_ws_mb": 987.9,
+      "cpu_sys_pct": 23.9
+    },
+    {
+      "t": 421.8,
+      "avail_mb": 825,
+      "commit_pct": 63.2,
+      "total_private_mb": 1116.1,
+      "total_ws_mb": 988.4,
+      "cpu_sys_pct": 42.4
+    },
+    {
+      "t": 423.9,
+      "avail_mb": 787,
+      "commit_pct": 63.2,
+      "total_private_mb": 1116.2,
+      "total_ws_mb": 988.8,
+      "cpu_sys_pct": 27.0
+    },
+    {
+      "t": 425.9,
+      "avail_mb": 755,
+      "commit_pct": 63.3,
+      "total_private_mb": 1116.4,
+      "total_ws_mb": 989.7,
+      "cpu_sys_pct": 50.7
+    },
+    {
+      "t": 427.9,
+      "avail_mb": 772,
+      "commit_pct": 63.3,
+      "total_private_mb": 1116.8,
+      "total_ws_mb": 990.6,
+      "cpu_sys_pct": 35.2
+    },
+    {
+      "t": 429.9,
+      "avail_mb": 771,
+      "commit_pct": 63.3,
+      "total_private_mb": 1116.8,
+      "total_ws_mb": 993.9,
+      "cpu_sys_pct": 37.0
+    },
+    {
+      "t": 431.9,
+      "avail_mb": 771,
+      "commit_pct": 63.3,
+      "total_private_mb": 1117.0,
+      "total_ws_mb": 994.4,
+      "cpu_sys_pct": 46.8
+    },
+    {
+      "t": 434.0,
+      "avail_mb": 779,
+      "commit_pct": 63.1,
+      "total_private_mb": 1117.3,
+      "total_ws_mb": 994.7,
+      "cpu_sys_pct": 33.0
+    },
+    {
+      "t": 436.0,
+      "avail_mb": 771,
+      "commit_pct": 63.2,
+      "total_private_mb": 1117.9,
+      "total_ws_mb": 995.5,
+      "cpu_sys_pct": 36.4
+    },
+    {
+      "t": 438.0,
+      "avail_mb": 773,
+      "commit_pct": 63.2,
+      "total_private_mb": 1117.8,
+      "total_ws_mb": 996.1,
+      "cpu_sys_pct": 41.5
+    },
+    {
+      "t": 440.0,
+      "avail_mb": 770,
+      "commit_pct": 63.2,
+      "total_private_mb": 1117.8,
+      "total_ws_mb": 996.2,
+      "cpu_sys_pct": 40.0
+    },
+    {
+      "t": 442.1,
+      "avail_mb": 770,
+      "commit_pct": 63.3,
+      "total_private_mb": 1117.9,
+      "total_ws_mb": 996.7,
+      "cpu_sys_pct": 36.3
+    },
+    {
+      "t": 444.1,
+      "avail_mb": 765,
+      "commit_pct": 63.2,
+      "total_private_mb": 1118.4,
+      "total_ws_mb": 997.1,
+      "cpu_sys_pct": 25.2
+    },
+    {
+      "t": 446.1,
+      "avail_mb": 771,
+      "commit_pct": 63.3,
+      "total_private_mb": 1118.5,
+      "total_ws_mb": 997.6,
+      "cpu_sys_pct": 42.5
+    },
+    {
+      "t": 448.2,
+      "avail_mb": 748,
+      "commit_pct": 63.4,
+      "total_private_mb": 1118.3,
+      "total_ws_mb": 997.7,
+      "cpu_sys_pct": 52.8
+    },
+    {
+      "t": 450.2,
+      "avail_mb": 808,
+      "commit_pct": 63.5,
+      "total_private_mb": 1119.1,
+      "total_ws_mb": 998.6,
+      "cpu_sys_pct": 66.5
+    },
+    {
+      "t": 452.2,
+      "avail_mb": 810,
+      "commit_pct": 63.4,
+      "total_private_mb": 1118.9,
+      "total_ws_mb": 998.9,
+      "cpu_sys_pct": 41.1
+    },
+    {
+      "t": 454.2,
+      "avail_mb": 836,
+      "commit_pct": 63.3,
+      "total_private_mb": 1119.2,
+      "total_ws_mb": 999.5,
+      "cpu_sys_pct": 25.4
+    },
+    {
+      "t": 456.2,
+      "avail_mb": 695,
+      "commit_pct": 63.6,
+      "total_private_mb": 1120.2,
+      "total_ws_mb": 1000.4,
+      "cpu_sys_pct": 46.2
+    },
+    {
+      "t": 458.2,
+      "avail_mb": 823,
+      "commit_pct": 63.6,
+      "total_private_mb": 1119.3,
+      "total_ws_mb": 988.5,
+      "cpu_sys_pct": 32.6
+    },
+    {
+      "t": 460.2,
+      "avail_mb": 824,
+      "commit_pct": 63.6,
+      "total_private_mb": 1119.3,
+      "total_ws_mb": 988.8,
+      "cpu_sys_pct": 22.0
+    },
+    {
+      "t": 462.3,
+      "avail_mb": 930,
+      "commit_pct": 63.1,
+      "total_private_mb": 1119.1,
+      "total_ws_mb": 989.5,
+      "cpu_sys_pct": 29.2
+    },
+    {
+      "t": 464.3,
+      "avail_mb": 926,
+      "commit_pct": 63.1,
+      "total_private_mb": 1118.5,
+      "total_ws_mb": 989.2,
+      "cpu_sys_pct": 16.4
+    },
+    {
+      "t": 466.3,
+      "avail_mb": 930,
+      "commit_pct": 63.1,
+      "total_private_mb": 1118.7,
+      "total_ws_mb": 989.7,
+      "cpu_sys_pct": 18.9
+    },
+    {
+      "t": 468.3,
+      "avail_mb": 927,
+      "commit_pct": 63.1,
+      "total_private_mb": 1118.8,
+      "total_ws_mb": 990.0,
+      "cpu_sys_pct": 29.3
+    },
+    {
+      "t": 470.3,
+      "avail_mb": 933,
+      "commit_pct": 62.9,
+      "total_private_mb": 1118.7,
+      "total_ws_mb": 990.3,
+      "cpu_sys_pct": 18.3
+    },
+    {
+      "t": 472.3,
+      "avail_mb": 925,
+      "commit_pct": 62.9,
+      "total_private_mb": 1118.9,
+      "total_ws_mb": 990.6,
+      "cpu_sys_pct": 25.0
+    },
+    {
+      "t": 474.4,
+      "avail_mb": 927,
+      "commit_pct": 63.0,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 990.5,
+      "cpu_sys_pct": 19.2
+    },
+    {
+      "t": 476.4,
+      "avail_mb": 926,
+      "commit_pct": 63.0,
+      "total_private_mb": 1119.0,
+      "total_ws_mb": 991.1,
+      "cpu_sys_pct": 31.0
+    },
+    {
+      "t": 478.4,
+      "avail_mb": 919,
+      "commit_pct": 63.0,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 991.1,
+      "cpu_sys_pct": 23.4
+    },
+    {
+      "t": 480.4,
+      "avail_mb": 918,
+      "commit_pct": 63.0,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 991.3,
+      "cpu_sys_pct": 20.2
+    },
+    {
+      "t": 482.5,
+      "avail_mb": 918,
+      "commit_pct": 63.0,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 991.5,
+      "cpu_sys_pct": 22.3
+    },
+    {
+      "t": 484.5,
+      "avail_mb": 901,
+      "commit_pct": 63.0,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 992.1,
+      "cpu_sys_pct": 18.0
+    },
+    {
+      "t": 486.5,
+      "avail_mb": 900,
+      "commit_pct": 63.0,
+      "total_private_mb": 1119.0,
+      "total_ws_mb": 992.5,
+      "cpu_sys_pct": 18.0
+    },
+    {
+      "t": 488.5,
+      "avail_mb": 893,
+      "commit_pct": 63.0,
+      "total_private_mb": 1119.1,
+      "total_ws_mb": 992.9,
+      "cpu_sys_pct": 16.3
+    },
+    {
+      "t": 490.6,
+      "avail_mb": 894,
+      "commit_pct": 63.0,
+      "total_private_mb": 1118.9,
+      "total_ws_mb": 993.1,
+      "cpu_sys_pct": 23.8
+    },
+    {
+      "t": 492.6,
+      "avail_mb": 891,
+      "commit_pct": 63.0,
+      "total_private_mb": 1119.0,
+      "total_ws_mb": 993.4,
+      "cpu_sys_pct": 23.7
+    },
+    {
+      "t": 494.6,
+      "avail_mb": 896,
+      "commit_pct": 62.9,
+      "total_private_mb": 1118.5,
+      "total_ws_mb": 993.1,
+      "cpu_sys_pct": 25.4
+    },
+    {
+      "t": 496.6,
+      "avail_mb": 895,
+      "commit_pct": 62.9,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 993.3,
+      "cpu_sys_pct": 20.6
+    },
+    {
+      "t": 498.7,
+      "avail_mb": 858,
+      "commit_pct": 63.1,
+      "total_private_mb": 1118.0,
+      "total_ws_mb": 993.0,
+      "cpu_sys_pct": 42.1
+    },
+    {
+      "t": 500.8,
+      "avail_mb": 817,
+      "commit_pct": 63.3,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 993.8,
+      "cpu_sys_pct": 66.7
+    },
+    {
+      "t": 502.8,
+      "avail_mb": 750,
+      "commit_pct": 63.2,
+      "total_private_mb": 1118.5,
+      "total_ws_mb": 994.0,
+      "cpu_sys_pct": 58.9
+    },
+    {
+      "t": 504.8,
+      "avail_mb": 824,
+      "commit_pct": 63.3,
+      "total_private_mb": 1118.9,
+      "total_ws_mb": 986.9,
+      "cpu_sys_pct": 28.9
+    },
+    {
+      "t": 506.8,
+      "avail_mb": 831,
+      "commit_pct": 63.3,
+      "total_private_mb": 1118.8,
+      "total_ws_mb": 987.1,
+      "cpu_sys_pct": 31.1
+    },
+    {
+      "t": 508.8,
+      "avail_mb": 843,
+      "commit_pct": 63.2,
+      "total_private_mb": 1119.0,
+      "total_ws_mb": 987.5,
+      "cpu_sys_pct": 36.7
+    },
+    {
+      "t": 510.9,
+      "avail_mb": 786,
+      "commit_pct": 63.5,
+      "total_private_mb": 1118.7,
+      "total_ws_mb": 988.0,
+      "cpu_sys_pct": 70.5
+    },
+    {
+      "t": 512.9,
+      "avail_mb": 708,
+      "commit_pct": 63.5,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 990.2,
+      "cpu_sys_pct": 90.4
+    },
+    {
+      "t": 514.9,
+      "avail_mb": 873,
+      "commit_pct": 63.4,
+      "total_private_mb": 1119.2,
+      "total_ws_mb": 990.0,
+      "cpu_sys_pct": 39.0
+    },
+    {
+      "t": 516.9,
+      "avail_mb": 855,
+      "commit_pct": 63.4,
+      "total_private_mb": 1119.1,
+      "total_ws_mb": 990.3,
+      "cpu_sys_pct": 26.6
+    },
+    {
+      "t": 518.9,
+      "avail_mb": 862,
+      "commit_pct": 63.3,
+      "total_private_mb": 1119.1,
+      "total_ws_mb": 990.7,
+      "cpu_sys_pct": 25.8
+    },
+    {
+      "t": 521.0,
+      "avail_mb": 812,
+      "commit_pct": 63.4,
+      "total_private_mb": 1119.2,
+      "total_ws_mb": 991.1,
+      "cpu_sys_pct": 43.9
+    },
+    {
+      "t": 523.0,
+      "avail_mb": 747,
+      "commit_pct": 63.7,
+      "total_private_mb": 1119.3,
+      "total_ws_mb": 991.2,
+      "cpu_sys_pct": 89.7
+    },
+    {
+      "t": 525.1,
+      "avail_mb": 790,
+      "commit_pct": 63.4,
+      "total_private_mb": 1118.5,
+      "total_ws_mb": 990.2,
+      "cpu_sys_pct": 59.5
+    },
+    {
+      "t": 527.1,
+      "avail_mb": 756,
+      "commit_pct": 63.6,
+      "total_private_mb": 1118.3,
+      "total_ws_mb": 990.4,
+      "cpu_sys_pct": 49.8
+    },
+    {
+      "t": 529.1,
+      "avail_mb": 749,
+      "commit_pct": 63.6,
+      "total_private_mb": 1118.6,
+      "total_ws_mb": 990.9,
+      "cpu_sys_pct": 82.3
+    },
+    {
+      "t": 531.1,
+      "avail_mb": 770,
+      "commit_pct": 63.5,
+      "total_private_mb": 1118.5,
+      "total_ws_mb": 990.1,
+      "cpu_sys_pct": 73.2
+    },
+    {
+      "t": 533.1,
+      "avail_mb": 766,
+      "commit_pct": 63.5,
+      "total_private_mb": 1118.7,
+      "total_ws_mb": 990.9,
+      "cpu_sys_pct": 25.8
+    },
+    {
+      "t": 535.1,
+      "avail_mb": 774,
+      "commit_pct": 63.5,
+      "total_private_mb": 1119.5,
+      "total_ws_mb": 991.5,
+      "cpu_sys_pct": 24.3
+    },
+    {
+      "t": 537.1,
+      "avail_mb": 776,
+      "commit_pct": 63.3,
+      "total_private_mb": 1119.3,
+      "total_ws_mb": 991.8,
+      "cpu_sys_pct": 23.5
+    },
+    {
+      "t": 539.1,
+      "avail_mb": 847,
+      "commit_pct": 62.9,
+      "total_private_mb": 1119.3,
+      "total_ws_mb": 992.1,
+      "cpu_sys_pct": 36.0
+    },
+    {
+      "t": 541.1,
+      "avail_mb": 822,
+      "commit_pct": 63.1,
+      "total_private_mb": 1119.3,
+      "total_ws_mb": 992.3,
+      "cpu_sys_pct": 47.6
+    },
+    {
+      "t": 543.2,
+      "avail_mb": 806,
+      "commit_pct": 63.1,
+      "total_private_mb": 1119.2,
+      "total_ws_mb": 992.6,
+      "cpu_sys_pct": 37.2
+    },
+    {
+      "t": 545.2,
+      "avail_mb": 766,
+      "commit_pct": 63.3,
+      "total_private_mb": 1119.4,
+      "total_ws_mb": 993.0,
+      "cpu_sys_pct": 44.8
+    },
+    {
+      "t": 547.2,
+      "avail_mb": 728,
+      "commit_pct": 63.5,
+      "total_private_mb": 1120.0,
+      "total_ws_mb": 993.5,
+      "cpu_sys_pct": 52.8
+    },
+    {
+      "t": 549.2,
+      "avail_mb": 756,
+      "commit_pct": 63.5,
+      "total_private_mb": 1120.1,
+      "total_ws_mb": 989.3,
+      "cpu_sys_pct": 40.0
+    },
+    {
+      "t": 551.2,
+      "avail_mb": 758,
+      "commit_pct": 63.5,
+      "total_private_mb": 1120.1,
+      "total_ws_mb": 988.1,
+      "cpu_sys_pct": 21.9
+    },
+    {
+      "t": 553.3,
+      "avail_mb": 819,
+      "commit_pct": 63.4,
+      "total_private_mb": 1120.9,
+      "total_ws_mb": 975.4,
+      "cpu_sys_pct": 39.9
+    },
+    {
+      "t": 555.3,
+      "avail_mb": 812,
+      "commit_pct": 63.4,
+      "total_private_mb": 1121.2,
+      "total_ws_mb": 979.3,
+      "cpu_sys_pct": 34.5
+    },
+    {
+      "t": 557.3,
+      "avail_mb": 816,
+      "commit_pct": 63.4,
+      "total_private_mb": 1121.6,
+      "total_ws_mb": 980.8,
+      "cpu_sys_pct": 23.6
+    },
+    {
+      "t": 559.3,
+      "avail_mb": 817,
+      "commit_pct": 63.3,
+      "total_private_mb": 1121.5,
+      "total_ws_mb": 981.0,
+      "cpu_sys_pct": 23.8
+    },
+    {
+      "t": 561.3,
+      "avail_mb": 816,
+      "commit_pct": 63.3,
+      "total_private_mb": 1121.8,
+      "total_ws_mb": 982.2,
+      "cpu_sys_pct": 22.5
+    },
+    {
+      "t": 563.4,
+      "avail_mb": 824,
+      "commit_pct": 63.3,
+      "total_private_mb": 1121.9,
+      "total_ws_mb": 982.4,
+      "cpu_sys_pct": 22.1
+    },
+    {
+      "t": 565.4,
+      "avail_mb": 820,
+      "commit_pct": 63.3,
+      "total_private_mb": 1121.9,
+      "total_ws_mb": 983.5,
+      "cpu_sys_pct": 21.8
+    },
+    {
+      "t": 567.4,
+      "avail_mb": 817,
+      "commit_pct": 63.3,
+      "total_private_mb": 1122.9,
+      "total_ws_mb": 984.8,
+      "cpu_sys_pct": 23.6
+    },
+    {
+      "t": 569.4,
+      "avail_mb": 811,
+      "commit_pct": 63.3,
+      "total_private_mb": 1122.7,
+      "total_ws_mb": 985.4,
+      "cpu_sys_pct": 22.0
+    },
+    {
+      "t": 571.5,
+      "avail_mb": 763,
+      "commit_pct": 63.3,
+      "total_private_mb": 1122.1,
+      "total_ws_mb": 985.4,
+      "cpu_sys_pct": 26.9
+    },
+    {
+      "t": 573.5,
+      "avail_mb": 674,
+      "commit_pct": 63.3,
+      "total_private_mb": 1122.2,
+      "total_ws_mb": 935.2,
+      "cpu_sys_pct": 65.5
+    },
+    {
+      "t": 575.5,
+      "avail_mb": 756,
+      "commit_pct": 63.7,
+      "total_private_mb": 1123.0,
+      "total_ws_mb": 933.5,
+      "cpu_sys_pct": 49.9
+    },
+    {
+      "t": 577.5,
+      "avail_mb": 765,
+      "commit_pct": 63.6,
+      "total_private_mb": 1124.1,
+      "total_ws_mb": 941.9,
+      "cpu_sys_pct": 30.0
+    },
+    {
+      "t": 579.5,
+      "avail_mb": 762,
+      "commit_pct": 63.5,
+      "total_private_mb": 1124.4,
+      "total_ws_mb": 942.6,
+      "cpu_sys_pct": 21.3
+    },
+    {
+      "t": 581.6,
+      "avail_mb": 758,
+      "commit_pct": 63.5,
+      "total_private_mb": 1125.0,
+      "total_ws_mb": 945.4,
+      "cpu_sys_pct": 25.0
+    },
+    {
+      "t": 583.6,
+      "avail_mb": 758,
+      "commit_pct": 63.4,
+      "total_private_mb": 1125.1,
+      "total_ws_mb": 945.9,
+      "cpu_sys_pct": 19.7
+    },
+    {
+      "t": 585.6,
+      "avail_mb": 760,
+      "commit_pct": 63.4,
+      "total_private_mb": 1124.4,
+      "total_ws_mb": 945.8,
+      "cpu_sys_pct": 25.5
+    },
+    {
+      "t": 587.6,
+      "avail_mb": 765,
+      "commit_pct": 63.3,
+      "total_private_mb": 1123.9,
+      "total_ws_mb": 945.7,
+      "cpu_sys_pct": 17.9
+    },
+    {
+      "t": 589.6,
+      "avail_mb": 759,
+      "commit_pct": 63.3,
+      "total_private_mb": 1124.1,
+      "total_ws_mb": 946.1,
+      "cpu_sys_pct": 24.1
+    },
+    {
+      "t": 591.7,
+      "avail_mb": 776,
+      "commit_pct": 63.3,
+      "total_private_mb": 1124.7,
+      "total_ws_mb": 946.7,
+      "cpu_sys_pct": 22.7
+    },
+    {
+      "t": 593.7,
+      "avail_mb": 759,
+      "commit_pct": 63.3,
+      "total_private_mb": 1123.8,
+      "total_ws_mb": 946.7,
+      "cpu_sys_pct": 25.9
+    },
+    {
+      "t": 595.7,
+      "avail_mb": 758,
+      "commit_pct": 63.4,
+      "total_private_mb": 1124.3,
+      "total_ws_mb": 947.1,
+      "cpu_sys_pct": 24.6
+    },
+    {
+      "t": 597.7,
+      "avail_mb": 760,
+      "commit_pct": 63.4,
+      "total_private_mb": 1124.7,
+      "total_ws_mb": 947.8,
+      "cpu_sys_pct": 22.1
+    },
+    {
+      "t": 599.8,
+      "avail_mb": 762,
+      "commit_pct": 63.4,
+      "total_private_mb": 1124.7,
+      "total_ws_mb": 948.6,
+      "cpu_sys_pct": 19.0
+    },
+    {
+      "t": 601.8,
+      "avail_mb": 759,
+      "commit_pct": 63.3,
+      "total_private_mb": 1124.6,
+      "total_ws_mb": 948.8,
+      "cpu_sys_pct": 33.1
+    }
+  ],
+  "heavy_run": {
+    "runs": [
+      ".local/runs/P0-8-20261127T082111Z.json"
+    ],
+    "heavy_status": "OK",
+    "heavy_exit_code": 0,
+    "duration_s": 687.2,
+    "lock_wait_s": 0.0,
+    "peak_tree_private_mb": 1194.7,
+    "peak_tree_working_set_mb": 1329.5,
+    "min_available_mb": 544,
+    "max_commit_pct": 63.6,
+    "guard_before_available_mb": 1453,
+    "guard_before_commit_pct": 56.1,
+    "samples": 306,
+    "samples_in_window": 270,
+    "min_available_mb_in_window": 653.0,
+    "note": "Heavy.ps1 samples the pytest process tree (venv launcher + pytest + its children; PostgreSQL is detached by pg_ctl and not in that tree) and system Available MBytes / commit every 2 s over the whole run (start-up and clean-up included); heavy_status FAILED only means pytest exited non-zero because a proof failed."
+  },
+  "verdict": "Profile M ran together for 600 s on this PC and met GOV-04: frame age p50/p95/max 0.381/0.629/1.185 s over 1792 inferred frames; minimum available memory 589 MB in the window; peak simultaneous private memory of the whole stack 1125.1 MB. All parts stayed up, tenant isolation held on every API answer, the Edge WHEP tile kept playing, every listener stayed on loopback and no firewall rule was added.",
+  "raw_samples": ".local/spikes/P0-8/run/samples.jsonl (git-ignored; per component, every 2 s)",
+  "adr": "docs/adr/0007-ai-runtime.md"
+}

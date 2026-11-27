@@ -113,3 +113,43 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
   - several workers or streams per host (`NUM_STREAMS` > 1 or the THROUGHPUT hint);
   - ONNX Runtime with intra-op spinning turned off;
   - the GPU and int8.
+
+## Spike P0-8 findings (2026-11-27, PASS-SIMULATED, 17 of 17 proofs; docs/evidence/spikes/P0-8.json, docs/evidence/ram.json)
+
+**Setup.** P0-8 ran the whole of Profile M on this PC for 10 minutes. The AI stand-in (`tests/spikes/standins/ai_standin.py`) read the cloud MediaMTX path over RTSP/TCP: synthetic 640x360 at 10 fps from the mock recorder, through the edge and the FFmpeg pump. FFmpeg decoded the stream and piped raw BGR 416x234 frames. The stand-in sampled 3 fps and ran OpenVINO 2026.4.1 YOLOX-Tiny (CPU, 2 threads, f32, LATENCY hint, `OPENBLAS_NUM_THREADS=1`).
+
+**How frame age was measured.** Frame age runs from the moment a picture leaves the mock recorder to the end of inference plus head decode for that picture:
+
+- the picture is identified at the recorder by its slice-NAL hash, and in the AI stand-in by the MD5 of its raw frame;
+- every timestamp is `time.monotonic()` (QueryPerformanceCounter), which is one clock across all processes;
+- a real camera's capture and encode delay is not included.
+
+**Decoder settings decide the frame age** (exploration runs `.local/runs/P0-8-explore*-*.json`; cloud arrival -> raw frame read from the pipe; latency moves in whole frames at 10 fps):
+
+| FFmpeg 9 configuration | Median delay |
+|---|---|
+| defaults (frame threading) + `fps=3` filter | 1.30 s |
+| `-fflags nobuffer -flags low_delay -threads 1` + `fps=3` filter | 0.50 s |
+| same + `select` (~3 fps) | 0.40 s |
+| same, output `-r 3 -fps_mode cfr` | up to 2.8 s |
+| same, every frame piped, 3 fps sampled by the worker | **0.20 s** |
+
+- In the full stack, the `fps=3` filter variant gave a frame-age p95 of 1.18 s. That fails the 1.0 s bound, so the variant was kept only as an option (`--sample-in ffmpeg`).
+- **With the worker sampling 3 fps itself, Profile M met GOV-04.** Over 600 s and 1,792 inferred frames (0 unmatched):
+  - frame age p50 / p95 / max: 0.38 / 0.63 / 1.19 s;
+  - the edge plus FFmpeg pump hop: 0.10 s;
+  - cloud to pipe (AI decode): 0.20 s;
+  - pipe to inference done: 0.08 s p50, 0.32 s p95.
+
+**Inference inside the full stack.**
+
+- OpenVINO at 2 threads ran at p50 / p95 77.8 / 289.8 ms, against 46.2 / 75.9 ms in isolation (P0-4). The cause is CPU contention: system CPU averaged 41 % and peaked at 99.7 %, with the owner's Chrome and other programs also running.
+- 14 of about 1,800 ticks were skipped, and 379 frames were replaced in the mailbox while inference was busy.
+- The AI stand-in peaked at 156.7 MB private and its FFmpeg decoder at 25.3 MB.
+
+**Consequences for P6 (WP 6.2):**
+
+- decode with `-flags low_delay -threads 1`. FFmpeg's default frame threading alone adds about 1.1 s;
+- pipe every decoded frame and sample to the configured fps in the worker, through a one-slot mailbox. Do not use FFmpeg's `fps` filter or output `-r`;
+- report `decode_fps`, `sampled_fps`, mailbox drops and frame age as the AI annex specifies;
+- budget for inference p95 to be several times the isolated benchmark when the worker shares a laptop-class CPU.
