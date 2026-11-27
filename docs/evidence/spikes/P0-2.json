@@ -1,0 +1,806 @@
+{
+  "id": "P0-2",
+  "question": "Can a MediaMTX mock recorder on 127.0.0.77:10554 serve looping synthetic H.264 main and sub streams on Hikvision-style paths behind RTSP Digest auth, over TCP, for 120 s without a frame gap above 2 s?",
+  "status": "PASS-SIMULATED",
+  "level": "L1",
+  "commit": "5e8c7a2",
+  "started": "2026-11-27T04:35:02+00:00",
+  "ended": "2026-11-27T04:38:04+00:00",
+  "env": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.13.18",
+    "tools": {
+      "mediamtx": "v1.21.4",
+      "ffmpeg": "ffmpeg version n9.0.2-39-g7adfbe40dc-20261031 Copyright (c) 2000-2026 the FFmpeg developers"
+    },
+    "ram_total_mb": 7971
+  },
+  "simulated": [
+    "mock recorder: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 stands in for a real NVR/camera",
+    "synthetic video: FFmpeg testsrc2 encoded with libopenh264 (no camera footage)",
+    "loopback network: client and recorder on the same PC (127.0.0.1 -> 127.0.0.77), no LAN"
+  ],
+  "proofs": [
+    {
+      "name": "synthetic clips: H.264 (libopenh264) 30 s, 10 fps, 300 frames, GOP 20, no B-frames; main 640x360 ~500 kb/s, sub 320x180",
+      "pass": true,
+      "detail": "{\"main\": {\"path\": \".local\\\\media\\\\synthetic_main_640x360_10fps_gop20.mp4\", \"profile\": \"Constrained Baseline\", \"width\": 640, \"height\": 360, \"avg_frame_rate\": \"10/1\", \"has_b_frames\": 0, \"packets\": 300, \"duration_s\": 30.0, \"bit_rate\": 501404, \"keyframe_intervals_frames\": [20], \"pts_equals_dts_all_packets\": true, \"sha256\": \"eea56d77342cba6f9854de5c4aae17b108f0373b13e99440fff9cbaab3c56d4a\"}, \"sub\": {\"path\": \".local\\\\media\\\\synthetic_sub_320x180_10fps_gop20.mp4\", \"profile\": \"Constrained Baseline\", \"width\": 320, \"height\": 180, \"avg_frame_rate\": \"10/1\", \"has_b_frames\": 0, \"packets\": 300, \"duration_s\": 30.0, \"bit_rate\": 150885, \"keyframe_intervals_frames\": [20], \"pts_equals_dts_all_packets\": true, \"sha256\": \"47b76cad2e2bd81a14de7ab3c9b6216ba9ff8505115f2ba57c4d1a98f43e7ee4\"}}"
+    },
+    {
+      "name": "binding 127.0.0.77 works: RTSP listens only on 127.0.0.77:10554 (API on 127.0.0.1:29997), no UDP socket, 127.0.0.1:10554 refused",
+      "pass": true,
+      "detail": "{\"sockets\": {\"tcp_listen\": [\"127.0.0.1:29997\", \"127.0.0.77:10554\"], \"udp\": []}, \"127.0.0.1:10554 refused\": true, \"log\": [\"2026/11/27 10:05:04 INF [RTSP] started with listeners on 127.0.0.77:10554 (TCP/RTSP)\", \"2026/11/27 10:05:04 INF [API] started with listener on 127.0.0.1:29997 (TCP/HTTP)\"]}"
+    },
+    {
+      "name": "alwaysAvailableFile serves both Hikvision-style paths with no publisher (API: ready, offline segment, H264 at the clip size)",
+      "pass": true,
+      "detail": "{\"Streaming/Channels/101\": {\"ready\": true, \"available\": true, \"online\": false, \"source\": null, \"tracks2\": [{\"codec\": \"H264\", \"codecProps\": {\"width\": 640, \"height\": 360, \"profile\": \"Baseline\", \"level\": \"2.2\"}}]}, \"Streaming/Channels/102\": {\"ready\": true, \"available\": true, \"online\": false, \"source\": null, \"tracks2\": [{\"codec\": \"H264\", \"codecProps\": {\"width\": 320, \"height\": 180, \"profile\": \"Baseline\", \"level\": \"1.1\"}}]}}"
+    },
+    {
+      "name": "RTSP Digest is the only scheme: no-credential DESCRIBE gets 401 with a Digest challenge only, the right password sent as Basic gets 401, the right password via Digest gets 200",
+      "pass": true,
+      "detail": "{\"challenge\": [\"Digest realm=\\\"ipcam\\\", nonce=\\\"2a6fd56ffe19e9451cc5a94b866b75cb\\\", algorithm=\\\"MD5\\\"\"], \"basic (pre-emptive, right password)\": 401, \"digest right\": 200}"
+    },
+    {
+      "name": "wrong password rejected with 401 Unauthorized (raw Digest client and ffprobe)",
+      "pass": true,
+      "detail": "{\"digest steps\": [401, 401], \"ffprobe\": \"[rtsp @ 0000022ec1022600] method DESCRIBE failed: 401 (Unauthorized)\\nrtsp://aivmock:not-the-password@127.0.0.77:10554/Streaming/Channels/101: Server returned 401 Unauthorized (authorization failed)\", \"server log 'failed to authenticate' lines\": 6}"
+    },
+    {
+      "name": "authenticated RTSP/TCP read decodes H.264 with has_b_frames=0 and only I/P pictures: 101 at 640x360, 102 at 320x180",
+      "pass": true,
+      "detail": "{\"Streaming/Channels/101\": {\"codec\": \"h264\", \"profile\": \"Constrained Baseline\", \"width\": 640, \"height\": 360, \"has_b_frames\": 0, \"avg_frame_rate\": \"10/1\", \"pix_fmt\": \"yuv420p\", \"probe_error\": null, \"decoded_pict_types_6s\": {\"I\": 3, \"P\": 48}, \"decoded_sizes\": [\"640x360\"], \"decode_returncode\": 0, \"setup_transport\": \"RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=AFE2A5DB\", \"sdp_video\": {\"control\": \"trackID=0\", \"codec\": \"H264/90000\", \"payload_type\": 96, \"sprop_parameter_sets\": true}, \"rtp_frames_3s\": 30}, \"Streaming/Channels/102\": {\"codec\": \"h264\", \"profile\": \"Constrained Baseline\", \"width\": 320, \"height\": 180, \"has_b_frames\": 0, \"avg_frame_rate\": \"10/1\", \"pix_fmt\": \"yuv420p\", \"probe_error\": null, \"decoded_pict_types_6s\": {\"I\": 3, \"P\": 47}, \"decoded_sizes\": [\"320x180\"], \"decode_returncode\": 0, \"setup_transport\": \"RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=789C9D24\", \"sdp_video\": {\"control\": \"trackID=0\", \"codec\": \"H264/90000\", \"payload_type\": 96, \"sprop_parameter_sets\": true}, \"rtp_frames_3s\": 31}}"
+    },
+    {
+      "name": "SETUP asking for RTP over UDP is refused (TCP only)",
+      "pass": true,
+      "detail": "461 Unsupported Transport"
+    },
+    {
+      "name": "loop runs >= 120 s on both paths with no frame gap above 2 s (RTP frame arrivals, RTP timestamps and decoded frames), ~10 fps",
+      "pass": true,
+      "detail": "{\"Streaming/Channels/101\": {\"rtp_span_s\": 124.9, \"rtp_max_gap_s\": 0.2239, \"rtp_p99_gap_s\": 0.134, \"rtp_frames\": 1250, \"rtp_mean_fps\": 10.0, \"media_max_step_s\": 0.1, \"media_backwards\": 0, \"seq_lost\": 0, \"decoded_frames\": 1234, \"decoded_span_s\": 123.3, \"decoded_max_gap_s\": 0.2}, \"Streaming/Channels/102\": {\"rtp_span_s\": 124.9, \"rtp_max_gap_s\": 0.3184, \"rtp_p99_gap_s\": 0.1398, \"rtp_frames\": 1250, \"rtp_mean_fps\": 10.0, \"media_max_step_s\": 0.1, \"media_backwards\": 0, \"seq_lost\": 0, \"decoded_frames\": 1234, \"decoded_span_s\": 123.3, \"decoded_max_gap_s\": 0.3}}"
+    },
+    {
+      "name": "the 30 s clip really loops: decoded pictures repeat exactly every 300 frames, >= 3 wraps per path, no decoder warnings",
+      "pass": true,
+      "detail": "{\"Streaming/Channels/101\": {\"decoded\": 1234, \"unique_pictures\": 300, \"wraps_observed\": 4, \"period_mismatches\": 0}, \"Streaming/Channels/102\": {\"decoded\": 1234, \"unique_pictures\": 300, \"wraps_observed\": 4, \"period_mismatches\": 0}}"
+    }
+  ],
+  "measurements": {
+    "method": "alwaysAvailableFile",
+    "clips": {
+      "main": {
+        "path": ".local\\media\\synthetic_main_640x360_10fps_gop20.mp4",
+        "created_now": true,
+        "sha256": "eea56d77342cba6f9854de5c4aae17b108f0373b13e99440fff9cbaab3c56d4a",
+        "bytes": 1880265,
+        "codec": "h264",
+        "profile": "Constrained Baseline",
+        "width": 640,
+        "height": 360,
+        "avg_frame_rate": "10/1",
+        "has_b_frames": 0,
+        "packets": 300,
+        "duration_s": 30.0,
+        "bit_rate": 501404,
+        "keyframe_intervals_frames": [
+          20
+        ],
+        "keyframes": 15,
+        "pts_equals_dts_all_packets": true,
+        "sha256_previous_copy": "eea56d77342cba6f9854de5c4aae17b108f0373b13e99440fff9cbaab3c56d4a",
+        "deterministic_reencode": true
+      },
+      "sub": {
+        "path": ".local\\media\\synthetic_sub_320x180_10fps_gop20.mp4",
+        "created_now": true,
+        "sha256": "47b76cad2e2bd81a14de7ab3c9b6216ba9ff8505115f2ba57c4d1a98f43e7ee4",
+        "bytes": 565820,
+        "codec": "h264",
+        "profile": "Constrained Baseline",
+        "width": 320,
+        "height": 180,
+        "avg_frame_rate": "10/1",
+        "has_b_frames": 0,
+        "packets": 300,
+        "duration_s": 30.0,
+        "bit_rate": 150885,
+        "keyframe_intervals_frames": [
+          20
+        ],
+        "keyframes": 15,
+        "pts_equals_dts_all_packets": true,
+        "sha256_previous_copy": "47b76cad2e2bd81a14de7ab3c9b6216ba9ff8505115f2ba57c4d1a98f43e7ee4",
+        "deterministic_reencode": true
+      }
+    },
+    "startup": {
+      "listen_s": 0.553,
+      "paths_ready_s": 0.647,
+      "sockets": {
+        "tcp_listen": [
+          "127.0.0.1:29997",
+          "127.0.0.77:10554"
+        ],
+        "udp": []
+      },
+      "log": [
+        "INF [RTSP] started with listeners on 127.0.0.77:10554 (TCP/RTSP)",
+        "INF [API] started with listener on 127.0.0.1:29997 (TCP/HTTP)"
+      ]
+    },
+    "api_paths_at_start": {
+      "Streaming/Channels/101": {
+        "ready": true,
+        "available": true,
+        "online": false,
+        "source": null,
+        "tracks2": [
+          {
+            "codec": "H264",
+            "codecProps": {
+              "width": 640,
+              "height": 360,
+              "profile": "Baseline",
+              "level": "2.2"
+            }
+          }
+        ]
+      },
+      "Streaming/Channels/102": {
+        "ready": true,
+        "available": true,
+        "online": false,
+        "source": null,
+        "tracks2": [
+          {
+            "codec": "H264",
+            "codecProps": {
+              "width": 320,
+              "height": 180,
+              "profile": "Baseline",
+              "level": "1.1"
+            }
+          }
+        ]
+      }
+    },
+    "auth": {
+      "no_credentials": {
+        "url_host": "127.0.0.77:10554",
+        "path": "Streaming/Channels/101",
+        "status": 401,
+        "steps": [
+          {
+            "method": "DESCRIBE",
+            "status": 401,
+            "reason": "Unauthorized",
+            "www_authenticate": [
+              "Digest realm=\"ipcam\", nonce=\"2a6fd56ffe19e9451cc5a94b866b75cb\", algorithm=\"MD5\""
+            ]
+          }
+        ],
+        "sdp": "",
+        "auth_used": null,
+        "reconnects": 0,
+        "local": "127.0.0.1:52256",
+        "peer": "127.0.0.77:10554",
+        "elapsed_s": 0.019
+      },
+      "wrong_password_digest": {
+        "url_host": "127.0.0.77:10554",
+        "path": "Streaming/Channels/101",
+        "status": 401,
+        "steps": [
+          {
+            "method": "DESCRIBE",
+            "status": 401,
+            "reason": "Unauthorized",
+            "www_authenticate": [
+              "Digest realm=\"ipcam\", nonce=\"346e491de5161789cc73f0c8321cea2e\", algorithm=\"MD5\""
+            ]
+          },
+          {
+            "method": "DESCRIBE",
+            "status": 401,
+            "reason": "Unauthorized",
+            "www_authenticate": []
+          }
+        ],
+        "sdp": "",
+        "auth_used": "digest",
+        "reconnects": 0,
+        "local": "127.0.0.1:52257",
+        "peer": "127.0.0.77:10554",
+        "elapsed_s": 1.812
+      },
+      "basic_with_right_password": {
+        "url_host": "127.0.0.77:10554",
+        "path": "Streaming/Channels/101",
+        "status": 401,
+        "steps": [
+          {
+            "method": "DESCRIBE",
+            "status": 401,
+            "reason": "Unauthorized",
+            "www_authenticate": []
+          }
+        ],
+        "sdp": "",
+        "auth_used": "basic",
+        "reconnects": 0,
+        "local": "127.0.0.1:63290",
+        "peer": "127.0.0.77:10554",
+        "elapsed_s": 0.133
+      },
+      "right_password_digest": {
+        "status": 200,
+        "steps": [
+          {
+            "method": "DESCRIBE",
+            "status": 401,
+            "reason": "Unauthorized",
+            "www_authenticate": [
+              "Digest realm=\"ipcam\", nonce=\"1fd700f261f6dcc1dc12bfde8e8a62d0\", algorithm=\"MD5\""
+            ]
+          },
+          {
+            "method": "DESCRIBE",
+            "status": 200,
+            "reason": "OK",
+            "www_authenticate": []
+          }
+        ],
+        "auth_used": "digest",
+        "elapsed_s": 0.017,
+        "local": "127.0.0.1:63291",
+        "peer": "127.0.0.77:10554"
+      },
+      "ffprobe_wrong_password": {
+        "returncode": 1,
+        "error": "[rtsp @ 0000022ec1022600] method DESCRIBE failed: 401 (Unauthorized)\nrtsp://aivmock:not-the-password@127.0.0.77:10554/Streaming/Channels/101: Server returned 401 Unauthorized (authorization failed)"
+      },
+      "mediamtx_log_failed_to_authenticate": 6
+    },
+    "authenticated_read": {
+      "Streaming/Channels/101": {
+        "codec": "h264",
+        "profile": "Constrained Baseline",
+        "width": 640,
+        "height": 360,
+        "has_b_frames": 0,
+        "avg_frame_rate": "10/1",
+        "pix_fmt": "yuv420p",
+        "probe_error": null,
+        "decoded_pict_types_6s": {
+          "I": 3,
+          "P": 48
+        },
+        "decoded_sizes": [
+          "640x360"
+        ],
+        "decode_returncode": 0,
+        "setup_transport": "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=AFE2A5DB",
+        "sdp_video": {
+          "control": "trackID=0",
+          "codec": "H264/90000",
+          "payload_type": 96,
+          "sprop_parameter_sets": true
+        },
+        "rtp_frames_3s": 30
+      },
+      "Streaming/Channels/102": {
+        "codec": "h264",
+        "profile": "Constrained Baseline",
+        "width": 320,
+        "height": 180,
+        "has_b_frames": 0,
+        "avg_frame_rate": "10/1",
+        "pix_fmt": "yuv420p",
+        "probe_error": null,
+        "decoded_pict_types_6s": {
+          "I": 3,
+          "P": 47
+        },
+        "decoded_sizes": [
+          "320x180"
+        ],
+        "decode_returncode": 0,
+        "setup_transport": "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=789C9D24",
+        "sdp_video": {
+          "control": "trackID=0",
+          "codec": "H264/90000",
+          "payload_type": 96,
+          "sprop_parameter_sets": true
+        },
+        "rtp_frames_3s": 31
+      }
+    },
+    "udp_setup": {
+      "status": 461,
+      "reason": "Unsupported Transport"
+    },
+    "loop_120s": {
+      "read_s": 125.0,
+      "per_path": {
+        "Streaming/Channels/101": {
+          "rtp": {
+            "ok": true,
+            "error": null,
+            "read_s": 125.064,
+            "frames": 1250,
+            "packets": 6125,
+            "bytes": 7904029,
+            "rtcp_packets": 13,
+            "bad_packets": 0,
+            "seq_lost": 0,
+            "keepalive_statuses": [
+              200
+            ],
+            "setup_transport": "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=AFE2A5DB",
+            "local": "127.0.0.1:56104",
+            "peer": "127.0.0.77:10554"
+          },
+          "rtp_analysis": {
+            "wall": {
+              "frames": 1250,
+              "span_s": 124.9,
+              "max_gap_s": 0.2239,
+              "p50_gap_s": 0.1,
+              "p99_gap_s": 0.134,
+              "gaps_over_0_5s": 0,
+              "gaps_over_2s": 0,
+              "non_increasing": 0,
+              "mean_fps": 10.0
+            },
+            "media": {
+              "span_s": 124.9,
+              "max_step_s": 0.1,
+              "min_step_s": 0.1,
+              "backwards_or_zero": 0,
+              "steps_over_2s": 0,
+              "step_histogram_s": {
+                "0.100": 1249
+              },
+              "off_nominal_steps": 0
+            },
+            "media_over_wall": 1.0,
+            "idr_count": 62,
+            "idr_intervals_frames": [
+              20
+            ]
+          },
+          "decoder": {
+            "returncode": 0,
+            "stderr_tail": "",
+            "gaps": {
+              "frames": 1234,
+              "span_s": 123.3,
+              "max_gap_s": 0.2,
+              "p50_gap_s": 0.1,
+              "p99_gap_s": 0.1,
+              "gaps_over_0_5s": 0,
+              "gaps_over_2s": 0,
+              "non_increasing": 8,
+              "mean_fps": 10.0
+            }
+          },
+          "loop": {
+            "decoded": 1234,
+            "unique_pictures": 300,
+            "period_frames": 300,
+            "pairs_checked": 934,
+            "period_mismatches": 0,
+            "first_picture_seen_at": [
+              0,
+              300,
+              600,
+              900,
+              1200
+            ],
+            "wraps_observed": 4
+          }
+        },
+        "Streaming/Channels/102": {
+          "rtp": {
+            "ok": true,
+            "error": null,
+            "read_s": 125.068,
+            "frames": 1250,
+            "packets": 2385,
+            "bytes": 2375946,
+            "rtcp_packets": 13,
+            "bad_packets": 0,
+            "seq_lost": 0,
+            "keepalive_statuses": [
+              200
+            ],
+            "setup_transport": "RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=789C9D24",
+            "local": "127.0.0.1:56105",
+            "peer": "127.0.0.77:10554"
+          },
+          "rtp_analysis": {
+            "wall": {
+              "frames": 1250,
+              "span_s": 124.9,
+              "max_gap_s": 0.3184,
+              "p50_gap_s": 0.1,
+              "p99_gap_s": 0.1398,
+              "gaps_over_0_5s": 0,
+              "gaps_over_2s": 0,
+              "non_increasing": 0,
+              "mean_fps": 10.0
+            },
+            "media": {
+              "span_s": 124.9,
+              "max_step_s": 0.1,
+              "min_step_s": 0.1,
+              "backwards_or_zero": 0,
+              "steps_over_2s": 0,
+              "step_histogram_s": {
+                "0.100": 1249
+              },
+              "off_nominal_steps": 0
+            },
+            "media_over_wall": 1.0,
+            "idr_count": 62,
+            "idr_intervals_frames": [
+              20
+            ]
+          },
+          "decoder": {
+            "returncode": 0,
+            "stderr_tail": "",
+            "gaps": {
+              "frames": 1234,
+              "span_s": 123.3,
+              "max_gap_s": 0.3,
+              "p50_gap_s": 0.1,
+              "p99_gap_s": 0.1,
+              "gaps_over_0_5s": 0,
+              "gaps_over_2s": 0,
+              "non_increasing": 12,
+              "mean_fps": 10.0
+            }
+          },
+          "loop": {
+            "decoded": 1234,
+            "unique_pictures": 300,
+            "period_frames": 300,
+            "pairs_checked": 934,
+            "period_mismatches": 0,
+            "first_picture_seen_at": [
+              0,
+              300,
+              600,
+              900,
+              1200
+            ],
+            "wraps_observed": 4
+          }
+        }
+      },
+      "mediamtx_samples": [
+        {
+          "t": 5.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 36.5,
+          "private_mb": 69.1
+        },
+        {
+          "t": 10.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 36.6,
+          "private_mb": 69.2
+        },
+        {
+          "t": 15.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 36.7,
+          "private_mb": 69.2
+        },
+        {
+          "t": 20.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 36.8,
+          "private_mb": 69.2
+        },
+        {
+          "t": 25.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 35.3,
+          "private_mb": 69.6
+        },
+        {
+          "t": 30.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 35.3,
+          "private_mb": 69.6
+        },
+        {
+          "t": 35.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 35.3,
+          "private_mb": 69.6
+        },
+        {
+          "t": 40.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 35.5,
+          "private_mb": 69.7
+        },
+        {
+          "t": 45.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 35.6,
+          "private_mb": 69.7
+        },
+        {
+          "t": 50.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 35.7,
+          "private_mb": 69.7
+        },
+        {
+          "t": 55.0,
+          "cpu_pct": 1.6,
+          "rss_mb": 35.6,
+          "private_mb": 69.7
+        },
+        {
+          "t": 60.0,
+          "cpu_pct": 0.6,
+          "rss_mb": 35.9,
+          "private_mb": 70.1
+        },
+        {
+          "t": 65.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 36.3,
+          "private_mb": 70.5
+        },
+        {
+          "t": 70.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 36.3,
+          "private_mb": 70.5
+        },
+        {
+          "t": 75.0,
+          "cpu_pct": 1.9,
+          "rss_mb": 35.0,
+          "private_mb": 70.5
+        },
+        {
+          "t": 80.0,
+          "cpu_pct": 0.3,
+          "rss_mb": 34.7,
+          "private_mb": 69.9
+        },
+        {
+          "t": 85.0,
+          "cpu_pct": 2.2,
+          "rss_mb": 34.8,
+          "private_mb": 69.9
+        },
+        {
+          "t": 90.0,
+          "cpu_pct": 1.2,
+          "rss_mb": 34.7,
+          "private_mb": 69.9
+        },
+        {
+          "t": 95.0,
+          "cpu_pct": 1.2,
+          "rss_mb": 34.1,
+          "private_mb": 69.9
+        },
+        {
+          "t": 100.0,
+          "cpu_pct": 0.9,
+          "rss_mb": 29.6,
+          "private_mb": 69.9
+        },
+        {
+          "t": 105.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 31.1,
+          "private_mb": 69.9
+        },
+        {
+          "t": 110.0,
+          "cpu_pct": 0.3,
+          "rss_mb": 32.5,
+          "private_mb": 69.9
+        },
+        {
+          "t": 115.0,
+          "cpu_pct": 0.6,
+          "rss_mb": 33.9,
+          "private_mb": 70.0
+        },
+        {
+          "t": 120.0,
+          "cpu_pct": 2.5,
+          "rss_mb": 32.2,
+          "private_mb": 70.4
+        },
+        {
+          "t": 125.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 31.3,
+          "private_mb": 70.4
+        },
+        {
+          "t": 130.0,
+          "cpu_pct": 0.0,
+          "rss_mb": 31.7,
+          "private_mb": 70.4
+        }
+      ],
+      "mediamtx_peak_private_mb": 70.5,
+      "mediamtx_peak_rss_mb": 36.8,
+      "mediamtx_mean_cpu_pct": 0.51,
+      "api_paths_end": {
+        "Streaming/Channels/101": {
+          "ready": true,
+          "online": false,
+          "inboundFramesInError": 0,
+          "outboundBytes": 16675201,
+          "bytesSent": 16675201
+        },
+        "Streaming/Channels/102": {
+          "ready": true,
+          "online": false,
+          "inboundFramesInError": 0,
+          "outboundBytes": 5038617,
+          "bytesSent": 5038617
+        }
+      }
+    },
+    "loop_120s_summary": {
+      "Streaming/Channels/101": {
+        "rtp_span_s": 124.9,
+        "rtp_max_gap_s": 0.2239,
+        "rtp_p99_gap_s": 0.134,
+        "rtp_frames": 1250,
+        "rtp_mean_fps": 10.0,
+        "media_max_step_s": 0.1,
+        "media_backwards": 0,
+        "seq_lost": 0,
+        "decoded_frames": 1234,
+        "decoded_span_s": 123.3,
+        "decoded_max_gap_s": 0.2
+      },
+      "Streaming/Channels/102": {
+        "rtp_span_s": 124.9,
+        "rtp_max_gap_s": 0.3184,
+        "rtp_p99_gap_s": 0.1398,
+        "rtp_frames": 1250,
+        "rtp_mean_fps": 10.0,
+        "media_max_step_s": 0.1,
+        "media_backwards": 0,
+        "seq_lost": 0,
+        "decoded_frames": 1234,
+        "decoded_span_s": 123.3,
+        "decoded_max_gap_s": 0.3
+      }
+    },
+    "alternative_ffmpeg_publisher": {
+      "topology": "FFmpeg -re -stream_loop -1 -c copy -> RTSP/TCP -> inner MediaMTX 127.0.0.1:10555 -> facade MediaMTX 127.0.0.77:10554 (path source rtsp://127.0.0.1:10555/..., rtspTransport tcp) -> Digest reader",
+      "inner_ready": {
+        "Streaming/Channels/101": true,
+        "Streaming/Channels/102": true
+      },
+      "sockets": {
+        "inner": {
+          "tcp_listen": [
+            "127.0.0.1:10555",
+            "127.0.0.1:29997"
+          ],
+          "udp": []
+        },
+        "facade": {
+          "tcp_listen": [
+            "127.0.0.77:10554"
+          ],
+          "udp": []
+        }
+      },
+      "Streaming/Channels/101": {
+        "ok": true,
+        "error": null,
+        "frames": 120,
+        "sdp_video": {
+          "control": "trackID=0",
+          "codec": "H264/90000",
+          "payload_type": 96,
+          "sprop_parameter_sets": true
+        },
+        "wall_max_gap_s": 0.1119,
+        "mean_fps": 9.989,
+        "media_max_step_s": 0.1,
+        "idr_intervals_frames": [
+          20
+        ]
+      },
+      "Streaming/Channels/102": {
+        "ok": true,
+        "error": null,
+        "frames": 121,
+        "sdp_video": {
+          "control": "trackID=0",
+          "codec": "H264/90000",
+          "payload_type": 96,
+          "sprop_parameter_sets": true
+        },
+        "wall_max_gap_s": 0.112,
+        "mean_fps": 9.995,
+        "media_max_step_s": 0.1,
+        "idr_intervals_frames": [
+          20
+        ]
+      },
+      "publishers_alive": {
+        "Streaming/Channels/101": true,
+        "Streaming/Channels/102": true
+      },
+      "publisher_stderr": {
+        "Streaming/Channels/101": "",
+        "Streaming/Channels/102": ""
+      },
+      "works": true
+    },
+    "cleanup": {
+      "stopped_at_teardown": [],
+      "tool_processes_left": [],
+      "listeners_left": []
+    },
+    "earlier_identical_run": {
+      "run": ".local/runs/P0-2-20261127T042815Z.json",
+      "result": "6 passed, same 9 proofs passed, PASS-SIMULATED",
+      "peak_tree_private_mb": 274.3,
+      "min_available_mb": 1066,
+      "duration_s": 193.1,
+      "loop_120s": {
+        "Streaming/Channels/101": {
+          "rtp_max_gap_s": 0.1088,
+          "rtp_p99_gap_s": 0.102,
+          "rtp_frames": 1250,
+          "decoded_frames": 1236,
+          "decoded_max_gap_s": 0.1,
+          "seq_lost": 0,
+          "media_max_step_s": 0.1
+        },
+        "Streaming/Channels/102": {
+          "rtp_max_gap_s": 0.1088,
+          "rtp_p99_gap_s": 0.1015,
+          "rtp_frames": 1251,
+          "decoded_frames": 1236,
+          "decoded_max_gap_s": 0.1,
+          "seq_lost": 0,
+          "media_max_step_s": 0.1
+        }
+      },
+      "mediamtx_peak_private_mb": 70.2,
+      "mediamtx_mean_cpu_pct": 3.52,
+      "why_rerun": "Rerun after two edits made once run 1 had passed: a module docstring and a guard so that reading a log after stop() does not flush a closed file. This JSON comes from the rerun, i.e. from the committed code."
+    }
+  },
+  "resource": {
+    "runs": [
+      ".local/runs/P0-2-20261127T043454Z.json"
+    ],
+    "peak_tree_private_mb": 209.2,
+    "peak_tree_working_set_mb": 155.8,
+    "min_available_mb": 57,
+    "duration_s": 191.1,
+    "heavy_status": "OK",
+    "guard_before_available_mb": 608,
+    "note": "min_available_mb is system-wide. The spike's own process tree stayed flat at about 167-169 MB private while other programs on the PC raised commit from 47 % to 61 % and pulled available RAM down to 57 MB at t=53 s. The run still passed every proof."
+  },
+  "verdict": "The mock recorder works on this PC: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 serves the 640x360 main (Streaming/Channels/101) and 320x180 sub (Streaming/Channels/102) synthetic H.264 loops behind RTSP Digest; authenticated TCP reads decode with no B-frames, wrong passwords and Basic get 401, UDP transport is refused, and a 120 s read of both paths showed no frame gap above 2 s with continuous RTP timestamps across the loop point.",
+  "adr": null,
+  "notes": "Method: MediaMTX 1.21.4 supports pathDefaults/paths 'alwaysAvailable' + 'alwaysAvailableFile' (documented in its reference mediamtx.yml: an MP4 played on repeat while no publisher is connected), so the mock recorder needs no FFmpeg process: one MediaMTX serves both paths, paths report ready=true, online=false, source=null. The FFmpeg variant (-re -stream_loop -1 -c copy publishing over RTSP/TCP to an inner MediaMTX on 127.0.0.1:10555, re-served by a facade on 127.0.0.77:10554) was smoke-tested only (measurements.alternative_ffmpeg_publisher, not a proof). MediaMTX's Digest realm is 'ipcam' and only MD5 is offered. The clip encode asked for -profile:v constrained_baseline; libopenh264 warned that it maps that request to its default profile, which is Constrained Baseline (avc1.42c016), as ffprobe confirms. Password random per run, kept only in git-ignored .local (the MediaMTX config there needs it in clear text for Digest); it is scrubbed from this file. Frame timing comes from a minimal Python RTSP client reading RTP interleaved over TCP (arrival of each frame's marker-bit packet, time.monotonic) and from FFmpeg decoding every frame (framemd5 with wall-clock timestamps). All processes stopped after the run."
+}
