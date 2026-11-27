@@ -3,8 +3,8 @@
     "suite":  "fast",
     "level":  "L1",
     "status":  "PASS-LOCAL",
-    "commit":  "7ef947b",
-    "ran_utc":  "2026-11-26T11:42:22.6814440Z",
+    "commit":  "7702779",
+    "ran_utc":  "2026-11-27T08:52:00.7417993Z",
     "passed":  18,
     "failed":  0,
     "results":  [
@@ -71,7 +71,7 @@
                     {
                         "test":  "successful job: exit 0, status OK, samples recorded",
                         "pass":  true,
-                        "detail":  "exit 0 status OK samples 3 peak_private 59 MB min_avail 795 MB"
+                        "detail":  "exit 0 status OK samples 3 peak_private 59.1 MB min_avail 1492 MB"
                     },
                     {
                         "test":  "exit code passthrough (3), status FAILED",
@@ -91,7 +91,7 @@
                     {
                         "test":  "busy lock: exit 75 after the wait limit",
                         "pass":  true,
-                        "detail":  "exit 75 after 6.1 s (limit 6 s in test mode; 480 s in normal mode)"
+                        "detail":  "exit 75 after 6 s (limit 6 s in test mode; 480 s in normal mode)"
                     },
                     {
                         "test":  "lock released after holder exits",

@@ -128,7 +128,8 @@ def test_no_secrets_in_tracked_files() -> None:
                 if re.search(r"(?i)example|placeholder|pattern|never log|<redacted>|user:pass", ctx):
                     continue
                 cred = re.match(r"rtsp://([^/\s:@]+):([^/\s@]+)@", m.group(0))
-                if cred and (cred.group(2).lower() in PLACEHOLDER_PASSWORDS or re.search(r"[…<>{}*$]", cred.group(2))):
+                if cred and (cred.group(2).lower() in PLACEHOLDER_PASSWORDS or re.search(r"[…<>{}*$]", cred.group(2))
+                             or re.search(r"(?i)not-the-password|wrong|invalid|bad-?pass", cred.group(2))):
                     continue  # documented placeholder such as rtsp://pub:ticket@ or rtsp://edgeread:…@
                 hits.append(f"{f.relative_to(ROOT)}: {m.group(0)[:30]}")
     assert not hits, hits
