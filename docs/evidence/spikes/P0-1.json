@@ -10,7 +10,7 @@
     "os": "Windows 11 (10.0.26300)",
     "python": "3.13.18",
     "postgres": "postgres (PostgreSQL) 18.7",
-    "initdb": "The files belonging to this database system will be owned by user \"rahul\"."
+    "initdb": "initdb 18.7 (banner line dropped: it contained the Windows account name)"
   },
   "simulated": [],
   "proofs": [
@@ -104,8 +104,96 @@
     "data_dir_mb": 75.8,
     "dump_bytes": 7347
   },
-  "resource": {},
+  "resource": {
+    "runs": [
+      ".local/runs/P0-1-20261126T122549Z.json"
+    ],
+    "label": "P0-1",
+    "status": "OK",
+    "exit_code": 0,
+    "duration_s": 11.5,
+    "lock_wait_s": 0,
+    "peak_tree_private_mb": 71.2,
+    "peak_tree_working_set_mb": 180.9,
+    "min_available_mb": 1374,
+    "max_commit_pct": 45.8,
+    "started_utc": "2026-11-26T12:25:49.8024900Z",
+    "ended_utc": "2026-11-26T12:26:01.3231769Z",
+    "earlier_attempts": [
+      {
+        "run": ".local/runs/P0-1-20261126T121335Z.json",
+        "label": "P0-1",
+        "status": "FAILED",
+        "exit_code": -1,
+        "duration_s": 630.4,
+        "lock_wait_s": 0,
+        "peak_tree_private_mb": 51.9,
+        "peak_tree_working_set_mb": 107.8,
+        "min_available_mb": 603,
+        "max_commit_pct": 48.7,
+        "started_utc": "2026-11-26T12:13:35.7876725Z",
+        "ended_utc": "2026-11-26T12:24:06.1838984Z"
+      },
+      {
+        "run": ".local/runs/P0-1-20261126T122419Z.json",
+        "label": "P0-1",
+        "status": "FAILED",
+        "exit_code": 1,
+        "duration_s": 16,
+        "lock_wait_s": 0,
+        "peak_tree_private_mb": 51.4,
+        "peak_tree_working_set_mb": 107.2,
+        "min_available_mb": 1042,
+        "max_commit_pct": 46.1,
+        "started_utc": "2026-11-26T12:24:19.9215699Z",
+        "ended_utc": "2026-11-26T12:24:35.8840028Z"
+      },
+      {
+        "run": ".local/runs/P0-1-20261126T122456Z.json",
+        "label": "P0-1",
+        "status": "FAILED",
+        "exit_code": 1,
+        "duration_s": 11.5,
+        "lock_wait_s": 0,
+        "peak_tree_private_mb": 52.4,
+        "peak_tree_working_set_mb": 107.6,
+        "min_available_mb": 1115,
+        "max_commit_pct": 46.1,
+        "started_utc": "2026-11-26T12:24:56.7517710Z",
+        "ended_utc": "2026-11-26T12:25:08.2665363Z"
+      },
+      {
+        "run": ".local/runs/P0-1-20261126T122524Z.json",
+        "label": "P0-1",
+        "status": "FAILED",
+        "exit_code": 1,
+        "duration_s": 11.5,
+        "lock_wait_s": 0,
+        "peak_tree_private_mb": 53.2,
+        "peak_tree_working_set_mb": 108.7,
+        "min_available_mb": 1146,
+        "max_commit_pct": 46,
+        "started_utc": "2026-11-26T12:25:24.4645369Z",
+        "ended_utc": "2026-11-26T12:25:35.9375037Z"
+      }
+    ],
+    "note": "Earlier attempts failed on harness issues fixed before the evidence run (pg_ctl pipes, SET-only GRANT, authn schema CREATE, locale provider value, backup grant); see commit d3d9659."
+  },
   "verdict": "PostgreSQL 18.7 enforces the tenant isolation design on this PC: RLS ENABLE+FORCE binds even the owner, no tenant context returns zero rows, definer functions see nothing without a generated policy, the corrected CHECK rejects (NULL, NULL), uuidv7 works and app_backup dump/restore round-trips.",
   "adr": null,
-  "notes": "Scratch cluster only; passwords random and kept in git-ignored .local; server stopped after the run."
+  "notes": "Scratch cluster only; passwords random and kept in git-ignored .local; server stopped after the run.",
+  "amendments": [
+    {
+      "id": "P0-1-closeout",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "remove the Windows account name; link the heavy-lock run record and earlier attempts",
+      "fields": [
+        "env.initdb",
+        "resource"
+      ],
+      "status_before": "PASS-LOCAL",
+      "status_after": "PASS-LOCAL"
+    }
+  ]
 }

@@ -8,7 +8,7 @@ function Initialize-AivEnvironment {
     $root = $script:AivRoot
     $local = Join-Path $root '.local'
     $tools = Join-Path $root '.tools'
-    foreach ($d in @('tmp', 'uv-cache', 'pnpm-store', 'pnpm-cache', 'pnpm-state', 'xdg-data', 'xdg-config', 'xdg-cache', 'ms-playwright', 'locks', 'runs', 'preflight')) {
+    foreach ($d in @('tmp', 'uv-cache', 'pnpm-store', 'pnpm-cache', 'pnpm-state', 'xdg-data', 'xdg-config', 'xdg-cache', 'xdg-state', 'ms-playwright', 'locks', 'runs', 'preflight')) {
         $p = Join-Path $local $d
         if (-not (Test-Path $p)) { New-Item -ItemType Directory -Force -Path $p | Out-Null }
     }
@@ -36,6 +36,12 @@ function Initialize-AivEnvironment {
     $env:npm_config_userconfig = $npmrc
     $env:npm_config_registry = 'https://registry.npmjs.org/'
     $env:npm_config_update_notifier = 'false'
+    # pnpm 11 ignored the npm_config_* state redirect in Phase 0 (it wrote %LOCALAPPDATA%\pnpm-state); also set its own names and XDG_STATE_HOME
+    $env:pnpm_config_store_dir = $env:npm_config_store_dir
+    $env:pnpm_config_cache_dir = $env:npm_config_cache_dir
+    $env:pnpm_config_state_dir = $env:npm_config_state_dir
+    $env:pnpm_config_update_notifier = 'false'
+    $env:XDG_STATE_HOME = Join-Path $local 'xdg-state'
     # Caddy and other XDG-aware tools keep data and config inside the project
     $env:XDG_DATA_HOME = Join-Path $local 'xdg-data'
     $env:XDG_CONFIG_HOME = Join-Path $local 'xdg-config'

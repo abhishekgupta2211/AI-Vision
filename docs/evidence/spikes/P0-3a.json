@@ -1731,7 +1731,8 @@
       "tool_processes_left": [],
       "listeners_left": [],
       "hook_stopped": true,
-      "clean": true
+      "clean": true,
+      "note": "clean refers to processes, ports and temporary files the spike owns. It does not cover the lasting firewall change in measurements.system_side_effect, which Windows made outside the spike's control."
     },
     "exploration_runs": {
       "note": "Separate throwaway exploration runs under the heavy lock (scripts in git-ignored .local/spikes/P0-3a/explore*.py, results explore*_result.json); not proofs. Each variant: edge forward of the mock main stream to the cloud, cloud path ready sampled every 0.5 s for ~14 s.",
@@ -1788,6 +1789,14 @@
         ":::39438": 8.57,
         "0.0.0.0:39438": 8.57
       }
+    },
+    "system_side_effect": {
+      "what": "Windows Firewall holds two inbound Block rules (TCP and UDP, Public profile, action Block, created as 'Query User' rules) for D:\\AI Vision\\.tools\\mediamtx-1.21.4\\mediamtx.exe",
+      "created_utc": "2026-11-27T04:52:50Z (Windows Firewall event 2097), during the P0-3a run",
+      "cause": "the 1.21.4 native forward binds four UDP sockets on 0.0.0.0 and :: before it falls back to TCP (ADR 0004)",
+      "before_after": "audit snapshot post-npm (04:16Z): 809 rules, 0 for the project; phase0-final: 811 rules, 2 for the project",
+      "lasting": true,
+      "removal": "needs an administrator: Get-NetFirewallApplicationFilter | Where-Object Program -like '*AI Vision*mediamtx.exe' | Get-NetFirewallRule | Remove-NetFirewallRule (run in an elevated PowerShell). Tracked in docs/external-needs.md."
     }
   },
   "resource": {
@@ -1810,5 +1819,23 @@
   },
   "verdict": "Spec not met; fallback recorded in docs/adr/0004-media-server.md. Native MediaMTX 1.21.4 forward pushes over RTSPS with destFingerprint (wrong or missing fingerprint refused at TLS before any hook call) once the edge's udpMaxPayloadSize >= source RTP packet + 10 ('short buffer' otherwise), but every connection attempt first offers UDP and binds UDP sockets on 0.0.0.0 and ::, with no setting to stop it, so 'TCP only' fails. The FFmpeg pump (runOnAvailable, -rtsp_transport tcp -an -c copy) is TCP only but its schannel TLS reaches a self-signed cloud only with -tls_verify 0 (no pinning). The HTTP hook gets user, password, token (= the password), ip, action, path, protocol ('rtsp' for RTSPS too), id (connection id at DESCRIBE, session id at ANNOUNCE/SETUP), query and userAgent; MediaMTX decides on the HTTP status alone: every 2xx allows whatever the body says, anything else denies.",
   "adr": "docs/adr/0004-media-server.md",
-  "notes": "Forward methods: MediaMTX 1.21.4 documents a native path-level forward list (reference mediamtx.yml, 'Default path settings -> Forward': forward[].dest rtsp(s)://..., forward[].destFingerprint) and no runOnReady (its hooks are runOnInit/runOnDemand/runOnAvailable/runOnOnline/runOnRead...), so the FFmpeg pump runs from runOnAvailable. MediaMTX splits runOn* commands itself and treats backslashes as escapes, so the pump's ffmpeg.exe is given as a forward-slash path relative to the edge's working directory. The cloud uses rtspEncryption optional (plain 8554 and RTSPS 8322 at once), rtspTransports [tcp], rtspAuthMethods [basic] and authMethod http with authHTTPExclude api+metrics (both bound to 127.0.0.1). Cloud, edge and mock ran at logLevel debug so that every RTSP SETUP (Transport, User-Agent) is in their logs; MediaMTX redacts Authorization there but prints the native forward's MIKEY KeyMgmt header, whose URI contains the edge publisher's user and password in clear text (git-ignored .local logs only; scrubbed here). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-3a and scrubbed (with their Basic encodings) from this file; hook records show password and token only as '***'. The certificate and key are throwaway (30 days) and were never added to any trust store. The stalling RTSPS stub (cloud_edge_helpers.StallingRtspsStub) ran on 127.0.0.1:8322 only after the cloud was stopped. All processes were stopped after the run (measurements.cleanup)."
+  "notes": "Forward methods: MediaMTX 1.21.4 documents a native path-level forward list (reference mediamtx.yml, 'Default path settings -> Forward': forward[].dest rtsp(s)://..., forward[].destFingerprint) and no runOnReady (its hooks are runOnInit/runOnDemand/runOnAvailable/runOnOnline/runOnRead...), so the FFmpeg pump runs from runOnAvailable. MediaMTX splits runOn* commands itself and treats backslashes as escapes, so the pump's ffmpeg.exe is given as a forward-slash path relative to the edge's working directory. The cloud uses rtspEncryption optional (plain 8554 and RTSPS 8322 at once), rtspTransports [tcp], rtspAuthMethods [basic] and authMethod http with authHTTPExclude api+metrics (both bound to 127.0.0.1). Cloud, edge and mock ran at logLevel debug so that every RTSP SETUP (Transport, User-Agent) is in their logs; MediaMTX redacts Authorization there but prints the native forward's MIKEY KeyMgmt header, whose URI contains the edge publisher's user and password in clear text (git-ignored .local logs only; scrubbed here). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-3a and scrubbed (with their Basic encodings) from this file; hook records show password and token only as '***'. The certificate and key are throwaway (30 days) and were never added to any trust store. The stalling RTSPS stub (cloud_edge_helpers.StallingRtspsStub) ran on 127.0.0.1:8322 only after the cloud was stopped. All processes were stopped after the run (measurements.cleanup).",
+  "fallback_adr": "docs/adr/0004-media-server.md",
+  "g0_rule": "FAIL with a fallback ADR (G0-core: 'pass or have a fallback ADR'). The fallback in ADR 0004 is Proposed and needs owner or lead acceptance before GOV-01 can be counted as met.",
+  "amendments": [
+    {
+      "id": "P0-3a-closeout",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "record the lasting firewall side effect and the fallback ADR",
+      "fields": [
+        "measurements.system_side_effect",
+        "measurements.cleanup.note",
+        "fallback_adr",
+        "g0_rule"
+      ],
+      "status_before": "FAIL",
+      "status_after": "FAIL"
+    }
+  ]
 }

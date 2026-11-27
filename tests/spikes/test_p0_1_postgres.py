@@ -72,7 +72,7 @@ def cluster():
     subprocess.run([str(PG / "pg_ctl.exe"), "-D", str(DATA), "-l", str(LOG), "-w", "-t", "60", "start"],
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     EV.doc["env"]["postgres"] = run(PG / "postgres.exe", "--version").stdout.strip()
-    EV.doc["env"]["initdb"] = r.stdout.splitlines()[0] if r.stdout else ""
+    EV.doc["env"]["initdb"] = "initdb " + EV.doc["env"]["postgres"].split()[-1]  # the banner line names the Windows account; never record it
     try:
         yield
     finally:

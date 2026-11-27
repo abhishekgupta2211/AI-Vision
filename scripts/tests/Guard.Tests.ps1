@@ -103,7 +103,7 @@ else {
 }
 
 $failed = @($results | Where-Object { -not $_.pass }).Count
-$doc = [ordered]@{ id = 'GUARD'; suite = $(if ($Full480) { 'full480' } else { 'fast' }); level = 'L1'; status = $(if ($failed -eq 0) { 'PASS-LOCAL' } else { 'FAIL' })
+$doc = [ordered]@{ id = 'GUARD'; suite = $(if ($Full480) { 'full480' } else { 'fast' }); level = 'L1'; simulated = @($(if ($Full480) { @() } else { @('injected memory, commit and disk readings (AIV_TEST_MODE) for the refusal, warning and PARTIAL cases') })); status = $(if ($failed -ne 0) { 'FAIL' } elseif ($Full480) { 'PASS-LOCAL' } else { 'PASS-SIMULATED' })
     commit = (git -C $root rev-parse --short HEAD); ran_utc = (Get-Date).ToUniversalTime().ToString('o'); passed = $results.Count - $failed; failed = $failed; results = $results }
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'docs\evidence\guard') | Out-Null
 $doc | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $root $out)

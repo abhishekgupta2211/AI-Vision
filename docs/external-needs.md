@@ -5,7 +5,9 @@
 
 | Item | Unblocks | Phase | Blocks phase start? |
 |---|---|---|---|
-| Owner approval of the revised plan and the pinned download list (about 1.1 GB: toolchain, wheels, pnpm store, MediaMTX, FFmpeg LGPL, model, clips) | GOV-01, every build package | P0 | YES - the only item that blocks P0 |
+| Owner approval of the revised plan and the pinned download list | GOV-01, every build package | P0 | DONE 2026-11-26 (commit 7ef947b; docs/delivery/APPROVALS.md) |
+| Administrator: remove the two inbound Block firewall rules for `D:\AI Vision\.tools\mediamtx-1.21.4\mediamtx.exe` created during P0-3a (elevated PowerShell: `Get-NetFirewallApplicationFilter \| Where-Object Program -like '*AI Vision*mediamtx.exe' \| Get-NetFirewallRule \| Remove-NetFirewallRule`), or accept them in writing | Phase 0 'no system changes' rule; WP 4.0 native-forward decision (OWNER_DECISIONS C-4, C-5) | P0 close-out | no (before WP 4.0) |
+| Owner approval to delete `%LOCALAPPDATA%\pnpm-state\pnpm-state.json` and agent helper files in `%LOCALAPPDATA%\Temp` | Phase 0 'everything inside D:\AI Vision' rule (OWNER_DECISIONS C-6) | P0 close-out | no |
 | Browser and heavy apps closed during G4, G6, Profiles C/D, CAP-01; 16 GB RAM upgrade optional | AC-02, AC-12, MED-03, M1-SIM, GOV-04 (P0-8), CAP-01 | P0-P8 | no (blocks those gate runs) |
 | Approve extra AI assets: 4 CC BY 4.0 clips (about 31 MB), yolox_nano.onnx 3.7 MB, yolox_s.onnx 35.9 MB; first-party yolox_tiny hash must equal the pin | AIM-09b (line crossing, entry/exit), CAP-01 matrix; AIM-12 (DEFERRED P10) | P6, P10 | no (line_crossing stays planned without it) |
 | VAPID subject, consent for test browsers to contact push services, trusted public origin, PWA icons, licensed alert sound | NOT-05, NOT-06 push part (P9) | P9 | no |

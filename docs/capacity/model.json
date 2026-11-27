@@ -31,6 +31,11 @@
       "tag": "E",
       "value": 0.04
     },
+    "detector_latency_ms_bf16_sensitivity": {
+      "source": "same host, bf16; sensitivity row only, needs its own ai_evaluations variant (D-173, D-191)",
+      "tag": "L",
+      "value": 12.9
+    },
     "detector_latency_ms_f32": {
       "source": "YOLOX-Tiny 416 OpenVINO 2 threads, third-party host (pinned default)",
       "tag": "L",
@@ -106,12 +111,35 @@
       "value": 1.08
     }
   },
-  "measured_on_this_pc": {},
+  "measured_on_this_pc": {
+    "detector_latency_ms_openvino_t2": {
+      "evidence": "docs/evidence/spikes/P0-4.json",
+      "p50": 46.19,
+      "p95": 75.94,
+      "tag": "M"
+    },
+    "detector_latency_ms_openvino_t4": {
+      "evidence": "docs/evidence/spikes/P0-4.json",
+      "p50": 23.29,
+      "tag": "M"
+    },
+    "m1_profile_min_available_mb": {
+      "evidence": "docs/evidence/ram.json",
+      "tag": "M",
+      "value": 589
+    },
+    "m1_profile_peak_private_mb": {
+      "evidence": "docs/evidence/ram.json (peak_definition)",
+      "tag": "M",
+      "value": 1194.7
+    }
+  },
   "results": {
     "ai_cameras_per_4vcpu_node": 9.79,
     "scenarios": {
       "S10": {
         "ai_cameras": 48,
+        "ai_cpu_nodes_bf16_sensitivity": 3,
         "ai_cpu_nodes_f32": 5,
         "ai_cpu_nodes_f32_provisioned": 6,
         "connected_cameras": 160,
@@ -130,6 +158,7 @@
       },
       "S100": {
         "ai_cameras": 720,
+        "ai_cpu_nodes_bf16_sensitivity": 36,
         "ai_cpu_nodes_f32": 74,
         "ai_cpu_nodes_f32_provisioned": 82,
         "connected_cameras": 2400,
@@ -148,6 +177,7 @@
       },
       "S1000": {
         "ai_cameras": 9600,
+        "ai_cpu_nodes_bf16_sensitivity": 470,
         "ai_cpu_nodes_f32": 981,
         "ai_cpu_nodes_f32_provisioned": 1080,
         "connected_cameras": 32000,
@@ -164,6 +194,9 @@
         "recorders": 3250,
         "sites": 2500
       }
+    },
+    "sensitivity": {
+      "ai_cameras_per_4vcpu_node_bf16": 20.44
     }
   },
   "status": "ESTIMATE: no capacity or price claim before L4-A/B/C (P9)"

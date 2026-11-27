@@ -40,6 +40,7 @@ function New-Snapshot {
         localappdata_pnpm_cache_bytes = Get-DirBytes "$env:LOCALAPPDATA\pnpm-cache"
         localappdata_ms_playwright_bytes = Get-DirBytes "$env:LOCALAPPDATA\ms-playwright"
         d_root_pnpm_store_bytes = Get-DirBytes 'D:\.pnpm-store'
+        localappdata_pnpm_state = Test-Path "$env:LOCALAPPDATA\pnpm-state"
     }
 }
 
@@ -55,13 +56,13 @@ if ($Action -eq 'compare') {
     $y = Get-Content (Join-Path $dir "$B.json") -Raw | ConvertFrom-Json
     $protected = 'services_for_ai_vision', 'scheduled_tasks_for_ai_vision', 'run_keys_sha256', 'startup_folder_items', 'env_user_sha256', 'env_machine_sha256',
         'firewall_rules_for_ai_vision', 'hkcu_python_registry_keys', 'appdata_uv', 'localappdata_uv', 'appdata_caddy', 'user_local_bin',
-        'localappdata_pnpm_cache_bytes', 'localappdata_ms_playwright_bytes', 'd_root_pnpm_store_bytes'
+        'localappdata_pnpm_cache_bytes', 'localappdata_ms_playwright_bytes', 'd_root_pnpm_store_bytes', 'localappdata_pnpm_state'
     $info = 'services_sha256', 'scheduled_tasks_sha256', 'firewall_rules_count'
     $diffs = @(); $notes = @()
     foreach ($k in $protected) {
         if (($x.PSObject.Properties.Name -contains $k) -and ($y.PSObject.Properties.Name -contains $k)) {
             if ("$($x.$k)" -ne "$($y.$k)") { $diffs += "$k : $($x.$k) -> $($y.$k)" }
-        }
+        } else { $diffs += "$k : missing in one snapshot, not compared (re-baseline with the current schema)" }
     }
     foreach ($k in $info) { if ("$($x.$k)" -ne "$($y.$k)") { $notes += "$k changed ($($x.$k) -> $($y.$k)); no AI Vision entry involved unless listed above" } }
     $res = [ordered]@{ before = $A; after = $B; protected_changes = $diffs; informational = $notes; ok = ($diffs.Count -eq 0) }

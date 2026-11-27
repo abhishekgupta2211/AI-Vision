@@ -1,7 +1,7 @@
 {
   "id": "P0-7",
   "question": "Does a push-only service worker register in the installed Microsoft Edge (headless, Playwright channel msedge, temporary profile) on https://app.localhost:8443 served by Caddy 2.11.9 with a certificate from Caddy's local development CA, which is never installed in any trust store: with ignore_https_errors=True, and with ignore_https_errors=False?",
-  "status": "PASS-LOCAL",
+  "status": "PASS-SIMULATED",
   "level": "L1",
   "commit": "b769dec",
   "started": "2026-11-27T08:47:57+00:00",
@@ -16,7 +16,10 @@
     },
     "ram_total_mb": 7971
   },
-  "simulated": [],
+  "simulated": [
+    "web app: a static index.html + sw.js served by Caddy stands in for next start",
+    "headless Edge stands in for a test window"
+  ],
   "proofs": [
     {
       "name": "Caddy serves https://app.localhost:8443/ (200 text/html) and the push-only /sw.js (200, JavaScript MIME, exact bytes) on 127.0.0.1 and ::1 with a chain that verifies against Caddy's local root file and fails against the Windows store (CERTIFICATE_VERIFY_FAILED); Caddy logged that trust-store installation is disabled; its sockets are TCP 127.0.0.1:8443, [::1]:8443, 127.0.0.1:2019 only, no UDP; SPKI hashes of root and intermediate agree with OpenSSL",
@@ -856,20 +859,50 @@
     "runs": [
       ".local/runs/P0-7-20261127T084750Z.json"
     ],
-    "heavy_status": "OK",
-    "heavy_exit_code": 0,
+    "label": "P0-7",
+    "status": "OK",
+    "exit_code": 0,
     "duration_s": 57.9,
     "lock_wait_s": 0,
     "peak_tree_private_mb": 399,
     "peak_tree_working_set_mb": 566.3,
     "min_available_mb": 1042,
     "max_commit_pct": 53.8,
-    "guard_before_available_mb": 1616,
-    "guard_before_commit_pct": 53,
-    "samples": 24,
-    "note": "Heavy.ps1 samples the pytest process tree (venv launcher, pytest and its children: Caddy, the Playwright driver and headless Edge) and system available memory / commit every 2 s; min_available_mb is system-wide."
+    "started_utc": "2026-11-27T08:47:50.3389997Z",
+    "ended_utc": "2026-11-27T08:48:48.2484114Z",
+    "earlier_attempts": [
+      {
+        "run": ".local/runs/P0-7-20261127T084512Z.json",
+        "label": "P0-7",
+        "status": "OK",
+        "exit_code": 0,
+        "duration_s": 66.1,
+        "lock_wait_s": 0,
+        "peak_tree_private_mb": 461.1,
+        "peak_tree_working_set_mb": 684.6,
+        "min_available_mb": 1227,
+        "max_commit_pct": 54.8,
+        "started_utc": "2026-11-27T08:45:12.3611067Z",
+        "ended_utc": "2026-11-27T08:46:18.4321767Z"
+      }
+    ]
   },
-  "verdict": "Recorded fact (headless Edge 158.0.4370.33, Caddy local CA not trusted by Windows): with ignore_https_errors=True the page loads but register() rejected after 8 ms with SecurityError: Failed to register a ServiceWorker for scope ('https://app.localhost:8443/') with script ('https://app.localhost:8443/sw.js'): An SSL certificate error occurred when fetching the script (Edge did fetch the script: Caddy logged GET /sw.js 200 with 'Service-Worker: script', so the rejection is the browser's certificate rule for service-worker scripts, applied after the fetch, not a failed request). With ignore_https_errors=False, page did not load (Page.goto: net::ERR_CERT_AUTHORITY_INVALID at https://app.localhost:8443/); register() not called. Supplementary measurements: incognito: register() rejected after 15.8 ms with SecurityError: Failed to register a ServiceWorker for scope ('https://app.localhost:8443/') with script ('https://app.localhost:8443/sw.js'): An SSL certificate error occurred when fetching the script; spki-list: register() resolved in 17.5 ms; worker activated (scope https://app.localhost:8443/); pushManager.permissionState 'prompt'; ignore-switch: register() resolved in 18.7 ms; worker activated (scope https://app.localhost:8443/); pushManager.permissionState 'prompt'.",
+  "verdict": "FACT RECORDED (PASS means the fact was recorded, not that registration works). Recorded fact (headless Edge 158.0.4370.33, Caddy local CA not trusted by Windows): with ignore_https_errors=True the page loads but register() rejected after 8 ms with SecurityError: Failed to register a ServiceWorker for scope ('https://app.localhost:8443/') with script ('https://app.localhost:8443/sw.js'): An SSL certificate error occurred when fetching the script (Edge did fetch the script: Caddy logged GET /sw.js 200 with 'Service-Worker: script', so the rejection is the browser's certificate rule for service-worker scripts, applied after the fetch, not a failed request). With ignore_https_errors=False, page did not load (Page.goto: net::ERR_CERT_AUTHORITY_INVALID at https://app.localhost:8443/); register() not called. Supplementary measurements: incognito: register() rejected after 15.8 ms with SecurityError: Failed to register a ServiceWorker for scope ('https://app.localhost:8443/') with script ('https://app.localhost:8443/sw.js'): An SSL certificate error occurred when fetching the script; spki-list: register() resolved in 17.5 ms; worker activated (scope https://app.localhost:8443/); pushManager.permissionState 'prompt'; ignore-switch: register() resolved in 18.7 ms; worker activated (scope https://app.localhost:8443/); pushManager.permissionState 'prompt'.",
   "adr": "docs/adr/0013-development-tls.md",
-  "notes": "Caddy 2.11.9 ran with 'caddy run' (never start/trust) and XDG_DATA_HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME under .local\\spikes\\P0-7\\run (set for the Caddy process only), local_certs, skip_install_trust, persist_config off, auto_https disable_redirects, default_bind 127.0.0.1 ::1, protocols h1 h2, admin 127.0.0.1:2019; the site is a static file_server (index.html and sw.js), not next start: registration depends on the origin, the certificate and the script response, not on the app behind Caddy. The local CA (root + intermediate) was created by this run and is throwaway. Edge was driven headless by Playwright (channel msedge, sandbox kept, no browser download); headed Edge was not tested (it shows an interstitial instead of failing navigation). app.localhost resolves to loopback inside Edge itself (no hosts file change). register() is called from page.evaluate in the page's main world, which is equivalent to a page script. PushManager.subscribe() was deliberately not called: it needs the browser vendor's push service on the internet (D-203, PROVIDER-DEPENDENT P9); permissionState() and getSubscription() are local calls. Each SW registration was unregistered and every temporary profile removed. Supplementary variants (measurements.variants: incognito, spki-list, ignore-switch) are measurements only. Edge's own UDP sockets and outbound connections are in measurements.edge_sockets (remote internet addresses reduced to counts and ports); this PC's LAN/IPv6 addresses are redacted. Playwright 1.65.2 implements ignore_https_errors for Chromium by sending the CDP command Security.setIgnoreCertificateErrors {ignore: true} to each page session (read from the installed driver bundle, playwright/driver/package/lib/coreBundle.js); the two supplementary switches act in the browser's certificate verifier instead."
+  "notes": "Caddy 2.11.9 ran with 'caddy run' (never start/trust) and XDG_DATA_HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME under .local\\spikes\\P0-7\\run (set for the Caddy process only), local_certs, skip_install_trust, persist_config off, auto_https disable_redirects, default_bind 127.0.0.1 ::1, protocols h1 h2, admin 127.0.0.1:2019; the site is a static file_server (index.html and sw.js), not next start: registration depends on the origin, the certificate and the script response, not on the app behind Caddy. The local CA (root + intermediate) was created by this run and is throwaway. Edge was driven headless by Playwright (channel msedge, sandbox kept, no browser download); headed Edge was not tested (it shows an interstitial instead of failing navigation). app.localhost resolves to loopback inside Edge itself (no hosts file change). register() is called from page.evaluate in the page's main world, which is equivalent to a page script. PushManager.subscribe() was deliberately not called: it needs the browser vendor's push service on the internet (D-203, PROVIDER-DEPENDENT P9); permissionState() and getSubscription() are local calls. Each SW registration was unregistered and every temporary profile removed. Supplementary variants (measurements.variants: incognito, spki-list, ignore-switch) are measurements only. Edge's own UDP sockets and outbound connections are in measurements.edge_sockets (remote internet addresses reduced to counts and ports); this PC's LAN/IPv6 addresses are redacted. Playwright 1.65.2 implements ignore_https_errors for Chromium by sending the CDP command Security.setIgnoreCertificateErrors {ignore: true} to each page session (read from the installed driver bundle, playwright/driver/package/lib/coreBundle.js); the two supplementary switches act in the browser's certificate verifier instead.",
+  "amendments": [
+    {
+      "id": "P0-7-closeout",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "declare the stand-ins (status capped); PASS means fact recorded",
+      "fields": [
+        "simulated",
+        "verdict",
+        "resource"
+      ],
+      "status_before": "PASS-LOCAL",
+      "status_after": "PASS-SIMULATED"
+    }
+  ]
 }

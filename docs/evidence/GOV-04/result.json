@@ -1,0 +1,20 @@
+{
+  "id": "GOV-04",
+  "title": "M1 footprint (P0-8, Profile M)",
+  "status": "PASS-SIMULATED",
+  "level": "L1",
+  "commit": "18e0a8a",
+  "evaluated": "2026-11-27",
+  "simulated": [
+    "mock recorder (alwaysAvailableFile variant)",
+    "loopback node",
+    "AI stand-in at 3 fps",
+    "spike web app"
+  ],
+  "artefacts": [
+    "docs/evidence/ram.json",
+    "docs/evidence/spikes/P0-8.json"
+  ],
+  "notes": "Frame-age p95 0.629 s (<= 1.0 s) and minimum available 589 MB (>= 300 MB) over 600 s; not PARTIAL. Four deviations recorded in ram.json. Counts as met only if the owner accepts PASS-SIMULATED for this G0-core row (OWNER_DECISIONS C-3).",
+  "by": "Phase 0 close-out (docs/phases/phase-0.md)"
+}

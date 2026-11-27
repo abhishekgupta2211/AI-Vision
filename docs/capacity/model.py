@@ -31,6 +31,7 @@ INPUTS = {
     "tiles_per_viewer": {"value": 6, "tag": "E"},
     "ai_fps": {"value": 3, "tag": "E"},
     "detector_latency_ms_f32": {"value": 34.2, "tag": "L", "source": "YOLOX-Tiny 416 OpenVINO 2 threads, third-party host (pinned default)"},
+    "detector_latency_ms_bf16_sensitivity": {"value": 12.9, "tag": "L", "source": "same host, bf16; sensitivity row only, needs its own ai_evaluations variant (D-173, D-191)"},
     "ai_node_vcpu": {"value": 4, "tag": "E"},
     "ai_target_load": {"value": 0.60, "tag": "E"},
     "ai_processes_x_threads_factor": {"value": 2, "tag": "E"},
@@ -41,7 +42,13 @@ INPUTS = {
     "hours_per_month": {"value": 730, "tag": "E"},
     "spare_rule": {"value": "N+1, or +10 % above 10 nodes", "tag": "E"},
 }
-MEASURED_ON_THIS_PC: dict = {}  # filled from spike P0-4 evidence by hand-off, tag M (PC only, never a capacity figure)
+# Tag M values from Phase 0 evidence. PC only (7.97 GB laptop, synthetic frames): never a capacity or price figure.
+MEASURED_ON_THIS_PC: dict = {
+    "detector_latency_ms_openvino_t2": {"p50": 46.19, "p95": 75.94, "tag": "M", "evidence": "docs/evidence/spikes/P0-4.json"},
+    "detector_latency_ms_openvino_t4": {"p50": 23.29, "tag": "M", "evidence": "docs/evidence/spikes/P0-4.json"},
+    "m1_profile_peak_private_mb": {"value": 1194.7, "tag": "M", "evidence": "docs/evidence/ram.json (peak_definition)"},
+    "m1_profile_min_available_mb": {"value": 589, "tag": "M", "evidence": "docs/evidence/ram.json"},
+}
 
 
 def spare(n: int) -> int:
@@ -52,7 +59,10 @@ def compute(inputs: dict) -> dict:
     v = {k: x["value"] for k, x in inputs.items() if "value" in x}
     lat = v["detector_latency_ms_f32"] / 1000.0
     ai_per_node = v["ai_node_vcpu"] * v["ai_target_load"] / (v["ai_fps"] * lat * v["ai_processes_x_threads_factor"] + v["decode_track_vcpu_per_camera"])
-    out = {"ai_cameras_per_4vcpu_node": round(ai_per_node, 2), "scenarios": {}}
+    lat16 = v["detector_latency_ms_bf16_sensitivity"] / 1000.0
+    ai_per_node_bf16 = v["ai_node_vcpu"] * v["ai_target_load"] / (v["ai_fps"] * lat16 * v["ai_processes_x_threads_factor"] + v["decode_track_vcpu_per_camera"])
+    out = {"ai_cameras_per_4vcpu_node": round(ai_per_node, 2), "sensitivity": {"ai_cameras_per_4vcpu_node_bf16": round(ai_per_node_bf16, 2)},
+           "scenarios": {}}
     for s in ("S10", "S100", "S1000"):
         n = inputs["tenants"][s]
         sites = n * inputs["sites_per_tenant"][s]
@@ -74,6 +84,7 @@ def compute(inputs: dict) -> dict:
             "media_nodes": media, "media_nodes_provisioned": spare(media),
             "inferences_per_s": round(ai * v["ai_fps"]),
             "ai_cpu_nodes_f32": ai_nodes, "ai_cpu_nodes_f32_provisioned": spare(ai_nodes),
+            "ai_cpu_nodes_bf16_sensitivity": math.ceil(ai / ai_per_node_bf16),
         }
     return out
 

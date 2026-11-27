@@ -1,5 +1,51 @@
 # Changelog
 
+> **Status: RECORD.** One entry per work package or milestone, newest first. Labels follow the capped status vocabulary (D-003, D-238).
+
+## Unreleased: Phase 0 close-out (2026-11-27)
+
+- **Changed after an independent read-only review** (3 reviewers: evidence integrity, G0 gate table, security and footprint; findings in docs/delivery/REVIEW_LOG.md section 8):
+  - evidence amended by `scripts/py/amend_p0_evidence.py`, every change recorded in an `amendments` field: P0-5 and P0-7 now declare their stand-in apps, so their status is capped at PASS-SIMULATED; the guard fast suite declares its injected readings (PASS-SIMULATED); P0-3a records the lasting firewall side effect; P0-1 no longer contains the Windows account name; P0-8 and ram.json state four deviations from the Profile M spec and one peak definition;
+  - ADR 0004 and ADR 0005 made consistent with each other and with D-111 (Proposed fallbacks; the native forward's UDP binds need an owner decision before WP 4.0; the accidental firewall rules are not a mitigation);
+  - WORKPACKAGES Size and Heavy-min filled for all 75 packages (estimates; P0 heavy minutes measured) with per-gate sums for the owner's time-box check;
+  - capacity model: bf16 sensitivity row and Phase 0 measured values (tag M, PC only);
+  - `scripts/AivEnv.ps1` redirects pnpm's state dir with pnpm's own names and `XDG_STATE_HOME`; `scripts/Audit.ps1` checks `%LOCALAPPDATA%\pnpm-state` and fails on missing protected keys;
+  - repo tests: rtsps in the secret scan, a check for user-profile paths and account names, status headers, PROJECT_STATUS vs evidence.
+- **Added:** docs/delivery/APPROVALS.md (owner approvals with SHA-256 of the approved files and the bootstrap deviations), docs/phases/phase-0.md (Phase 0 report), docs/evidence/GOV-01, GOV-02, GOV-04 result.json.
+- **Tests run:** repo tests and capacity tests (results in docs/phases/phase-0.md section 10).
+- **Label:** PHASE 0 DONE; G0-core AWAITING-OWNER (fallback ADRs, rtt250, GOV-04 at PASS-SIMULATED)
+
+## Unreleased: WP 0.3 and 0.4 spikes (2026-11-26 to 2026-11-27)
+
+- **Added:** spike tests under `tests/spikes/`, evidence under `docs/evidence/spikes/`, findings in ADR 0002, 0004, 0005, 0007, 0013 and 0014. One spike at a time under the heavy lock.
+
+| Spike | Result | Proofs | Peak private (MB) | Commit |
+|---|---|---|---|---|
+| P0-1 PostgreSQL, RLS, definer, restore | PASS-LOCAL | 17/17 | 71 | d3d9659 |
+| P0-2 mock recorder loop | PASS-SIMULATED | 9/9 | 209 | 219cfa6 |
+| P0-3a RTSPS forward and auth hook | FAIL (native forward not TCP-only), fallback ADR 0004 Proposed | 12/13 | 291 | 3012657 |
+| P0-6 throttled uplink and rtt250 | FAIL (rtt250 not realised exactly), fallback ADR 0005 Proposed | 13/14 | 387 | f903ce4 |
+| P0-4 detector benchmark | PASS-SIMULATED | 13/13 | 451 | 4b64445 |
+| P0-5 Next.js build RAM | PASS-SIMULATED (after close-out cap) | 4/4 | 1,934 default, 1,412 capped | b769dec |
+| P0-3b WHEP playback in Edge | PASS-SIMULATED | 7/7 | 626 | 78a5134 |
+| P0-8 M1 footprint, Profile M | PASS-SIMULATED, frame-age p95 0.629 s, min available 589 MB | 17/17 | 1,195 | d0cb6aa |
+| P0-7 service worker under the dev CA | fact recorded, PASS-SIMULATED (after close-out cap) | 9/9 | 399 | 7702779 |
+
+- **Tests run:** the spike suites above, each under `scripts\aiv.ps1 heavy`; heavy-lock minutes measured: about 129 in total.
+- **Label:** PASS-SIMULATED at best (stand-ins: mock recorder, loopback network, spike web app)
+
+## Unreleased: WP 0.5 capacity model (2026-11-27)
+
+- **Added:** `docs/capacity/model.py` and `model.json` (L/E/M tags, f32 default), `tests/repo/test_capacity.py` (3 tests). Commit 8a730e3.
+- **Label:** PASS-LOCAL (repo test); price classes and node budgets still open (G0-full)
+
+## Unreleased: WP 0.0 and 0.1 guards and bootstrap (2026-11-26)
+
+- **Added:** `scripts/aiv.ps1` (env, guard, heavy, preflight, verify-locks, bootstrap, audit, doctor, test), the heavy lock with RAM and disk guards (D-012), pre-install gates, the uv workspace with six stub packages, `tests/acceptance/max_status.py` and the repo tests.
+- **Installed:** the approved manifest only (7 tools, 31 wheels, 50 npm packages), every pin re-verified before install (89 checks), PostgreSQL attestation verified.
+- **Tests run:** guard suite 18/18 plus the real 480 s lock wait (exit 75); doctor -Strict 18/18; repo tests.
+- **Label:** PASS-LOCAL (real lock wait); guard decisions PASS-SIMULATED (injected readings)
+
 ## Unreleased: Phase 0 clarifications (2026-11-26)
 
 - **Changed:** D: free space re-measured with PowerShell: 158,248,349,696 bytes (147.38 GiB) free at 16:57 IST, after an earlier same-day reading of 13.7 GiB. The bootstrap requires at least 10 GiB free.

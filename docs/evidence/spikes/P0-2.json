@@ -798,9 +798,40 @@
     "duration_s": 191.1,
     "heavy_status": "OK",
     "guard_before_available_mb": 608,
-    "note": "min_available_mb is system-wide. The spike's own process tree stayed flat at about 167-169 MB private while other programs on the PC raised commit from 47 % to 61 % and pulled available RAM down to 57 MB at t=53 s. The run still passed every proof."
+    "note": "min_available_mb is system-wide. The spike's own process tree stayed flat at about 167-169 MB private. Other programs on the PC raised system commit from 47 % to 61 % and pulled available RAM down to 57 MB at t=53 s, in two dips of about 4 s each, so the run was correctly not marked PARTIAL (needs > 10 s). Every proof passed. An earlier attempt (.local/runs/P0-2-20261127T042815Z.json) is listed for history.",
+    "earlier_attempts": [
+      {
+        "run": ".local/runs/P0-2-20261127T042815Z.json",
+        "label": "P0-2",
+        "status": "OK",
+        "exit_code": 0,
+        "duration_s": 193.1,
+        "lock_wait_s": 0,
+        "peak_tree_private_mb": 274.3,
+        "peak_tree_working_set_mb": 172.5,
+        "min_available_mb": 1066,
+        "max_commit_pct": 40,
+        "started_utc": "2026-11-27T04:28:15.9343759Z",
+        "ended_utc": "2026-11-27T04:31:29.0262894Z"
+      }
+    ]
   },
   "verdict": "The mock recorder works on this PC: MediaMTX 1.21.4 alwaysAvailableFile on 127.0.0.77:10554 serves the 640x360 main (Streaming/Channels/101) and 320x180 sub (Streaming/Channels/102) synthetic H.264 loops behind RTSP Digest; authenticated TCP reads decode with no B-frames, wrong passwords and Basic get 401, UDP transport is refused, and a 120 s read of both paths showed no frame gap above 2 s with continuous RTP timestamps across the loop point.",
-  "adr": null,
-  "notes": "Method: MediaMTX 1.21.4 supports pathDefaults/paths 'alwaysAvailable' + 'alwaysAvailableFile' (documented in its reference mediamtx.yml: an MP4 played on repeat while no publisher is connected), so the mock recorder needs no FFmpeg process: one MediaMTX serves both paths, paths report ready=true, online=false, source=null. The FFmpeg variant (-re -stream_loop -1 -c copy publishing over RTSP/TCP to an inner MediaMTX on 127.0.0.1:10555, re-served by a facade on 127.0.0.77:10554) was smoke-tested only (measurements.alternative_ffmpeg_publisher, not a proof). MediaMTX's Digest realm is 'ipcam' and only MD5 is offered. The clip encode asked for -profile:v constrained_baseline; libopenh264 warned that it maps that request to its default profile, which is Constrained Baseline (avc1.42c016), as ffprobe confirms. Password random per run, kept only in git-ignored .local (the MediaMTX config there needs it in clear text for Digest); it is scrubbed from this file. Frame timing comes from a minimal Python RTSP client reading RTP interleaved over TCP (arrival of each frame's marker-bit packet, time.monotonic) and from FFmpeg decoding every frame (framemd5 with wall-clock timestamps). All processes stopped after the run."
+  "adr": "docs/adr/0014-simulators.md",
+  "notes": "Method: MediaMTX 1.21.4 supports pathDefaults/paths 'alwaysAvailable' + 'alwaysAvailableFile' (documented in its reference mediamtx.yml: an MP4 played on repeat while no publisher is connected), so the mock recorder needs no FFmpeg process: one MediaMTX serves both paths, paths report ready=true, online=false, source=null. The FFmpeg variant (-re -stream_loop -1 -c copy publishing over RTSP/TCP to an inner MediaMTX on 127.0.0.1:10555, re-served by a facade on 127.0.0.77:10554) was smoke-tested only (measurements.alternative_ffmpeg_publisher, not a proof). MediaMTX's Digest realm is 'ipcam' and only MD5 is offered. The clip encode asked for -profile:v constrained_baseline; libopenh264 warned that it maps that request to its default profile, which is Constrained Baseline (avc1.42c016), as ffprobe confirms. Password random per run, kept only in git-ignored .local (the MediaMTX config there needs it in clear text for Digest); it is scrubbed from this file. Frame timing comes from a minimal Python RTSP client reading RTP interleaved over TCP (arrival of each frame's marker-bit packet, time.monotonic) and from FFmpeg decoding every frame (framemd5 with wall-clock timestamps). All processes stopped after the run.",
+  "amendments": [
+    {
+      "id": "P0-2-closeout",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "correct the RAM-dip note, set adr, list the earlier attempt",
+      "fields": [
+        "adr",
+        "resource.note",
+        "resource.earlier_attempts"
+      ],
+      "status_before": "PASS-SIMULATED",
+      "status_after": "PASS-SIMULATED"
+    }
+  ]
 }

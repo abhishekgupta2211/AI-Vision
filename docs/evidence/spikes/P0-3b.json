@@ -1498,7 +1498,9 @@
         "edge_udp": "0.0.0.0/:: ICE (unchanged)",
         "conclusion": "--force-webrtc-ip-handling-policy=disable_non_proxied_udp had no visible effect in Edge 158"
       }
-    }
+    },
+    "first_frame_definition": "first_frame_ms = time from start() to the first decoded frame (requestVideoFrameCallback); 1569 ms in this run. The 1.56 s in ADR 0004 is the same value.",
+    "scope_note": "WHEP was tested on a path the cloud MediaMTX pulled directly from the mock, not on the edge-forwarded path named in PHASE0_SPIKES. WHEP on the forwarded path (FFmpeg pump) is covered only by P0-8."
   },
   "resource": {
     "runs": [
@@ -1512,7 +1514,7 @@
     "heavy_status": "OK",
     "heavy_exit_code": 0,
     "guard_before_available_mb": 979,
-    "note": "peak_tree_private_mb is the whole pytest tree: two MediaMTX, the spike Python, the Playwright driver and one headless Edge (Edge tree alone peaked at 446 MB private during the 30 s watch, measurements.playback.edge_resources). min_available_mb is system-wide; the owner's Chrome was still running (about 12 chrome.exe processes) during the run.",
+    "note": "peak_tree_private_mb is the whole pytest tree: two MediaMTX, the spike Python, the Playwright driver and one headless Edge (Edge tree alone peaked at 446 MB private during the 30 s watch, measurements.playback.edge_resources). min_available_mb is system-wide; the owner's Chrome was still running (about 12 chrome.exe processes) during the run. Correction: measurements.playback.edge_resources is the Edge browser tree plus the Playwright driver process, not Edge alone.",
     "earlier_runs": [
       ".local/runs/P0-3b-explore-20261127T072825Z.json (exploration: no extra switch; playback worked, same socket picture)",
       ".local/runs/P0-3b-explore2-20261127T073035Z.json and explore3-20261127T073049Z.json (host-resolver-rules 'MAP * ~NOTFOUND' without EXCLUDE 127.0.0.1: navigation to 127.0.0.1 failed with ERR_NAME_NOT_RESOLVED; no playback)",
@@ -1522,5 +1524,20 @@
   },
   "verdict": "WHEP playback works in headless Edge 158.0.4370.33 with no extra switch: MediaMTX answers with a single host candidate 127.0.0.1:8189/udp, Edge's checks from its any-address ICE socket make a local prflx 127.0.0.1 <-> remote host 127.0.0.1:8189 pair, and the 640x360 H.264 stream played for 30 s (300 frames decoded, first frame 1561.7 ms after start). MediaMTX's only ICE socket is UDP 127.0.0.1:8189 and the media stack has no non-loopback listener; Edge itself binds UDP on 0.0.0.0/:: (ICE, mDNS 5353, QUIC) and talks to Microsoft services, which the hardened switches reduce to the ICE sockets (measurements.edge_hardened); no firewall rule was added.",
   "adr": "docs/adr/0004-media-server.md",
-  "notes": "Cloud MediaMTX 1.21.4 config: whep_client.cloud_whep_config (WEBRTC_LOOPBACK: webrtcAddress 127.0.0.1:8889, webrtcLocalUDPAddress 127.0.0.1:8189, webrtcLocalTCPAddress empty, webrtcIPsFromInterfaces false, webrtcAdditionalHosts [127.0.0.1], webrtcICEServers2 [], webrtcAllowOrigins [http://127.0.0.1:8889]) plus RTSP 127.0.0.1:8554 TCP only, API 9997 and metrics 9998 for localhost only; hls, rtmp, srt, moq, playback and pprof off; path cam1 pulls the mock (source rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101, pathDefaults rtspTransport tcp). No edge node and no native forward (P0-3a). The WHEP page is our own (whep_client.WHEP_PAGE); Playwright first loads http://127.0.0.1:8889/ (MediaMTX answers 404) and then replaces the document with set_content, so the page's origin is the WHEP origin and the POST is same-origin (no CORS preflight, no local-network-access permission). Edge keeps its sandbox (chromium_sandbox=True). Edge's real command line is in measurements (playback.attempts[].switches_on_cmdline lists the switches this spike added). Exploration before the final run (.local/runs/P0-3b-explore*-*.json): the same results with no switch; --host-resolver-rules 'MAP * ~NOTFOUND' without 'EXCLUDE 127.0.0.1' breaks navigation to 127.0.0.1; --force-webrtc-ip-handling-policy=disable_non_proxied_udp had no visible effect in Edge 158 (the offer still carried UDP host candidates and the selected pair was UDP even with a TCP ICE listener offered), so Edge cannot be pushed to TCP ICE that way. Passwords are random per run, kept only in git-ignored secrets.json and MediaMTX configs under .local\\spikes\\P0-3b, and scrubbed (with their Basic encodings) from this file; this PC's own LAN and IPv6 addresses are replaced by <host-ip>/<host-ipv4>/<host-ipv6>, and remote internet addresses that Edge contacted are reduced to counts and ports. All processes were stopped after the run (measurements.cleanup)."
+  "notes": "Cloud MediaMTX 1.21.4 config: whep_client.cloud_whep_config (WEBRTC_LOOPBACK: webrtcAddress 127.0.0.1:8889, webrtcLocalUDPAddress 127.0.0.1:8189, webrtcLocalTCPAddress empty, webrtcIPsFromInterfaces false, webrtcAdditionalHosts [127.0.0.1], webrtcICEServers2 [], webrtcAllowOrigins [http://127.0.0.1:8889]) plus RTSP 127.0.0.1:8554 TCP only, API 9997 and metrics 9998 for localhost only; hls, rtmp, srt, moq, playback and pprof off; path cam1 pulls the mock (source rtsp://aivmock:***@127.0.0.77:10554/Streaming/Channels/101, pathDefaults rtspTransport tcp). No edge node and no native forward (P0-3a). The WHEP page is our own (whep_client.WHEP_PAGE); Playwright first loads http://127.0.0.1:8889/ (MediaMTX answers 404) and then replaces the document with set_content, so the page's origin is the WHEP origin and the POST is same-origin (no CORS preflight, no local-network-access permission). Edge keeps its sandbox (chromium_sandbox=True). Edge's real command line is in measurements (playback.attempts[].switches_on_cmdline lists the switches this spike added). Exploration before the final run (.local/runs/P0-3b-explore*-*.json): the same results with no switch; --host-resolver-rules 'MAP * ~NOTFOUND' without 'EXCLUDE 127.0.0.1' breaks navigation to 127.0.0.1; --force-webrtc-ip-handling-policy=disable_non_proxied_udp had no visible effect in Edge 158 (the offer still carried UDP host candidates and the selected pair was UDP even with a TCP ICE listener offered), so Edge cannot be pushed to TCP ICE that way. Passwords are random per run, kept only in git-ignored secrets.json and MediaMTX configs under .local\\spikes\\P0-3b, and scrubbed (with their Basic encodings) from this file; this PC's own LAN and IPv6 addresses are replaced by <host-ip>/<host-ipv4>/<host-ipv6>, and remote internet addresses that Edge contacted are reduced to counts and ports. All processes were stopped after the run (measurements.cleanup).",
+  "amendments": [
+    {
+      "id": "P0-3b-closeout",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "relabel Edge memory, define first frame once, note the tested path",
+      "fields": [
+        "resource.note",
+        "measurements.first_frame_definition",
+        "measurements.scope_note"
+      ],
+      "status_before": "PASS-SIMULATED",
+      "status_after": "PASS-SIMULATED"
+    }
+  ]
 }

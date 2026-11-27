@@ -1,14 +1,17 @@
 # Project status
 
-**Snapshot 2026-11-26: documentation baseline only. No application code exists and no test has been run.**
+> **Status: PHASE 0 CLOSE-OUT (2026-11-27).** Phase 0 work is done and committed locally; G0-core waits for the owner decisions listed below. No product code exists yet (Phase 1 has not started). Statuses are capped by `tests/acceptance/max_status.py`.
 
 | Item | State |
 |---|---|
-| Phase | P0 not started (documentation step done; downloads and spikes await owner approval) |
-| Gates | none passed |
-| Acceptance rows | 157 defined, 0 run |
-| Hardware | none connected (mock recorder planned) |
+| Phase | P0 done; close-out report in [docs/phases/phase-0.md](docs/phases/phase-0.md). P1 not started (owner instruction) |
+| Gates | G0-core: technical criteria met except the two Proposed fallbacks (P0-3a, P0-6), which await owner or lead acceptance; G0-full: partial (see phase-0.md section 11) |
+| Toolchain | 7 tools, 31 wheels, 50 npm packages installed from the approved manifest (commit 7ef947b); every pin verified; record in [docs/delivery/APPROVALS.md](docs/delivery/APPROVALS.md) |
+| Spikes | P0-1 PASS-LOCAL; P0-2, P0-3b, P0-4, P0-5, P0-7 (fact), P0-8 PASS-SIMULATED; P0-3a and P0-6 FAIL with Proposed fallback ADRs 0004 and 0005 |
+| Acceptance rows | 157 defined; GOV-01, GOV-02, GOV-04 evaluated (below); the rest not started |
+| Hardware | none connected (mock recorder only) |
 | Cloud | none |
+| System changes | 2 inbound Block firewall rules for `mediamtx.exe` (created by Windows during P0-3a; removal needs an administrator) and one pnpm state file under `%LOCALAPPDATA%` |
 
 ## Acceptance table
 
@@ -36,10 +39,13 @@ Status values are written only by the acceptance runner and are capped by `max_s
 | AC-18 | Tenant isolation roll-up | P1+ core, every gate | L1; L4 | PASS-LOCAL; L4 AWAITING-CLOUD | NOT-STARTED | none |
 | AC-19 | Credential and device revocation | P4 core (notice P3 core) | L1 security | PASS-SIMULATED | NOT-STARTED | none |
 | AC-20 | Clear offline and AI status truth | P4 core; AI part P6 | L1 | PASS-SIMULATED | NOT-STARTED | none |
-| GOV-04 | M1 footprint (P0-8, Profile M) | P0 core (G0-core) | L1 | PASS-LOCAL or fallback ADR | NOT-STARTED | none |
+| GOV-01 | Spikes close unknowns or select a fallback | P0 core | L1 | PASS-SIMULATED (stand-ins: mock NVR, loopback) | PARTIAL: 8 spikes pass or record a fact; P0-3a and P0-6 FAIL with Proposed fallback ADRs awaiting acceptance | [docs/evidence/GOV-01/result.json](docs/evidence/GOV-01/result.json) |
+| GOV-02 | Documents, status words and capacity model are honest and reproducible | P0 core; G0-full rest | L1 | PASS-LOCAL | PARTIAL: core documents updated at close-out, repo tests green; G0-full items open (SCALABILITY_PLAN generation, price classes, node budgets) | [docs/evidence/GOV-02/result.json](docs/evidence/GOV-02/result.json) |
+| GOV-03 | Contract, page registry, import and RAM guards | P1 core | L1 | PASS-LOCAL | NOT-STARTED (RAM guard part tested in P0: docs/evidence/guard) | none |
+| GOV-04 | M1 footprint (P0-8, Profile M) | P0 core (G0-core) | L1 | PASS-SIMULATED (stand-ins: mock NVR, loopback node, spike web app) | PASS-SIMULATED, with recorded deviations; counts as met only if the owner accepts PASS-SIMULATED for this row | [docs/evidence/GOV-04/result.json](docs/evidence/GOV-04/result.json), [ram.json](docs/evidence/ram.json) |
 | M1-REAL | Brief section 28 milestone on real equipment | P9 core (G9-core) | L2 + L3 | AWAITING-HARDWARE | NOT-STARTED | none |
 | M1-SIM | Signup to alert in one run (simulated recorder, loopback node) | G7-core (M1-SIM = G0-core..G7-core) | L1 acceptance | PASS-SIMULATED | NOT-STARTED | none |
 
 ## Awaiting
 
-See [docs/delivery/OWNER_DECISIONS.md](docs/delivery/OWNER_DECISIONS.md) and [docs/external-needs.md](docs/external-needs.md).
+Phase 0 close-out decisions: [docs/delivery/OWNER_DECISIONS.md section 0](docs/delivery/OWNER_DECISIONS.md). Other items: see the rest of [docs/delivery/OWNER_DECISIONS.md](docs/delivery/OWNER_DECISIONS.md) and [docs/external-needs.md](docs/external-needs.md).

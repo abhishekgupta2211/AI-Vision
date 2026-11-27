@@ -5,10 +5,10 @@
 | 0001 | [uv workspace and package layout](0001-uv-workspace-and-package-layout.md) | Accepted |
 | 0002 | [Row-level security and tenant isolation](0002-row-level-security-and-tenant-isolation.md) | Accepted |
 | 0003 | [Opaque browser sessions](0003-opaque-browser-sessions.md) | Accepted |
-| 0004 | [Media server](0004-media-server.md) | Accepted |
-| 0005 | [Edge pump](0005-edge-pump.md) | Proposed: default chosen by spikes P0-6 and F-spikes |
+| 0004 | [Media server](0004-media-server.md) | Accepted (D-145, D-164); P0-3a fallback section Proposed, awaiting owner or lead acceptance |
+| 0005 | [Edge pump](0005-edge-pump.md) | Proposed: P0-6 recorded; default chosen at WP 4.0 (D-111), awaiting owner or lead acceptance |
 | 0006 | [No Redis; PostgreSQL jobs and outbox](0006-no-redis-postgresql-jobs-and-outbox.md) | Accepted |
-| 0007 | [AI runtime](0007-ai-runtime.md) | Proposed: backend chosen by benchmark P0-4 |
+| 0007 | [AI runtime](0007-ai-runtime.md) | Proposed: P0-4 recorded (OpenVINO preferred here); final at WP 6.2 / 6.5b |
 | 0008 | [Evidence object store](0008-evidence-object-store.md) | Accepted |
 | 0009 | [Sealed recorder credentials](0009-sealed-recorder-credentials.md) | Accepted |
 | 0010 | [Separate Super Admin application](0010-separate-super-admin-application.md) | Accepted |

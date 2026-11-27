@@ -1,0 +1,18 @@
+{
+  "id": "GOV-02",
+  "title": "Documents, status words and capacity model are honest and reproducible",
+  "status": "PARTIAL",
+  "level": "L1",
+  "commit": "18e0a8a",
+  "evaluated": "2026-11-27",
+  "simulated": [],
+  "artefacts": [
+    "tests/repo/test_repo.py",
+    "tests/repo/test_capacity.py",
+    "docs/phases/phase-0.md",
+    "PROJECT_STATUS.md",
+    "CHANGELOG.md"
+  ],
+  "notes": "G0-core part: 8 core documents present, updated at the close-out and tested (status headers, PROJECT_STATUS vs evidence, phase report headings); capacity model reproducible (T-SCL-56). G0-full part open: SCALABILITY_PLAN tables generated from model.json, price classes, node budgets, the 30-file T-SCL-55 full set.",
+  "by": "Phase 0 close-out (docs/phases/phase-0.md)"
+}

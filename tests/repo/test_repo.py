@@ -110,10 +110,10 @@ def test_installed_python_set_equals_lock() -> None:
 
 # --- secret scan over tracked files
 SECRET_PATTERNS = [r"-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----", r"AKIA[0-9A-Z]{16}", r"ghp_[A-Za-z0-9]{30,}", r"github_pat_[A-Za-z0-9_]{40,}",
-                   r"xox[baprs]-[A-Za-z0-9-]{10,}", r"rtsp://[^/\s:@]+:[^/\s@]+@", r"(?i)password\s*=\s*['\"][^'\"]{6,}['\"]"]
+                   r"xox[baprs]-[A-Za-z0-9-]{10,}", r"rtsps?://[^/\s:@]+:[^/\s@]+@", r"(?i)password\s*=\s*['\"][^'\"]{6,}['\"]"]
 
 
-PLACEHOLDER_PASSWORDS = {"ticket", "pass", "password", "p%40ss", "secret", "xxx", "changeme"}
+PLACEHOLDER_PASSWORDS = {"ticket", "token", "pass", "password", "p%40ss", "secret", "xxx", "changeme"}
 
 
 def test_no_secrets_in_tracked_files() -> None:
@@ -127,7 +127,7 @@ def test_no_secrets_in_tracked_files() -> None:
                 ctx = text[max(0, m.start() - 60): m.end() + 20]
                 if re.search(r"(?i)example|placeholder|pattern|never log|<redacted>|user:pass", ctx):
                     continue
-                cred = re.match(r"rtsp://([^/\s:@]+):([^/\s@]+)@", m.group(0))
+                cred = re.match(r"rtsps?://([^/\s:@]+):([^/\s@]+)@", m.group(0))
                 if cred and (cred.group(2).lower() in PLACEHOLDER_PASSWORDS or re.search(r"[…<>{}*$]", cred.group(2))
                              or re.search(r"(?i)not-the-password|wrong|invalid|bad-?pass", cred.group(2))):
                     continue  # documented placeholder such as rtsp://pub:ticket@ or rtsp://edgeread:…@
@@ -164,3 +164,59 @@ def test_evidence_statuses_respect_cap() -> None:
             assert st not in ("PASS-LOCAL", "PASS-REAL"), f"{f}: simulated run claims {st}"
         if st == "PASS-REAL":
             assert doc.get("operator_run_json"), f
+
+
+# --- close-out checks (Phase 0 review, 2026-11-27)
+def _text_files() -> list[Path]:
+    return [f for f in tracked_files() if f.is_file() and f.suffix.lower() not in {".png", ".woff2", ".onnx", ".zip"}]
+
+
+def test_no_user_profile_paths_or_account_name() -> None:
+    """Evidence and docs must not carry the Windows account name or a user-profile path (privacy, review R8-16)."""
+    import getpass
+    name = getpass.getuser().lower()
+    hits = []
+    for f in _text_files():
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        low = text.lower()
+        if re.search(r"(?i)c:[\\/]+users[\\/]+(?!public\b|default\b|<)[a-z0-9._-]+", text):
+            hits.append(f"{f.relative_to(ROOT)}: user-profile path")
+        if len(name) >= 3 and re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", low):
+            hits.append(f"{f.relative_to(ROOT)}: account name")
+    assert not hits, hits
+
+
+@pytest.mark.parametrize("rel", ["PROJECT_STATUS.md", "CHANGELOG.md"])
+def test_status_files_have_status_header(rel: str) -> None:
+    assert re.search(r"^> \*\*Status: ", (ROOT / rel).read_text(encoding="utf-8")[:400], re.M), rel
+
+
+def test_project_status_matches_row_evidence() -> None:
+    """The PROJECT_STATUS acceptance table must not claim more than the row evidence (GOV-02, review R8-02)."""
+    status = (ROOT / "PROJECT_STATUS.md").read_text(encoding="utf-8")
+    assert "no test has been run" not in status.lower() and "p0 not started" not in status.lower()
+    for row in ("GOV-01", "GOV-02", "GOV-04"):
+        ev = json.loads((ROOT / "docs" / "evidence" / row / "result.json").read_text(encoding="utf-8"))
+        line = next(ln for ln in status.splitlines() if ln.startswith(f"| {row} |"))
+        current = line.split("|")[6].strip()
+        assert current.startswith(ev["status"]), f"{row}: PROJECT_STATUS says {current!r}, evidence says {ev['status']}"
+
+
+PHASE_REPORT_HEADINGS = ["Implemented", "Files", "Database", "APIs", "Frontend", "Edge", "Media", "AI", "Tests run", "Test results",
+                         "Gates", "Known issues", "Hardware needs", "Cloud needs", "Next"]
+
+
+def test_phase0_report_has_15_headings() -> None:
+    text = (ROOT / "docs" / "phases" / "phase-0.md").read_text(encoding="utf-8")
+    heads = re.findall(r"^## \d+\. (.+)$", text, re.M)
+    assert [h.split(" (")[0] for h in heads] == PHASE_REPORT_HEADINGS, heads
+
+
+def test_spike_evidence_fallbacks_and_amendments() -> None:
+    """A FAIL spike names its fallback ADR; every amendment records who changed what (review R8-04, R8-18)."""
+    for f in (ROOT / "docs" / "evidence" / "spikes").glob("P0-*.json"):
+        doc = json.loads(f.read_text(encoding="utf-8-sig"))
+        if doc["status"] == "FAIL":
+            assert doc.get("fallback_adr") and (ROOT / doc["fallback_adr"]).exists(), f
+        for a in doc.get("amendments", []):
+            assert a.get("date") and a.get("by") and a.get("reason"), (f, a)

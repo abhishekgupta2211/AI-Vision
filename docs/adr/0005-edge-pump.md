@@ -1,6 +1,6 @@
 # ADR 0005: Edge pump
 
-- **Status:** Proposed: default chosen by spikes P0-6 and F-spikes
+- **Status:** Proposed: P0-6 outcome recorded 2026-11-27; the default is chosen at WP 4.0 (D-111, open item 'Default pump'), awaiting owner or lead acceptance
 - **Date:** 2026-11-26
 - **Source:** decision log entries below (the log is authoritative; this ADR records them for the repository history).
 
@@ -59,7 +59,7 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
 
 - **FFmpeg start-up cost.** The cloud path is ready 5.3-5.5 s after the edge starts (native 1.9-2.1 s). Its first 33-46 frames per path are up to 5.0 s stale; it is live 1.1-1.6 s after ready.
 - **FFmpeg's extra delay.** The pump adds about 100 ms over the native forward. Case A's unshaped baseline shows the same gap: 101 ms vs 0.7 ms p50.
-- **Failed proof: the link was harsher than rtt250.** The shaper's realised one-way delay was p50 137-138 ms (p5 115, p95 154-155 ms), above the 125 +- 10 ms bound, so the RTT was about 270 ms rather than 250 ms. The likely causes are in-order release biasing burst delay upward, plus Windows timer granularity. The proof stays failed, and the uplink cap was respected. Because the link was harsher than specified, the stability result holds for rtt250 too.
+- **Failed proof: the link was harsher than rtt250.** The shaper's realised one-way delay was p50 137-138 ms (p5 115, p95 154-155 ms), above the 125 +- 10 ms bound, so the RTT was about 270 ms rather than 250 ms. The likely causes are in-order release biasing burst delay upward, plus Windows timer granularity. The proof stays failed, and the uplink cap was respected. Because the link was harsher than specified, the stability result probably holds for rtt250 too, but that is an inference, not a measurement. **Fallback for the failed condition (Proposed):** the exact rtt250 case is re-measured in WP 4.5 (AC-17 includes a recorded rtt250 case) on the pump chosen at WP 4.0, after the shaper's in-order jitter model is corrected; or the owner waives the exact-rtt250 condition for G0-core. Until one of these is accepted, P0-6 stays FAIL and GOV-01 stays PARTIAL.
 
 **Which pump recovers better: the native forward.**
 
@@ -70,15 +70,13 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
 
 **Under a sustained throttle below bitrate, neither pump gives usable live video.** About 30 % of frames are lost and the delay is 7-35 s. This is a product problem, not a pump problem. The edge has to detect and report a degraded uplink: native "write queue is full" errors, edge "reader is too slow" discards, or rising frame age. One sub profile per camera (D-143) keeps the needed uplink low.
 
-### Proposed default for P4 (the decision log stays authoritative)
+### Proposed default for P4 (Proposed, 2026-11-27 close-out; consistent with ADR 0004 and D-111; the decision log stays authoritative)
 
-- **P4 loopback G4-core (WP 4.0): native forward with `destFingerprint`**, as D-111 already states. It recovers best and pins the dev-CA certificate. The P0-3a conditions apply:
+- **P4 loopback G4-core (WP 4.0): native forward with the dev-CA `destFingerprint`**, as D-111 states. It recovers best (0.55 s vs 8.7 s after a 30 s cut) and is the only pump that pins. The P0-3a conditions apply:
   - set the edge's `udpMaxPayloadSize` to at least the largest camera RTP packet plus 10;
-  - accept that every connection attempt first offers UDP and binds UDP on 0.0.0.0 and `::`. On this PC the existing inbound Block rules for `mediamtx.exe` already cover this.
-- **Keep the FFmpeg pump as the configured fallback.**
-  - It also meets G4: 8.7 s after a cut, inside the 20 s target, and it is TCP only.
-  - It is the choice for Windows edges where the native forward's UDP binds are not acceptable (P0-3a fallback in ADR 0004). There, the cloud's RTSPS endpoint needs a publicly trusted certificate, because schannel cannot pin.
-  - Its costs: about 8-9 s of extra recovery after a cut, about 100 ms of extra delay, about 5 s of stale frames at every (re)start, and an unbounded backlog under a sustained throttle.
+  - every connection attempt first offers UDP and binds UDP on 0.0.0.0 and `::`. **This needs an owner decision before WP 4.0.** The two inbound Block rules Windows created for `mediamtx.exe` during P0-3a are an accident, not a mitigation, and are not relied on here.
+- **Loopback fallback: the FFmpeg pump with `-tls_verify 0`, loopback only.** It is TCP only and meets G4 (8.7 s after a cut, inside the 20 s target). Its costs: about 8-9 s of extra recovery after a cut, about 100 ms of extra delay, about 5 s of stale frames at every (re)start, an unbounded backlog under a sustained throttle, and no server authentication. It is used if the owner does not accept the native forward's UDP binds.
+- **Production media TLS stays a P8 decision (F18):** MediaRelay or the native forward with a fingerprint from signed desired state (D-111). The FFmpeg pump is not a production option on Windows, because schannel can only trust the OS store (ADR 0004).
 - **Not settled here:**
   - real uplinks that drop packets;
   - the edge `writeQueueSize` tuning that sets how often the native forward resets under a throttle;

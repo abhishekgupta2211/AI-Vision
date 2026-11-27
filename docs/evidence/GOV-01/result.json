@@ -1,0 +1,27 @@
+{
+  "id": "GOV-01",
+  "title": "Spikes close unknowns or select a fallback",
+  "status": "PARTIAL",
+  "level": "L1",
+  "commit": "18e0a8a",
+  "evaluated": "2026-11-27",
+  "simulated": [
+    "mock recorder",
+    "loopback network",
+    "synthetic video and frames",
+    "spike web app"
+  ],
+  "artefacts": [
+    "docs/evidence/spikes/P0-1.json",
+    "P0-2.json",
+    "P0-3a.json",
+    "P0-3b.json",
+    "P0-4.json",
+    "P0-5.json",
+    "P0-6.json",
+    "P0-7.json",
+    "P0-8.json"
+  ],
+  "notes": "7 spikes pass at PASS-SIMULATED or PASS-LOCAL and P0-7 records its fact. P0-3a and P0-6 are FAIL with Proposed fallback ADRs (0004, 0005). The row becomes PASS-SIMULATED when the owner or lead accepts those fallbacks (OWNER_DECISIONS C-1, C-2).",
+  "by": "Phase 0 close-out (docs/phases/phase-0.md)"
+}

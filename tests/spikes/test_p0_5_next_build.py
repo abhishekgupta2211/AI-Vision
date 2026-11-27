@@ -23,7 +23,8 @@ from evidence import ROOT, Evidence
 WEB = ROOT / ".local" / "spikes" / "web"
 LOGS = ROOT / ".local" / "spikes" / "P0-5"
 NODE = shutil.which("node") or "node"
-EV = Evidence("P0-5", "How much RAM does a production Next.js build (TS 7, Tailwind 4, Biome) need on this 7.97 GB PC, and does TypeScript 7 work inside next build?")
+EV = Evidence("P0-5", "How much RAM does a production Next.js build (TS 7, Tailwind 4, Biome) need on this 7.97 GB PC, and does TypeScript 7 work inside next build?",
+              simulated=["web app: a 4-route spike app stands in for the product web app"])
 RESULTS: dict = {}
 
 
@@ -63,7 +64,7 @@ def measure(name: str, args: list[str], extra_env: dict | None = None, timeout: 
             p.kill()
         out.close()
     r = {"exit": p.returncode, "seconds": round(time.time() - t0, 1), "peak_tree_private_mb": round(peak / 1e6), "peak_processes": peak_procs,
-         "min_available_mb": round(min_avail / 1e6), "log": str((LOGS / f"{name}.log").relative_to(ROOT))}
+         "min_available_mb": round(min_avail / 1e6), "units": "MB = 10^6 bytes", "log": str((LOGS / f"{name}.log").relative_to(ROOT))}
     RESULTS[name] = r
     return r
 

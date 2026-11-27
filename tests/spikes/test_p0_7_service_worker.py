@@ -76,7 +76,9 @@ HOST_IPS: list[str] = []
 EV = Evidence("P0-7", "Does a push-only service worker register in the installed Microsoft Edge (headless, Playwright channel msedge, "
                       "temporary profile) on https://app.localhost:8443 served by Caddy 2.11.9 with a certificate from Caddy's local "
                       "development CA, which is never installed in any trust store: with ignore_https_errors=True, and with "
-                      "ignore_https_errors=False?")
+                      "ignore_https_errors=False?",
+              simulated=["web app: a static index.html + sw.js served by Caddy stands in for next start",
+                         "headless Edge stands in for a test window"])
 
 INDEX_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>aiv P0-7</title></head>

@@ -72,10 +72,17 @@ Enforced by the tests named in the decisions and the acceptance matrix. A change
 
 **Everything else is TCP only.** That covers the edge's sources pulling from the mock, the FFmpeg pump, ffprobe and the Python readers: every SETUP was `RTP/AVP/TCP`. In 1,199 psutil samples over 133 s, no process opened a UDP socket except the native-forward edge.
 
-### Fallback (proposed; the decision log stays authoritative, and P0-6 / ADR 0005 choose the pump)
+### Fallback (Proposed, 2026-11-27 close-out; needs owner or lead acceptance. The decision log stays authoritative: D-111 and the open item 'Default pump and production media TLS mode')
 
-- **Do not use the native forward on Windows edges.** The 1.21.4 native forward breaks the "TCP only, loopback only" rule there. Until a MediaMTX version offers a TCP-only forward destination (a new version needs approval), the edge-to-cloud leg uses the FFmpeg pump (`runOnAvailable`, `-rtsp_transport tcp -an -c copy`) to RTSPS.
-- **Give the cloud a publicly trusted certificate.** schannel cannot pin a self-signed certificate, so the cloud's RTSPS endpoint needs a certificate the edge's Windows store already trusts: a public CA for the cloud host name. FFmpeg's default verification then authenticates it. `-tls_verify 0` is acceptable only in the loopback simulation.
+P0-3a showed that neither pump meets every rule on a Windows edge as tested:
+
+- the 1.21.4 native forward pins the cloud certificate (D-111 production rule) but is not TCP-only: it offers UDP first and binds UDP sockets on all interfaces;
+- the FFmpeg pump is TCP-only but cannot pin: its schannel TLS ignores `-ca_file`, has no fingerprint option and only trusts the Windows store. D-111 forbids trusting the OS store for production media TLS (RK-49: TLS inspection would go undetected), so the FFmpeg pump with default verification is **not** a production option.
+
+The fallback that lets P0-3a count toward G0-core is therefore split by environment:
+
+- **Loopback G4-core on this PC (WP 4.0).** D-111 stands: native forward with the dev-CA `destFingerprint`, with the P0-3a conditions below. Its UDP binds on 0.0.0.0 and `::` need an explicit owner decision before WP 4.0: accept them (the two firewall rules Windows created are an accident, not a control, and should be removed by an administrator), or use the **FFmpeg pump with `-tls_verify 0`, loopback only**, as the loopback fallback. P0-6 measured that fallback inside the G4 recovery criterion (8.7 s after a 30 s cut).
+- **Production edges (P8, F18).** MediaRelay (bundled roots + host check) or the native forward with a fingerprint from signed desired state, as D-111 says. P0-3a adds one requirement for the native-forward option: the UDP binds must be acceptable on the customer LAN, or a MediaMTX version with a TCP-only forward destination must be approved. The FFmpeg pump stays a loopback-only tool.
 - **Where the native forward is still used** (the P0-6 comparison, or a non-Windows edge):
   - set the edge's `udpMaxPayloadSize` to at least the largest camera RTP packet plus 10;
   - run it only where binding UDP on all interfaces is harmless.

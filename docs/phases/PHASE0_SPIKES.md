@@ -1,6 +1,6 @@
 # Phase 0 spikes: specification and run rules
 
-> **Status: IN PROGRESS.** These are the executable specifications for WP 0.3 and WP 0.4. Spike code is throwaway and lives in `.local\spikes\<id>\` (git-ignored). The main script of each spike is also copied to `docs\evidence\spikes\<id>\` so the evidence can be reproduced.
+> **Status: DONE 2026-11-27** (results in docs/phases/phase-0.md; P0-3a and P0-6 FAIL with Proposed fallback ADRs). Rule deviation: P0-3a caused two Windows firewall rules (see the No system changes rule below and docs/external-needs.md). These are the executable specifications for WP 0.3 and WP 0.4. Spike code is throwaway and lives in `.local\spikes\<id>\` (git-ignored). The main script of each spike is also copied to `docs\evidence\spikes\<id>\` so the evidence can be reproduced.
 
 ## 1. Rules for every spike (owner approval, commit 7ef947b)
 

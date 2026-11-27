@@ -6,6 +6,8 @@
 
 ## 1. Critical path to M1-SIM
 
+> Size and heavy minutes per work package, summed per gate, are in [WORKPACKAGES.md](delivery/WORKPACKAGES.md) (section 'Per-gate sums', filled at the P0 close-out on 2026-11-27): G0-core..G7-core is about 812 agent-hours and 1,327 heavy-lock minutes [E]. The owner's time-box check uses these sums.
+
 **M1-SIM = G0-core…G7-core, plus matrix row M1-SIM.** The brief milestone is claimed only by **M1-REAL** (G9-core). G8-core is a safety regression before close-out.
 
 **Work package order:**

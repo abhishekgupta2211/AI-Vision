@@ -445,3 +445,37 @@ Automated cross-reference checks over every generated document (archived inputs 
 By design, 8 later-phase work packages (P9-P11b) have no core/full class yet; the split is decided at phase entry and listed under `unclassified_work_packages` in gates.yaml.
 
 Not covered by the automated checks: semantic agreement of every prose sentence with every decision beyond identifiers. That was covered by the verifier pass of the design workflow (section 4) and the targeted fixes in section 5.
+
+## 8. Phase 0 close-out review (2026-11-27)
+
+Independent read-only review after the last spike (workflow p0-closeout-review, 3 reviewers: evidence integrity, G0 gate table, security and footprint). The reviewers re-derived the headline numbers from raw data (P0-4 p50/p95, P0-8 frame-age p95 0.63 s over 1,792 frames, P0-6 teardown counts, every peak and minimum-memory figure) and found them correct; they found no secret in any tracked file or in the 21 commits, and an installed set identical to the approved manifest. Verdicts: G0-core NOT MET as delivered, G0-full NOT MET. Findings and resolutions:
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| R8-01 | blocker | WORKPACKAGES Size and Heavy-min TBD in all 75 rows | Fixed: filled by `scripts/py/fill_wp_sizes.py` (estimates; P0 heavy minutes measured) with per-gate sums; time-box check is owner decision C-7 |
+| R8-02 | blocker | Core status documents still said 'not started' | Fixed: PROJECT_STATUS, CHANGELOG, PHASE0_CHECKLIST, PHASE0_SPIKES, docs/evidence/README, external-needs updated; repo test now compares PROJECT_STATUS with the evidence |
+| R8-03 | blocker | ADR 0004 fallback and ADR 0005 default contradicted each other and D-111; firewall rules cited as a mitigation | Fixed: both rewritten as Proposed and consistent with D-111; the rules are called an accident; acceptance is owner decision C-1 / C-4 |
+| R8-04 | major | P0-3a and P0-6 record FAIL, so a mechanical GOV-01 roll-up cannot pass | Fixed in part: evidence carries `fallback_adr` and `g0_rule`; status stays FAIL until the owner accepts the fallbacks (C-1, C-2); GOV-01 result.json is PARTIAL |
+| R8-05 | major | Lasting firewall change missing from P0-3a evidence and not tracked | Fixed: recorded in P0-3a.json (creation time, cause, removal), P0-6 observation, external-needs row, owner decision C-5 |
+| R8-06 | major | No row-level evidence; GOV-04 best status conflicts with D-238 | Fixed: docs/evidence/GOV-01, GOV-02, GOV-04 result.json; best status corrected to PASS-SIMULATED in ACCEPTANCE_MATRIX and TESTING_STRATEGY (D-238 applied) |
+| R8-07 | major | T-SCL-55 full-set test missing; core-subset test cannot detect dishonest documents | Fixed in part: status headers on PROJECT_STATUS and CHANGELOG, PROJECT_STATUS-vs-evidence test, phase report heading test; the 30-file full set is G0-full and stays open |
+| R8-08 | major | Capacity model covers only part of WP 0.5 | Fixed in part: bf16 sensitivity row and measured PC values (tag M with evidence); node budgets, price classes and generated SCALABILITY_PLAN tables stay open (G0-full) |
+| R8-09 | major | P0-6 rtt250 extrapolated, not measured | Owner decision C-2 (re-measure in WP 4.5 or waive); ADR 0005 now calls the extrapolation an inference |
+| R8-10 | major | P0 part of CAP-01 (B4 / T-SCL-63 first run) missing | Deferred: P0-4 is the P0 stand-in (p50/p95 at 1/2/4 threads); the 10 min sustained 1/2/4-stream B4 run moves to WP 6.2 (benchmark harness); recorded in phase-0.md |
+| R8-11 | major | No Phase 0 report | Fixed: docs/phases/phase-0.md (15 headings) |
+| R8-12 | major | P0-5 and P0-7 claimed PASS-LOCAL despite stand-in apps | Fixed: stand-ins declared, statuses capped to PASS-SIMULATED (evidence and tests) |
+| R8-13 | major | GOV-04 passed on a lighter, changed Profile M | Fixed: four deviations stated in P0-8.json and ram.json; acceptance is owner decision C-3 |
+| R8-14 | major | pnpm 11 ignored the npm_config_* redirect and wrote %LOCALAPPDATA%\pnpm-state | Fixed for the future: pnpm's own config names and XDG_STATE_HOME set (pnpm now resolves its state dir inside the project; not re-proven with an install); Audit.ps1 checks it; deleting the file is owner decision C-6 |
+| R8-15 | major | No committed record of the owner approval | Fixed: docs/delivery/APPROVALS.md with the SHA-256 of the approved files and the bootstrap deviations |
+| R8-16 | minor | Windows account name in P0-1.json | Fixed: removed from the evidence and from the test; repo test fails on user-profile paths and the account name |
+| R8-17 | minor | Guard evidence PASS-LOCAL although readings were injected | Fixed: simulated[] declared, capped to PASS-SIMULATED (evidence and Guard.Tests.ps1); the real 480 s lock wait stays PASS-LOCAL |
+| R8-18 | minor | P0-8 evidence hand-patched after the run | Fixed: the patch is recorded in an `amendments` entry; all close-out edits go through a committed script |
+| R8-19 | minor | Secret scan misses rtsps:// | Fixed: pattern `rtsps?://` |
+| R8-20 | minor | Audit compare silently skipped missing protected keys | Fixed: a missing protected key now fails the compare |
+| R8-21 | minor | P0-3b tested WHEP on a direct pull, not the forwarded path; Edge memory label | Fixed: recorded in P0-3b.json; forwarded-path WHEP is covered only by P0-8 |
+| R8-22 | minor | P0-8 three different peak figures | Fixed: one peak definition (1,194.7 MB, heavy-lock sampler, whole run) |
+| R8-23 | minor | P0-5 decimal MB and implausible tool peaks | Fixed: units stated, tool-peak caveat recorded |
+| R8-24 | minor | P0-1 and P0-5 empty resource blocks; P0-2 note and the 0.109 s figure | Fixed: run records linked; P0-2 note corrected; the untraceable 0.109 s figure withdrawn from ADR 0014 |
+| R8-25 | minor | Exploration scripts git-ignored; evidence not reproducible from the repo alone | Open: recorded as a known issue; exploration claims are marked 'not evidence' in the files |
+| R8-26 | minor | Doctor checks wheels and npm by name and version only; gh uses the owner's login | Open: recorded as known issues for P1 tooling (WP 1.3) |
+| R8-27 | minor | Local residue: spike secrets and the Caddy dev CA keys under .local | Open: git-ignored and never committed; an `aiv clean phase0` step is proposed for P1 (WP 1.3) |

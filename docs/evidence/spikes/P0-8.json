@@ -1527,7 +1527,8 @@
         "msedge": 1,
         "total": 811
       }
-    }
+    },
+    "peak_definition": "Single peak figure for GOV-04: 1,194.7 MB private = heavy-lock sampler, whole pytest process tree incl. PostgreSQL, whole run incl. start-up. The 1,125.1 MB (ram.json total.peak_private_mb) is the per-sample sum over named components inside the 600 s window; the 1,174.2 MB series point is a start-up transient before the window."
   },
   "resource": {
     "runs": [
@@ -1550,5 +1551,35 @@
   },
   "verdict": "Profile M ran together for 600 s on this PC and met GOV-04: frame age p50/p95/max 0.381/0.629/1.185 s over 1792 inferred frames; minimum available memory 589 MB in the window; peak simultaneous private memory of the whole stack 1125.1 MB. All parts stayed up, tenant isolation held on every API answer, the Edge WHEP tile kept playing, every listener stayed on loopback and no firewall rule was added.",
   "adr": "docs/adr/0007-ai-runtime.md",
-  "notes": "Topology and settings: module docstring of tests/spikes/test_p0_8_footprint.py. Mock recorder = the P0-2 alwaysAvailableFile MediaMTX (ADR 0014; the spec row's 'inner MediaMTX + FFmpeg source' variant would add one MediaMTX and one FFmpeg). Main stream 101 (640x360, ~500 kb/s) is forwarded, decoded by the AI stand-in and shown in the WHEP tile (D-143's default is the sub stream, so this is the heavier case). Edge to cloud uses the FFmpeg pump (runOnAvailable, -rtsp_transport tcp -an -c copy, RTSPS with -tls_verify 0), never the native forward (P0-3a: it binds UDP on all interfaces). The cloud authenticates every RTSP/RTSPS/WHEP client through the agent stand-in (hook stub process on 127.0.0.1:8020; counts in measurements.agent_hook_stats). The AI stand-in runs with OPENBLAS_NUM_THREADS=1 (numpy's default OpenBLAS pool commits ~225 MB private for nothing, P0-4); FFmpeg decodes with -fflags nobuffer -flags low_delay -threads 1 and pipes every decoded frame, and the stand-in samples 3 fps itself: the spec row's wording (FFmpeg producing 3 fps) was tried first, but FFmpeg 9's fps filter holds ~3 frames (~300 ms) and FFmpeg's default frame threading another ~1.1 s (measurements.ai_sampling.exploration, with the full-stack smoke result of the literal variant: p95 1.176 s). Inference still runs at 3 fps. pytest never imports numpy. The Edge tile uses whep_client.HARDENED_SWITCHES/FEATURES (ADR 0004). Caddy runs with 'caddy run' (never start/trust), XDG_DATA_HOME/XDG_CONFIG_HOME under .local, local_certs, skip_install_trust, persist_config off, default_bind 127.0.0.1 ::1, protocols h1 h2, admin 127.0.0.1:2019; clients verify against Caddy's root file (measurements.api_loop.tls). PostgreSQL is not a child of pytest (pg_ctl detaches it), so the heavy lock's process-tree peak misses it; measurements.memory includes it. Reference timestamps come from Python reader threads (pytest) and the AI process; thread scheduling adds a few ms of noise (the hop split shows minima of about -3 ms), negligible against the 1.0 s bound. Inference inside the full stack is slower than isolated (P0-4) because of CPU contention with the stack and with the other programs running on the PC (measurements.background_at_start). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-8 and scrubbed (with their Basic encodings) from this file; this PC's own LAN/IPv6 addresses are redacted. All processes were stopped after the run (measurements.cleanup)."
+  "notes": "Topology and settings: module docstring of tests/spikes/test_p0_8_footprint.py. Mock recorder = the P0-2 alwaysAvailableFile MediaMTX (ADR 0014; the spec row's 'inner MediaMTX + FFmpeg source' variant would add one MediaMTX and one FFmpeg). Main stream 101 (640x360, ~500 kb/s) is forwarded, decoded by the AI stand-in and shown in the WHEP tile (D-143's default is the sub stream, so this is the heavier case). Edge to cloud uses the FFmpeg pump (runOnAvailable, -rtsp_transport tcp -an -c copy, RTSPS with -tls_verify 0), never the native forward (P0-3a: it binds UDP on all interfaces). The cloud authenticates every RTSP/RTSPS/WHEP client through the agent stand-in (hook stub process on 127.0.0.1:8020; counts in measurements.agent_hook_stats). The AI stand-in runs with OPENBLAS_NUM_THREADS=1 (numpy's default OpenBLAS pool commits ~225 MB private for nothing, P0-4); FFmpeg decodes with -fflags nobuffer -flags low_delay -threads 1 and pipes every decoded frame, and the stand-in samples 3 fps itself: the spec row's wording (FFmpeg producing 3 fps) was tried first, but FFmpeg 9's fps filter holds ~3 frames (~300 ms) and FFmpeg's default frame threading another ~1.1 s (measurements.ai_sampling.exploration, with the full-stack smoke result of the literal variant: p95 1.176 s). Inference still runs at 3 fps. pytest never imports numpy. The Edge tile uses whep_client.HARDENED_SWITCHES/FEATURES (ADR 0004). Caddy runs with 'caddy run' (never start/trust), XDG_DATA_HOME/XDG_CONFIG_HOME under .local, local_certs, skip_install_trust, persist_config off, default_bind 127.0.0.1 ::1, protocols h1 h2, admin 127.0.0.1:2019; clients verify against Caddy's root file (measurements.api_loop.tls). PostgreSQL is not a child of pytest (pg_ctl detaches it), so the heavy lock's process-tree peak misses it; measurements.memory includes it. Reference timestamps come from Python reader threads (pytest) and the AI process; thread scheduling adds a few ms of noise (the hop split shows minima of about -3 ms), negligible against the 1.0 s bound. Inference inside the full stack is slower than isolated (P0-4) because of CPU contention with the stack and with the other programs running on the PC (measurements.background_at_start). Passwords are random per run, kept only in git-ignored .local\\spikes\\P0-8 and scrubbed (with their Basic encodings) from this file; this PC's own LAN/IPv6 addresses are redacted. All processes were stopped after the run (measurements.cleanup).",
+  "deviations": [
+    "Mock recorder variant: the run used the alwaysAvailableFile mock (one MediaMTX, no FFmpeg source) instead of the spec's inner MediaMTX + FFmpeg source; the spec variant would add one MediaMTX and one FFmpeg (roughly 70 + 20 MB by the measured per-component figures), which was not measured.",
+    "AI sampling method: the spec-literal AI stand-in (FFmpeg fps=3 filter) failed the frame-age criterion in the full-stack smoke (.local/runs/P0-8-smoke-20261127T080354Z.json: p95 1.176 s, max 1.866 s). The method was then changed to pipe all 10 fps and sample 3 fps in Python, and that change turned the FAIL into the PASS. Owner acceptance of the method change is requested.",
+    "Background load: the owner's Chrome was open during the run (13 chrome.exe processes, 1,067 MB private at start), so the available-memory margin was measured under extra load.",
+    "Pump: the FFmpeg pump was used on the edge, not the native forward."
+  ],
+  "amendments": [
+    {
+      "id": "P0-8-handpatch-2026-11-27",
+      "date": "2026-11-27",
+      "by": "one-off script (not committed)",
+      "reason": "recorded retroactively: after the run a one-off script added the notes paragraph on timestamp noise and contention, and set adr to docs/adr/0007-ai-runtime.md",
+      "fields": [
+        "notes",
+        "adr"
+      ]
+    },
+    {
+      "id": "P0-8-closeout",
+      "date": "2026-11-27",
+      "by": "scripts/py/amend_p0_evidence.py",
+      "reason": "state deviations and one peak definition; record the earlier hand patch",
+      "fields": [
+        "deviations",
+        "measurements.peak_definition"
+      ],
+      "status_before": "PASS-SIMULATED",
+      "status_after": "PASS-SIMULATED"
+    }
+  ]
 }

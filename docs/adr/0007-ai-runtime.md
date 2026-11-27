@@ -1,6 +1,6 @@
 # ADR 0007: AI runtime
 
-- **Status:** Proposed: backend chosen by benchmark P0-4
+- **Status:** Proposed: P0-4 benchmark recorded 2026-11-27 (OpenVINO preferred on this PC); final choice by the P6 evaluation rows (WP 6.2, WP 6.5b)
 - **Date:** 2026-11-26
 - **Source:** decision log entries below (the log is authoritative; this ADR records them for the repository history).
 
