@@ -159,6 +159,9 @@ async def revoke_edge(edge_id: uuid.UUID, request: Request, p: Principal = Depen
         row = await conn.fetchrow(f"""UPDATE app.edge_devices SET status = 'revoked', revoked_at = now(), revoked_reason = 'user'
                                       WHERE id = $1 RETURNING {EDGE_COLS}""", edge_id)
         # recorders served by the device lose their edge; forwarding stops for their cameras
+        await conn.execute("""UPDATE app.viewer_sessions v SET ended_at = now(), end_reason = 'access_lost'
+                              FROM app.camera_channels c JOIN app.recorders r ON r.tenant_id = c.tenant_id AND r.id = c.recorder_id
+                              WHERE v.camera_id = c.id AND v.tenant_id = c.tenant_id AND r.edge_device_id = $1 AND v.ended_at IS NULL""", edge_id)
         await conn.execute("UPDATE app.recorders SET edge_device_id = NULL, status = 'unknown', updated_at = now() WHERE edge_device_id = $1", edge_id)
         await audit.record(conn, tenant_id=p.tenant_id, actor_kind="user", actor_id=p.user_id, action="edge.revoked",
                            target_type="edge", target_id=edge_id, ip=client_ip(request))
@@ -226,6 +229,9 @@ async def update_camera(camera_id: uuid.UUID, body: CameraPatch, request: Reques
         cols = list(changes)
         sets = ", ".join(f"{c} = ${i + 2}" for i, c in enumerate(cols))
         await conn.execute(f"UPDATE app.camera_channels SET {sets}, updated_at = now() WHERE id = $1", camera_id, *[changes[c] for c in cols])
+        if changes.get("forwarding_enabled") is False:  # MediaRevocation: open viewers lose the stream (D-028)
+            await conn.execute("""UPDATE app.viewer_sessions SET ended_at = now(), end_reason = 'forwarding_off'
+                                  WHERE camera_id = $1 AND ended_at IS NULL""", camera_id)
         await audit.record(conn, tenant_id=p.tenant_id, actor_kind="user", actor_id=p.user_id, action="camera.updated",
                            target_type="camera", target_id=camera_id, details=changes, ip=client_ip(request))
         return await load_camera(conn, p, camera_id)

@@ -98,36 +98,4 @@ def new_match_code() -> str:
     return f"{secrets.randbelow(10**6):06d}"
 
 
-class TokenError(Exception):
-    pass
-
-
-def sign(claims: dict, key: bytes, *, typ: str) -> str:
-    header = {"alg": "HS256", "typ": typ}
-    h = _b64(json.dumps(header, separators=(",", ":")).encode())
-    p = _b64(json.dumps(claims, separators=(",", ":"), default=str).encode())
-    sig = hmac.new(key, f"{h}.{p}".encode("ascii"), hashlib.sha256).digest()
-    return f"{h}.{p}.{_b64(sig)}"
-
-
-def verify(token: str, key: bytes, *, typ: str, aud: str, now: float | None = None, leeway: int = 5) -> dict:
-    try:
-        h, p, s = token.split(".")
-        header = json.loads(_unb64(h))
-        claims = json.loads(_unb64(p))
-        sig = _unb64(s)
-    except (ValueError, json.JSONDecodeError) as exc:
-        raise TokenError("malformed") from exc
-    if header.get("alg") != "HS256" or header.get("typ") != typ:
-        raise TokenError("wrong type")
-    expect = hmac.new(key, f"{h}.{p}".encode("ascii"), hashlib.sha256).digest()
-    if not hmac.compare_digest(sig, expect):
-        raise TokenError("bad signature")
-    t = time.time() if now is None else now
-    if claims.get("aud") != aud:
-        raise TokenError("wrong audience")
-    if not isinstance(claims.get("exp"), (int, float)) or claims["exp"] < t - leeway:
-        raise TokenError("expired")
-    if isinstance(claims.get("nbf"), (int, float)) and claims["nbf"] > t + leeway:
-        raise TokenError("not yet valid")
-    return claims
+from aivision_contracts.tokens import TokenError, sign, sign_compact, verify, verify_compact  # noqa: E402,F401  (shared with the media agent)

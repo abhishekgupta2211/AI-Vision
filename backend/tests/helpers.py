@@ -19,8 +19,9 @@ def last_token(mailer, to: str) -> str:
 
 
 def register_tenant(make_client, mailer, *, company: str | None = None, email: str | None = None, region: str = "in-mum"):
-    """Returns (client with session cookie, session json)."""
-    c = make_client()
+    """Returns (client with session cookie, session json). Each tenant gets its own client IP, so the per-IP
+    registration rate limit (20 per hour) is not hit by the test suite itself."""
+    c = make_client(client_ip=f"10.{secrets.randbelow(250)}.{secrets.randbelow(250)}.{1 + secrets.randbelow(250)}")
     email = email or f"owner-{secrets.token_hex(4)}@example.com"
     company = company or f"Company {secrets.token_hex(3)}"
     r = run(c.post("/api/v1/auth/register", json={"email": email, "company_name": company, "country": "IN", "home_region": region}))

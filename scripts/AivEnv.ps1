@@ -37,7 +37,8 @@ function Initialize-AivEnvironment {
     $env:npm_config_registry = 'https://registry.npmjs.org/'
     $env:npm_config_update_notifier = 'false'
     # pnpm 11 ignored the npm_config_* state redirect in Phase 0 (it wrote %LOCALAPPDATA%\pnpm-state); also set its own names and XDG_STATE_HOME
-    $env:pnpm_config_store_dir = $env:npm_config_store_dir
+    # pnpm 11 keeps its content store under XDG_DATA_HOME (where the approved 50 packages were installed in Phase 0)
+    $env:pnpm_config_store_dir = Join-Path $local 'xdg-data\pnpm\store'
     $env:pnpm_config_cache_dir = $env:npm_config_cache_dir
     $env:pnpm_config_state_dir = $env:npm_config_state_dir
     $env:pnpm_config_update_notifier = 'false'

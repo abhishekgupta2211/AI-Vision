@@ -1,1 +1,1 @@
-"""aivision_media_agent: Phase 0 stub. Media agent beside MediaMTX: tickets, revocation, status (built from P4). Not implemented."""
+"""Media agent: MediaMTX auth hook, sync with the internal API, revocation kicks (database-less)."""

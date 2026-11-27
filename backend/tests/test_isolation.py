@@ -41,9 +41,12 @@ def two_tenants(app_ctx):
     create_site(b, "B HQ")
     objs = _pair_edge(a, make(), site_a["id"])
     pending = run(a.post(f"/api/v1/sites/{site_a['id']}/edge-pairing-codes")).json()
+    assert run(a.patch(f"/api/v1/cameras/{objs['camera_id']}", json={"forwarding_enabled": True})).status_code == 200
+    viewer = run(a.post(f"/api/v1/cameras/{objs['camera_id']}/viewer-sessions")).json()
     return {"a": a, "b": b, "sa": sa, "sb": sb, "make": make,
             "ids": {"site_id": site_a["id"], "edge_id": objs["edge_id"], "recorder_id": objs["recorder_id"],
-                    "camera_id": objs["camera_id"], "pairing_id": pending["pairing_id"]}, "token": objs["token"]}
+                    "camera_id": objs["camera_id"], "pairing_id": pending["pairing_id"],
+                    "viewer_session_id": viewer["viewer_session_id"]}, "token": objs["token"]}
 
 
 def _api_routes(app):

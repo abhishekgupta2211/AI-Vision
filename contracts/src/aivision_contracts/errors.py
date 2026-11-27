@@ -30,6 +30,7 @@ ERRORS: dict[str, ErrorSpec] = {
     "rate_limited": ErrorSpec(429, "Too many attempts. Wait and try again."),
     "site_not_empty": ErrorSpec(409, "Remove the edge devices and recorders of this site first."),
     "ticket_invalid": ErrorSpec(403, "The media ticket is not valid."),
+    "forwarding_off": ErrorSpec(409, "Live view needs forwarding to be switched on for this camera."),
     "internal_error": ErrorSpec(500, "Something went wrong. Try again."),
 }
 
