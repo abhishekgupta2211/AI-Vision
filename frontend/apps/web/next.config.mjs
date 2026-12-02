@@ -15,7 +15,7 @@ function origin(name, fallback) {
   return value;
 }
 
-const apiOrigin = origin("AIV_API_ORIGIN", "http://127.0.0.1:8100");
+const apiOrigin = origin("AIV_API_ORIGIN", "http://127.0.0.1:8000");
 const cpus = process.env.AIV_NEXT_CPUS ? Number(process.env.AIV_NEXT_CPUS) : undefined;
 
 const securityHeaders = [

@@ -1,7 +1,7 @@
 """Fixtures for the customer web app end-to-end tests.
 
 The stack is real and local: PostgreSQL dev cluster (a throwaway database per run, migrated from empty), the tenant API
-(uvicorn) on 127.0.0.1:8100 and the production Next build (`next start`) on 127.0.0.1:3100, opened in Microsoft Edge
+(uvicorn) on 127.0.0.1:8000 and the production Next build (`next start`) on 127.0.0.1:3100, opened in Microsoft Edge
 (Playwright channel msedge, headless) at http://localhost:3100 so the __Host- session cookie and the CSRF origin check
 work as in production. Every process is started with stdin=DEVNULL and output to log files under .local/e2e/web, and
 every process and the database are removed at the end.
@@ -37,7 +37,7 @@ PY = ROOT / ".local" / ".venv" / "Scripts" / "python.exe"
 RUN_ID = time.strftime("%Y%m%dT%H%M%S") + "-" + secrets.token_hex(2)
 LOGS = ROOT / ".local" / "e2e" / "web" / RUN_ID
 MAIL_DIR = ROOT / ".local" / "mail-web" / RUN_ID
-API_PORT, WEB_PORT = 8100, 3100
+API_PORT, WEB_PORT = 8000, 3100
 API = f"http://127.0.0.1:{API_PORT}"
 APP_ORIGIN = f"http://localhost:{WEB_PORT}"
 

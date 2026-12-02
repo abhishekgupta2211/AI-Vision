@@ -18,7 +18,7 @@ API; nothing is mocked.
 
 The browser only talks to this origin.
 
-- `/api/*` is rewritten (`next.config.mjs`) to the tenant API (`AIV_API_ORIGIN`, default `http://127.0.0.1:8100`), so
+- `/api/*` is rewritten (`next.config.mjs`) to the tenant API (`AIV_API_ORIGIN`, default `http://127.0.0.1:8000`), so
   the `__Host-aiv_sid` cookie and the `X-AIV-Request: 1` CSRF header work unchanged. It is read when the config loads,
   so set it before `next build` when you use `next start`.
 - `/media/<path>/whep` (POST, the offer) and `/media/<path>/whep/<session>` (PATCH, DELETE) are route handlers
@@ -34,7 +34,7 @@ API (dev cluster running, see `backend/`):
 ```
 PYTHONPATH="D:/AI Vision/contracts/src;D:/AI Vision/backend/src" AIV_ENV=dev AIV_PUBLIC_APP_ORIGIN=http://localhost:3100 \
   AIV_MAIL_DIR="D:/AI Vision/.local/mail-web" "D:/AI Vision/.local/.venv/Scripts/python.exe" \
-  -m uvicorn --factory aivision_backend.api.app:create_app --host 127.0.0.1 --port 8100
+  -m uvicorn --factory aivision_backend.api.app:create_app --host 127.0.0.1 --port 8000
 ```
 
 Web app, opened at http://localhost:3100 (not 127.0.0.1, because the API checks the Origin):
