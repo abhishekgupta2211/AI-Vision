@@ -70,6 +70,24 @@ export function CamerasIcon(p: IconProps) {
   );
 }
 
+export function EventsIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.5 2.8 19.5h18.4L12 3.5Z" />
+      <path d="M12 10v4.5M12 17.2v.1" />
+    </Svg>
+  );
+}
+
+export function BellIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15l1.5-2Z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </Svg>
+  );
+}
+
 export function MenuIcon(p: IconProps) {
   return (
     <Svg {...p}>
@@ -104,5 +122,7 @@ export function NavGlyph({ icon, className }: { icon: NavIcon; className?: strin
       return <EdgesIcon className={className} />;
     case "cameras":
       return <CamerasIcon className={className} />;
+    case "events":
+      return <EventsIcon className={className} />;
   }
 }

@@ -1,9 +1,12 @@
-"""Unit checks of the web app's security-relevant pure helpers, without a browser or a server.
+"""Unit checks of the web app's pure helpers, without a browser or a server.
 
 web_units/lib_checks.mjs runs the TypeScript sources of frontend/apps/web/lib directly with the installed Node
 (type stripping): safeNext (the login next= target never leaves the site, whatever dot segments, encodings,
 backslashes or control characters it holds), whepResourceUrl (the view ticket is only sent to the WHEP endpoint's own
-origin) and lib/clock.ts (server time from the API's Date header). No stack is needed, so this also runs on its own:
+origin), lib/clock.ts (server time from the API's Date header), lib/events.ts (the events list refresh never leaves a
+gap or a stale row, the exact paging cursor, microsecond ordering), the request timeout of background polls, and
+lib/zone.ts (crossing edges refused as the backend does, "Add point" always gives a valid zone). No stack is needed, so
+this also runs on its own:
   .local\\.venv\\Scripts\\python.exe -m pytest tests\\e2e\\test_web_units.py -q
 """
 from __future__ import annotations

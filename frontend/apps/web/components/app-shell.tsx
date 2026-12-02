@@ -8,6 +8,7 @@ import { ROLE_LABELS } from "@/lib/format";
 import { isActive, NAV_ITEMS } from "@/lib/nav";
 import { useSession } from "@/lib/session";
 import { BrandMark, CloseIcon, MenuIcon, NavGlyph, SignOutIcon } from "./icons";
+import { NotificationBell } from "./notification-bell";
 import { Alert, Button, cx, Spinner } from "./ui";
 
 function Brand() {
@@ -91,7 +92,7 @@ const DESKTOP_QUERY = "(min-width: 64rem)";
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, signOut } = useSession();
+  const { session, signOut, can } = useSession();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -256,6 +257,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </p>
             <p className="hidden truncate text-xs text-ink/60 sm:block">{session.user.email}</p>
           </div>
+          {can("notification.read") ? <NotificationBell /> : null}
           <UserMenu busy={signingOut} onSignOut={doSignOut} />
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">

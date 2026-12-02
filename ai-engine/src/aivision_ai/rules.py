@@ -1,9 +1,12 @@
 """Zone geometry and the episode rule engine (AI-B12.6, AI-B13.7, D-174, D-200).
 
 Zones are polygons in 0..1 of the coded frame (origin top-left). A person is inside when the bottom-centre of the box
-is inside. An episode starts at the first qualifying frame, becomes an event once it has lasted min_duration (gaps up
-to GAP_TOLERANCE_S are bridged), ends after END_AFTER_S without a hit, and a new event for the same camera and rule is
-suppressed during the cooldown.
+(Detection.foot) is inside, by the even-odd rule; that point is first kept inside the frame (foot_in_frame), so a person
+cut off at the edge of the picture counts for a zone drawn to that edge. A zone limits both modules: with one, only
+people inside it qualify. Restricted zone intrusion never runs without a zone (the API requires one when it is on);
+person detection without a zone looks at the whole frame. An episode starts at the first qualifying frame, becomes an
+event once it has lasted min_duration (gaps up to GAP_TOLERANCE_S are bridged), ends after END_AFTER_S without a hit,
+and a new event for the same camera and rule is suppressed during the cooldown.
 """
 from __future__ import annotations
 
@@ -11,6 +14,8 @@ from dataclasses import dataclass, field
 
 GAP_TOLERANCE_S = 1.0
 END_AFTER_S = 3.0
+# just inside the bottom and right frame edges, which point_in_polygon counts as outside a zone drawn along them
+_IN_FRAME_MAX = 1.0 - 1e-9
 
 
 def point_in_polygon(x: float, y: float, poly: list[list[float]]) -> bool:
@@ -24,6 +29,18 @@ def point_in_polygon(x: float, y: float, poly: list[list[float]]) -> bool:
             inside = not inside
         j = i
     return inside
+
+
+def foot_in_frame(d, width: int, height: int) -> tuple[float, float]:
+    """The detection's foot point in 0..1 of the frame, kept inside the frame.
+
+    Boxes are not clipped to the frame (detector.postprocess), so a person cut off at the bottom or a side of the
+    picture, as people close to the camera often are, has a foot point on or beyond that edge. A zone can only reach the
+    edge (the editor keeps its points in 0..1), and the even-odd test counts the bottom and right edges as outside, so
+    without this such a person would never be inside a zone drawn down to the edge, not even a full-frame zone.
+    """
+    fx, fy = d.foot
+    return min(max(fx / width, 0.0), _IN_FRAME_MAX), min(max(fy / height, 0.0), _IN_FRAME_MAX)
 
 
 @dataclass
@@ -53,16 +70,15 @@ class EpisodeEngine:
         self.cooldown_until = 0.0
 
     def qualifying(self, detections, width: int, height: int) -> list:
+        zone = self.cfg.zone or None  # an empty list is no zone
+        if zone is None and self.cfg.module_key == "restricted_zone_intrusion":
+            return []  # intrusion needs a zone: without one nothing qualifies
         hits = []
         for d in detections:
             if d.score < self.cfg.confidence:
                 continue
-            if self.cfg.module_key == "restricted_zone_intrusion":
-                if not self.cfg.zone:
-                    continue
-                fx, fy = d.foot
-                if not point_in_polygon(fx / width, fy / height, self.cfg.zone):
-                    continue
+            if zone is not None and not point_in_polygon(*foot_in_frame(d, width, height), zone):
+                continue
             hits.append(d)
         return hits
 

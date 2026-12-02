@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ForwardingSwitch, RenameCameraDialog } from "@/components/camera-controls";
-import { DeviceStatusBadge } from "@/components/status";
+import { DeviceStatusBadge, EventStatusBadge } from "@/components/status";
 import {
   Alert,
+  Badge,
   Button,
   Card,
   DescriptionList,
@@ -14,12 +15,113 @@ import {
   LinkButton,
   LoadingState,
   PageHeader,
+  Spinner,
 } from "@/components/ui";
 import { WhepPlayer } from "@/components/whep-player";
 import { type ApiError, api } from "@/lib/api";
-import { formatDateTime, formatRelative, formatResolution } from "@/lib/format";
+import { eventLabel, moduleLabel } from "@/lib/events";
+import { formatDateTime, formatRelative, formatResolution, plural } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { useApiData } from "@/lib/use-api";
+import { moduleNeedsZone } from "@/lib/zone";
+
+function AiSummary({ cameraId }: { cameraId: string }) {
+  const ai = useApiData(`ai:${cameraId}`, (s) => api.getAiConfig(cameraId, s));
+  const c = ai.data;
+  return (
+    <Card
+      title="AI detection"
+      actions={
+        <LinkButton href={`/cameras/${cameraId}/ai`} variant="secondary" size="sm">
+          Configure AI
+        </LinkButton>
+      }
+    >
+      {c ? (
+        <DescriptionList
+          items={[
+            {
+              label: "Status",
+              value: (
+                <span data-testid="ai-summary-state">
+                  <Badge tone={c.enabled ? "green" : "gray"}>{c.enabled ? "On" : "Off"}</Badge>
+                </span>
+              ),
+            },
+            { label: "Detection", value: moduleLabel(c.module_key) },
+            {
+              label: "Zone",
+              // a drawn zone limits both modules; without one, intrusion cannot run and person detection covers the
+              // whole frame (lib/zone.ts moduleNeedsZone)
+              value: c.zone?.length
+                ? plural(c.zone.length, "point")
+                : moduleNeedsZone(c.module_key)
+                  ? "Not drawn"
+                  : "Whole frame",
+            },
+            { label: "Configuration", value: c.config_version ? `version ${c.config_version}` : "Not saved yet" },
+          ]}
+        />
+      ) : ai.error ? (
+        <p className="text-sm text-red-700">The AI settings could not be loaded ({ai.error.code}).</p>
+      ) : (
+        <Spinner className="size-5 text-ink/40" />
+      )}
+    </Card>
+  );
+}
+
+function RecentEvents({ cameraId }: { cameraId: string }) {
+  const events = useApiData(`camera-events:${cameraId}`, (s) => api.listEvents({ cameraId, limit: 5 }, s), {
+    refreshMs: 30000,
+  });
+  const items = events.data?.items ?? [];
+  return (
+    <Card
+      title="Recent events"
+      padded={false}
+      actions={
+        <Link
+          href={`/events?camera=${encodeURIComponent(cameraId)}`}
+          className="text-sm font-medium text-brand-700 hover:underline"
+        >
+          View all events
+        </Link>
+      }
+    >
+      {events.loading ? (
+        <LoadingState label="Loading events…" />
+      ) : events.error && !events.data ? (
+        <ErrorState error={events.error} onRetry={events.reload} />
+      ) : items.length === 0 ? (
+        <p className="px-4 py-6 text-center text-sm text-ink/60">No events for this camera yet.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {items.map((e) => (
+            <li key={e.id} data-testid="camera-event">
+              <Link
+                href={`/events/${e.id}`}
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-ink">{eventLabel(e.type)}</span>
+                  <time
+                    dateTime={e.occurred_at}
+                    title={formatDateTime(e.occurred_at)}
+                    className="block text-xs text-ink/60"
+                  >
+                    {formatRelative(e.occurred_at)}
+                  </time>
+                </span>
+                <EventStatusBadge status={e.status} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 export function CameraDetail({ cameraId }: { cameraId: string }) {
   const { can } = useSession();
@@ -94,6 +196,11 @@ export function CameraDetail({ cameraId }: { cameraId: string }) {
               <EmptyState title="Live view is not available" description="Your role does not include live view." />
             </Card>
           )}
+          {can("event.read") ? (
+            <div className="mt-6">
+              <RecentEvents cameraId={cam.id} />
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-6">
@@ -115,6 +222,8 @@ export function CameraDetail({ cameraId }: { cameraId: string }) {
               />
             </div>
           </Card>
+
+          {can("ai.read") ? <AiSummary cameraId={cam.id} /> : null}
 
           <Card title="Details">
             <DescriptionList

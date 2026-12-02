@@ -1,3 +1,4 @@
+import { severityLabel, statusLabel } from "@/lib/events";
 import type { EdgeConnection } from "@/lib/types";
 import { Badge } from "./ui";
 
@@ -30,5 +31,31 @@ export function PairingBadge({ status }: { status: string }) {
     <Badge tone="amber">Waiting for confirmation</Badge>
   ) : (
     <Badge tone="blue">Waiting for the edge</Badge>
+  );
+}
+
+const EVENT_STATUS_TONES: Record<string, "amber" | "blue" | "green"> = {
+  open: "amber",
+  acknowledged: "blue",
+  resolved: "green",
+};
+
+export function EventStatusBadge({ status }: { status: string }) {
+  return <Badge tone={EVENT_STATUS_TONES[status] ?? "amber"}>{statusLabel(status)}</Badge>;
+}
+
+const SEVERITY_TONES: Record<string, "red" | "amber" | "blue" | "gray"> = {
+  critical: "red",
+  high: "red",
+  medium: "amber",
+  low: "blue",
+  info: "gray",
+};
+
+export function SeverityBadge({ severity }: { severity: string }) {
+  return (
+    <Badge tone={SEVERITY_TONES[severity] ?? "gray"} dot={false}>
+      {severityLabel(severity)}
+    </Badge>
   );
 }

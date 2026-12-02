@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type ApiError, toApiError } from "./api";
+import { type ApiError, timeoutSignal, toApiError } from "./api";
+
+/** A load of a polled hook that has not answered after this long ends with an error, so the next poll can run. */
+export const POLL_TIMEOUT_MS = 20000;
 
 export interface ApiData<T> {
   data: T | undefined;
@@ -22,7 +25,9 @@ interface State<T> {
 /**
  * Loads data for a page. `key` identifies what is loaded (change it to reload); null skips loading, for example when
  * the session lacks the permission. Cached data stays visible when a refresh fails. `refreshMs` refreshes in the
- * background while the tab is visible.
+ * background while the tab is visible, and at once when the tab becomes visible again after at least `refreshMs`.
+ * A refresh never overlaps the previous load (a slow answer is never overtaken by a newer one), and with `refreshMs`
+ * every load ends after POLL_TIMEOUT_MS.
  */
 export function useApiData<T>(
   key: string | null,
@@ -53,19 +58,34 @@ export function useApiData<T>(
     }
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let inFlight = false;
+    let lastStart = 0;
     const load = (background: boolean) => {
+      if (inFlight) return;
+      inFlight = true;
+      lastStart = Date.now();
       if (!background) setState((s) => ({ ...s, loading: s.data === undefined || s.error !== undefined }));
-      loaderRef.current(ctrl.signal).then(
-        (data) => {
-          if (!ctrl.signal.aborted) setState({ data, error: undefined, loading: false });
-        },
-        (err: unknown) => {
-          if (ctrl.signal.aborted) return;
-          setState((s) => ({ data: s.data, error: toApiError(err), loading: false }));
-        },
-      );
+      const limit = refreshMs > 0 ? timeoutSignal(ctrl.signal, POLL_TIMEOUT_MS) : null;
+      loaderRef
+        .current(limit ? limit.signal : ctrl.signal)
+        .then(
+          (data) => {
+            if (!ctrl.signal.aborted) setState({ data, error: undefined, loading: false });
+          },
+          (err: unknown) => {
+            if (ctrl.signal.aborted) return;
+            setState((s) => ({ data: s.data, error: toApiError(err), loading: false }));
+          },
+        )
+        .finally(() => {
+          inFlight = false;
+          limit?.dispose();
+        });
     };
     load(false);
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastStart >= refreshMs) load(true);
+    };
     if (refreshMs > 0) {
       const tick = () => {
         timer = setTimeout(() => {
@@ -74,10 +94,12 @@ export function useApiData<T>(
         }, refreshMs);
       };
       tick();
+      document.addEventListener("visibilitychange", onVisible);
     }
     return () => {
       ctrl.abort();
       if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [runKey, refreshMs]);
 

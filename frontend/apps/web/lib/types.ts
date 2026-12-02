@@ -151,3 +151,67 @@ export interface ViewerSession {
 export interface Items<T> {
   items: T[];
 }
+
+// ------------------------------------------------------------------------------------------------ AI and events
+
+export type AiModuleKey = "person_detection" | "restricted_zone_intrusion";
+
+/** A zone point: [x, y] as fractions (0..1) of the coded frame, origin top-left. */
+export type ZonePoint = [number, number];
+
+export interface AiConfig {
+  enabled: boolean;
+  module_key: AiModuleKey;
+  /** 0.1..0.95 */
+  confidence: number;
+  min_duration_ms: number;
+  cooldown_s: number;
+  zone: ZonePoint[] | null;
+  /** 0 when the camera has never been configured. */
+  config_version: number;
+  updated_at: string | null;
+}
+
+export type AiConfigInput = Omit<AiConfig, "config_version" | "updated_at">;
+
+export type EventStatus = "open" | "acknowledged" | "resolved";
+
+export interface AiEvent {
+  id: Uuid;
+  site_id: Uuid;
+  camera_id: Uuid;
+  camera_name: string;
+  type: string;
+  severity: string;
+  status: EventStatus;
+  occurred_at: string;
+  peak_confidence: number | null;
+  model_sha256: string;
+  config_version: number;
+  details: Record<string, unknown> | null;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  has_snapshot: boolean;
+}
+
+export interface EventTransition {
+  id: Uuid;
+  status: EventStatus;
+}
+
+export interface AppNotification {
+  id: Uuid;
+  site_id: Uuid;
+  camera_id: Uuid | null;
+  event_id: Uuid | null;
+  title: string;
+  body: string;
+  created_at: string;
+  read: boolean;
+}
+
+export interface NotificationList {
+  items: AppNotification[];
+  unread: number;
+}

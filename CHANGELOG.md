@@ -2,6 +2,26 @@
 
 > **Status: RECORD.** One entry per work package or milestone, newest first. Labels follow the capped status vocabulary (D-003, D-238).
 
+## Unreleased: P1 events, AI zone editor, notifications and live reconnect in the web app (2026-12-02)
+
+- **Added (web app, frontend/apps/web):** Events list (status and camera filters in the URL, exact `(occurred_at, id)` paging) and event detail (snapshot behind `evidence.read`, Acknowledge and Resolve behind `event.ack`); in-app notifications bell (15 s poll while visible) and page; AI detection card and zone editor per camera (`/cameras/[id]/ai`: polygon over the live video, drag, keyboard and coordinate table, client checks equal to the API's, crossing edges refused); "Open events" on the dashboard; the live player reconnects by itself (new viewer session, capped backoff, gives up after 2 min) when a playing stream drops.
+- **Changed:** person detection honours an optional zone (ai-engine rules.py; intrusion still needs one); events API takes an optional `before_id` cursor and refuses zones with crossing edges.
+- **Tests run:** web e2e suite (tests/e2e) in Microsoft Edge against the real local stack, including a new events test that drives the AI ingest through the internal API, tenant isolation and viewer-role gating; ai-engine unit tests. Exact counts: docs/phases/phase-1-progress.md.
+- **Label:** PASS-SIMULATED at best (mock recorder, loopback media node; inference real, events posted by a test AI worker)
+
+## Unreleased: P1 security review, two fix rounds (2026-12-02)
+
+- **Changed after an adversarial review (23 confirmed findings) and two verified fix rounds:** separate signing keys and per-component service tokens (each process loads only what it uses; production refuses weak or shared tokens); short, purpose-bound AI leases re-checked against the camera at ingest; publish tickets bound to edge device and a per-camera publish epoch (revoked edge tickets refused, stale publishers kicked, ticket-expiry kicks, overridePublisher off); viewer sessions tied to the login session and ended on logout, session revoke, access loss and expiry (10 s grace), at most 2 media sessions per viewer session; media agent restart sweep with retries; AI reads optionally limited to listed worker addresses; tickets and recorder passwords kept off FFmpeg command lines where FFmpeg allows it (stdin); client address taken only from trusted proxies (right-to-left walk) and a Caddyfile template for production; body limits on every app, bounded edge reports; login and registration limits that count refused requests, constant-work password checks, global registration ceilings; NUL and control characters answer 422 instead of 500; recorder adoption pinned to edges paired after the recorder lost its owner.
+- **Added:** migrations 0010-0013 (applied to the dev database), `scripts/py/gen_service_token.py`, docs/deployment/client-address-and-keys.md, infrastructure/caddy/, the Edge Connector FFmpeg pump as the default for `run` (`--pump logging` keeps the decisions-only forwarder), `scripts/py/demo.py` (local demo data through the public interfaces).
+- **Deferred with reasons (owner decisions):** the edge publish ticket is still on FFmpeg's command line (FFmpeg takes output URLs only as arguments); an email-wide login lockout from unknown addresses needs an unlock-mail flow; the 'cameras' scope mode stays defined but resolves to deny (D-020/D-021); the daily publish-ticket renewal drops viewers for 1-3 s (the player now reconnects); sizing of the global registration ceiling.
+- **Tests run:** backend, media agent, ai-engine, edge pump, tests/edge (with AIV_EDGE_HEAVY=1), tests/repo, tests/media (MediaMTX + FFmpeg + Edge) under the heavy lock; every fix has a regression test that fails on the old code. Exact counts: docs/phases/phase-1-progress.md.
+- **Label:** PASS-SIMULATED at best; review residuals listed above
+
+## Unreleased: Phase 1 foundation (2026-11-27 to 2026-12-02, commits 245b55c..dd6eaf9)
+
+- **Added:** backend and PostgreSQL foundation (migrations 0001-0009, RLS on every tenant table, definer functions, audit hash chain), registration with mailbox proof, login, sessions and re-auth, sites, edge pairing with a 6-digit match code, recorders and cameras, live video through MediaMTX with node-local tickets and revocation kicks, the AI pipeline with real YOLOX-Tiny on the live stream (zone intrusion, snapshots, events, in-app notifications), the one-command local stack (`scripts/py/devstack.py`), the customer web app (Next 16) and the Edge Connector foundation (DPAPI vault, pairing CLI, target policy, agent loop) with the mock recorder simulator.
+- **Label:** PASS-SIMULATED at best (no real recorder, no cloud)
+
 ## Unreleased: G0-core closed (2026-11-27)
 
 - **Changed:** the owner accepted decisions C-1, C-2 and C-3 ("Haan, accept"; docs/delivery/APPROVALS.md A-4):

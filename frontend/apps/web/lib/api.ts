@@ -4,12 +4,18 @@
 
 import { noteServerDate } from "./clock";
 import type {
+  AiConfig,
+  AiConfigInput,
+  AiEvent,
   Camera,
   CameraListItem,
   CameraPatch,
   Company,
   Edge,
+  EventStatus,
+  EventTransition,
   Items,
+  NotificationList,
   Pairing,
   PairingCode,
   Recorder,
@@ -168,7 +174,52 @@ function redirectToLogin(): void {
   window.location.assign(loginHref(pathname + search));
 }
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+function isTimeout(value: unknown): boolean {
+  return value instanceof DOMException && value.name === "TimeoutError";
+}
+
+/** What a failed fetch (or body read) becomes: the caller's own abort stays an AbortError, a timeout from
+ * timeoutSignal becomes ApiError "timeout", anything else ApiError "network_error". */
+function requestFailure(err: unknown, signal: AbortSignal | undefined): unknown {
+  if (isTimeout(err) || (signal?.aborted && isTimeout(signal.reason))) {
+    return new ApiError({
+      status: 0,
+      code: "timeout",
+      title: "The server took too long to answer. Try again in a moment.",
+    });
+  }
+  if (err instanceof DOMException && err.name === "AbortError") return err;
+  return new ApiError({
+    status: 0,
+    code: "network_error",
+    title: "The server could not be reached. Check your connection and try again.",
+  });
+}
+
+/**
+ * A signal for one request: it aborts with a TimeoutError after `ms`, or as soon as `parent` aborts. Call dispose()
+ * when the request has settled, so the timer and the listener on `parent` go away. Background polls use it, so a
+ * hanging request ends (and shows as an error) instead of holding the poller.
+ */
+export function timeoutSignal(
+  parent: AbortSignal | undefined,
+  ms: number,
+): { signal: AbortSignal; dispose: () => void } {
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort(parent?.reason);
+  const timer = setTimeout(() => ctrl.abort(new DOMException("The request took too long.", "TimeoutError")), ms);
+  if (parent?.aborted) onAbort();
+  else parent?.addEventListener("abort", onAbort, { once: true });
+  return {
+    signal: ctrl.signal,
+    dispose: () => {
+      clearTimeout(timer);
+      parent?.removeEventListener("abort", onAbort);
+    },
+  };
+}
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export interface RequestOptions {
   method?: Method;
@@ -189,6 +240,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     body = JSON.stringify(options.body);
   }
   let res: Response;
+  let text = "";
   try {
     res = await fetch(BASE + path, {
       method,
@@ -199,17 +251,13 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       signal: options.signal,
       keepalive: options.keepalive,
     });
+    noteServerDate(res.headers.get("date"));
+    // the body is read under the same signal: a timeout or an abort can also land here
+    if (res.status !== 204) text = await res.text();
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new ApiError({
-      status: 0,
-      code: "network_error",
-      title: "The server could not be reached. Check your connection and try again.",
-    });
+    throw requestFailure(err, options.signal);
   }
-  noteServerDate(res.headers.get("date"));
   if (res.status === 204) return undefined as T;
-  const text = await res.text();
   let data: unknown = null;
   if (text) {
     try {
@@ -227,6 +275,32 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 }
 
 const id = (value: string) => encodeURIComponent(value);
+
+/** "?a=1&b=2" from the defined, non-empty values (URL-encoded), or "" when there are none. */
+function query(params: Record<string, string | number | undefined>): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") qs.set(key, String(value));
+  }
+  const text = qs.toString();
+  return text ? `?${text}` : "";
+}
+
+export interface EventQuery {
+  status?: EventStatus;
+  cameraId?: string;
+  /** occurred_at of the last event already shown: the page holds only older events. */
+  before?: string;
+  /** id of that last event: with `before`, an exact cursor (events with the same occurred_at are not skipped). */
+  beforeId?: string;
+  /** 1..200 (the API's default is 50). */
+  limit?: number;
+}
+
+/** Same-origin URL of an event's snapshot (image/png, needs evidence.read), for an <img> element. */
+export function eventSnapshotUrl(eventId: string): string {
+  return `${BASE}/events/${id(eventId)}/snapshot`;
+}
 
 export interface RegisterInput {
   email: string;
@@ -307,4 +381,30 @@ export const api = {
       keepalive: true,
       authRedirect: false,
     }),
+
+  getAiConfig: (cameraId: string, signal?: AbortSignal) =>
+    apiRequest<AiConfig>(`/cameras/${id(cameraId)}/ai`, { signal }),
+  putAiConfig: (cameraId: string, input: AiConfigInput) =>
+    apiRequest<AiConfig>(`/cameras/${id(cameraId)}/ai`, { method: "PUT", body: input }),
+
+  listEvents: (q: EventQuery = {}, signal?: AbortSignal) =>
+    apiRequest<Items<AiEvent>>(
+      `/events${query({
+        status: q.status,
+        camera_id: q.cameraId,
+        before: q.before,
+        before_id: q.before ? q.beforeId : undefined,
+        limit: q.limit,
+      })}`,
+      { signal },
+    ),
+  getEvent: (eventId: string, signal?: AbortSignal) => apiRequest<AiEvent>(`/events/${id(eventId)}`, { signal }),
+  acknowledgeEvent: (eventId: string) =>
+    apiRequest<EventTransition>(`/events/${id(eventId)}/acknowledge`, { method: "POST" }),
+  resolveEvent: (eventId: string) => apiRequest<EventTransition>(`/events/${id(eventId)}/resolve`, { method: "POST" }),
+
+  listNotifications: (limit: number, signal?: AbortSignal) =>
+    apiRequest<NotificationList>(`/notifications${query({ limit })}`, { signal }),
+  markNotificationsRead: (target: { ids: string[] } | { all: true }) =>
+    apiRequest<{ marked: number }>("/notifications/read", { method: "POST", body: target }),
 };

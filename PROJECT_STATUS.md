@@ -1,11 +1,11 @@
 # Project status
 
-> **Status: PHASE 0 DONE, G0-core CLOSED (2026-11-27).** Phase 0 work is committed locally; the owner accepted decisions C-1 to C-3, so G0-core is closed (local tag `phase-0-core`). G0-full is partial. No product code exists yet (Phase 1 has not started). Statuses are capped by `tests/acceptance/max_status.py`.
+> **Status: PHASE 1 IN PROGRESS (2026-12-02).** Phase 0 is done and G0-core is closed (2026-11-27, tag `phase-0-core`). Phase 1 product code is built and tested on this PC against the mock recorder and a loopback media node: see [docs/phases/phase-1-progress.md](docs/phases/phase-1-progress.md). No acceptance row below has been run by the acceptance runner yet, so the acceptance table is unchanged; no real recorder, remote network or cloud has been used. Statuses are capped by `tests/acceptance/max_status.py`.
 
 | Item | State |
 |---|---|
-| Phase | P0 done; close-out report in [docs/phases/phase-0.md](docs/phases/phase-0.md). P1 not started (owner instruction) |
-| Gates | G0-core: closed 2026-11-27 (owner accepted C-1 to C-3); G0-full: partial (see phase-0.md section 11) |
+| Phase | P0 done ([docs/phases/phase-0.md](docs/phases/phase-0.md)); P1 in progress ([docs/phases/phase-1-progress.md](docs/phases/phase-1-progress.md)) |
+| Gates | G0-core: closed 2026-11-27 (owner accepted C-1 to C-3); G0-full: partial (see phase-0.md section 11); no P1+ gate evaluated yet |
 | Toolchain | 7 tools, 31 wheels, 50 npm packages installed from the approved manifest (commit 7ef947b); every pin verified; record in [docs/delivery/APPROVALS.md](docs/delivery/APPROVALS.md) |
 | Spikes | P0-1 PASS-LOCAL; P0-2, P0-3b, P0-4, P0-5, P0-7 (fact), P0-8 PASS-SIMULATED; P0-3a and P0-6 FALLBACK-ADR (one failed proof each, covered by the owner-accepted fallbacks in ADR 0004 and 0005) |
 | Acceptance rows | 157 defined; GOV-01, GOV-02, GOV-04 evaluated (below); the rest not started |

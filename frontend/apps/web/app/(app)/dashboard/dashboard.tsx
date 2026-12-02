@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CamerasIcon, EdgesIcon, SitesIcon } from "@/components/icons";
+import { CamerasIcon, EdgesIcon, EventsIcon, SitesIcon } from "@/components/icons";
 import { Card, cx, ErrorState, LinkButton, PageHeader, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -48,6 +48,9 @@ function StatCard<T>({
   );
 }
 
+/** The open-events count reads one page of the list; at this size it is shown as "200+". */
+const OPEN_EVENTS_CAP = 200;
+
 export function Dashboard() {
   const { session, can } = useSession();
   const canEdges = can("edge.read");
@@ -55,6 +58,13 @@ export function Dashboard() {
   const sites = useApiData("sites", (s) => api.listSites(s), { refreshMs: 30000 });
   const edges = useApiData(canEdges ? "edges" : null, (s) => api.listEdges(s), { refreshMs: 15000 });
   const cameras = useApiData(canCameras ? "cameras" : null, (s) => api.listCameras(s), { refreshMs: 30000 });
+  const canEvents = can("event.read");
+  const openEvents = useApiData(
+    canEvents ? "events:open" : null,
+    (s) => api.listEvents({ status: "open", limit: OPEN_EVENTS_CAP }, s),
+    { refreshMs: 15000 },
+  );
+  const statCount = 1 + (canEdges ? 1 : 0) + (canCameras ? 2 : 0) + (canEvents ? 1 : 0);
 
   const siteCount = sites.data?.items.length ?? 0;
   const activeEdges = edges.data?.items.filter((e) => e.status === "active") ?? [];
@@ -88,7 +98,13 @@ export function Dashboard() {
         </Card>
       ) : null}
 
-      <section aria-label="Summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label="Summary"
+        className={cx(
+          "grid grid-cols-1 gap-4 sm:grid-cols-2",
+          statCount > 4 ? "lg:grid-cols-3 2xl:grid-cols-5" : "xl:grid-cols-4",
+        )}
+      >
         <StatCard
           label="Sites"
           href="/sites"
@@ -136,6 +152,20 @@ export function Dashboard() {
             state={cameras}
             value={(d) => d.items.filter((c) => c.forwarding_enabled).length}
             detail={() => "cameras with live view and AI enabled"}
+          />
+        ) : null}
+        {canEvents ? (
+          <StatCard
+            label="Open events"
+            href="/events?status=open"
+            icon={<EventsIcon />}
+            state={openEvents}
+            value={(d) => (
+              <span data-testid="open-events">
+                {d.items.length >= OPEN_EVENTS_CAP ? `${OPEN_EVENTS_CAP}+` : d.items.length}
+              </span>
+            )}
+            detail={(d) => (d.items.length === 0 ? "nothing waiting" : "waiting to be acknowledged")}
           />
         ) : null}
       </section>
