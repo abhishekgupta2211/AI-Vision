@@ -34,7 +34,7 @@ API (dev cluster running, see `backend/`):
 ```
 PYTHONPATH="D:/AI Vision/contracts/src;D:/AI Vision/backend/src" AIV_ENV=dev AIV_PUBLIC_APP_ORIGIN=http://localhost:3100 \
   AIV_MAIL_DIR="D:/AI Vision/.local/mail-web" "D:/AI Vision/.local/.venv/Scripts/python.exe" \
-  -m uvicorn --factory aivision_backend.api.app:create_app --host 127.0.0.1 --port 8000
+  -m uvicorn --factory aivision_backend.api.app:create_app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 Web app, opened at http://localhost:3100 (not 127.0.0.1, because the API checks the Origin):

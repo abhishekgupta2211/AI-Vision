@@ -27,7 +27,7 @@ def tiny_png() -> bytes:
 
 
 def _assignment(internal_client, settings, camera_id):
-    auth = {"authorization": f"Service {settings.internal_service_token}"}
+    auth = {"authorization": f"Service {settings.service_tokens['ai_worker']}"}
     items = run(internal_client.get("/internal/v1/ai/assignments", headers=auth)).json()["items"]
     return next((i for i in items if i["camera_id"] == camera_id), None), auth
 

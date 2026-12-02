@@ -237,10 +237,15 @@ class Agent:
             except (ApiRefusal, CloudError) as e:
                 if isinstance(e, ApiRefusal) and e.code == "recorder_owned_by_other_edge":
                     if parked is None:
-                        log_event(self.log, "recorder.owned_elsewhere", f"recorder {rec.name} is served by another active edge "
-                                  "device of this site; it is not registered here until that edge is revoked or releases it "
-                                  f"(checked again every {int(OWNED_ELSEWHERE_RETRY_S // 60)} min)", logging.WARNING,
-                                  local_id=rec.local_id)
+                        if e.reason == "paired_before_unowned":
+                            text = (f"recorder {rec.name} lost its previous edge after this edge was paired, so this edge may not "
+                                    "adopt it; pair this PC again (revoke the old edge first, then pair the replacement)")
+                        else:
+                            text = (f"recorder {rec.name} is served by another active edge device of this site; it is not "
+                                    "registered here until that edge is revoked or releases it")
+                        log_event(self.log, "recorder.owned_elsewhere",
+                                  f"{text} (checked again every {int(OWNED_ELSEWHERE_RETRY_S // 60)} min)", logging.WARNING,
+                                  local_id=rec.local_id, reason=e.reason or "owned_by_other_edge")
                     self._owned_elsewhere[rec.local_id] = time.monotonic() + OWNED_ELSEWHERE_RETRY_S
                     continue
                 return self._failed("register recorder", REFUSAL, e, getattr(e, "retry_after", None))
@@ -288,6 +293,9 @@ class Agent:
         for cid, spec in wanted.items():
             cur = active.get(cid)
             if cur is not None and cur.fingerprint() == spec.fingerprint():
+                refresh = getattr(self.forwarder, "refresh", None)
+                if refresh is not None:  # hand over the newest publish ticket; used at the pump's next (re)start
+                    refresh(spec)
                 continue
             if cur is not None:
                 self.forwarder.stop(cid, "forwarding target changed")

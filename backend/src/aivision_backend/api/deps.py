@@ -26,7 +26,7 @@ class Principal:
     membership_id: uuid.UUID
     role: str
     scope_mode: str
-    site_ids: tuple[uuid.UUID, ...] | None  # None = every site of the tenant
+    site_ids: tuple[uuid.UUID, ...] | None  # None = every site of the tenant (scope_mode 'all' only); () = no site
     reauth_at: datetime | None
     email: str
     display_name: str
@@ -67,6 +67,16 @@ async def csrf_guard(request: Request) -> None:
         raise ApiError("csrf_failed")
 
 
+def scope_sites(scope_mode: str, site_ids) -> tuple[uuid.UUID, ...] | None:
+    """AccessScope fails closed (D-022; security review AUTHZ-4): only 'all' means every site. 'sites' is its grant
+    list, and 'cameras' (no camera grant table yet) or any unknown mode gets no site at all, never the whole tenant."""
+    if scope_mode == "all":
+        return None
+    if scope_mode == "sites":
+        return tuple(site_ids or ())
+    return ()
+
+
 async def optional_principal(request: Request) -> Principal | None:
     token = request.cookies.get(SESSION_COOKIE)
     if not token or len(token) > 200:
@@ -78,7 +88,7 @@ async def optional_principal(request: Request) -> Principal | None:
         return None
     return Principal(session_id=row["r_session_id"], token_hash=th, user_id=row["r_user_id"], tenant_id=row["r_tenant_id"],
                      membership_id=row["r_membership_id"], role=row["r_role_key"], scope_mode=row["r_scope_mode"],
-                     site_ids=None if row["r_site_ids"] is None else tuple(row["r_site_ids"]), reauth_at=row["r_reauth_at"],
+                     site_ids=scope_sites(row["r_scope_mode"], row["r_site_ids"]), reauth_at=row["r_reauth_at"],
                      email=row["r_email"], display_name=row["r_display_name"], tenant_name=row["r_tenant_name"],
                      tenant_ref=row["r_tenant_ref"], tenant_status=row["r_tenant_status"])
 

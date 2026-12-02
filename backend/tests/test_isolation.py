@@ -199,3 +199,41 @@ def test_site_scope_mode_limits_a_member_to_their_sites(app_ctx, two_tenants, ad
     # site_manager cannot create sites (tenant-level permission)
     r = run(m.post("/api/v1/sites", json={"name": "Nope", "country": "IN", "timezone": "UTC"}))
     assert r.status_code == 403 and r.json()["code"] == "forbidden"
+
+
+def test_cameras_scope_without_grants_sees_nothing(app_ctx, two_tenants, admin_conn):
+    """AUTHZ-4: scope_mode 'cameras' has no grant table yet. authn.session_resolve returned NULL for it and the API read
+    NULL as 'every site of the tenant', so such a member saw everything. It must fail closed: no site, no camera, no
+    event, no live view (both the definer function and the API guard are checked)."""
+    import secrets
+
+    from aivision_backend.api.deps import scope_sites
+
+    make = two_tenants["make"]
+    tenant = uuid.UUID(str(two_tenants["sa"]["tenant"]["id"]))
+    email = f"cams-{secrets.token_hex(3)}@example.com"
+
+    async def setup():
+        uid = await admin_conn.fetchval("INSERT INTO identity.users (email, email_normalized, display_name) VALUES ($1, $1, 'Cams') RETURNING id", email)
+        await admin_conn.execute("INSERT INTO identity.user_credentials (user_id, password_hash) VALUES ($1, $2)", uid, security.hash_password(PASSPHRASE))
+        await admin_conn.execute("""INSERT INTO identity.memberships (tenant_id, user_id, role_key, scope_mode)
+                                    VALUES ($1, $2, 'security_operator', 'cameras')""", tenant, uid)
+    run(setup())
+    m = make(client_ip=f"10.77.{secrets.randbelow(250)}.{1 + secrets.randbelow(250)}")
+    assert run(m.post("/api/v1/auth/login", json={"email": email, "password": PASSPHRASE})).status_code == 200
+    s = run(m.get("/api/v1/auth/session")).json()
+    assert s["membership"]["scope_mode"] == "cameras" and s["membership"]["site_ids"] == []
+    ids = two_tenants["ids"]
+    for path in ("/api/v1/sites", "/api/v1/cameras", "/api/v1/events", "/api/v1/edges", "/api/v1/recorders"):
+        r = run(m.get(path))
+        assert r.status_code == 200 and r.json()["items"] == [], path
+    assert run(m.get(f"/api/v1/cameras/{ids['camera_id']}")).status_code == 404
+    assert run(m.get(f"/api/v1/events/{ids['event_id']}")).status_code == 404
+    assert run(m.post(f"/api/v1/cameras/{ids['camera_id']}/viewer-sessions")).status_code == 404
+
+    # the database layer on its own also answers an empty scope (not NULL = every site) for 'cameras'
+    row = run(admin_conn.fetchrow("SELECT r_scope_mode, r_site_ids FROM authn.session_resolve($1, 3600)",
+                                  security.token_hash(m.cookies["__Host-aiv_sid"])))
+    assert row["r_scope_mode"] == "cameras" and row["r_site_ids"] == []
+    assert scope_sites("all", None) is None and scope_sites("sites", None) == () and scope_sites("cameras", None) == ()
+    assert scope_sites("future-mode", None) == ()

@@ -51,6 +51,14 @@ def test_definer_functions_owned_by_app_definer_and_not_public(admin_conn):
         assert r["proconfig"] and any(c.startswith("search_path=") for c in r["proconfig"]), r["f"]
 
 
+def test_no_authn_function_is_executable_by_public(admin_conn):
+    """Definers and trigger functions alike: every function in schema authn has PUBLIC EXECUTE revoked (0006, 0010, 0013)."""
+    rows = run(admin_conn.fetch("""
+        SELECT p.oid::regprocedure::text AS f FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'authn' AND has_function_privilege('public', p.oid, 'EXECUTE')"""))
+    assert [r["f"] for r in rows] == []
+
+
 @pytest.mark.parametrize("table", ["identity.user_credentials", "identity.sessions", "identity.registration_requests",
                                    "platform.rate_limits", "audit.chain_heads"])
 def test_app_api_cannot_read_secret_tables(app_ctx, table):

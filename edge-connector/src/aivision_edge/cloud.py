@@ -43,9 +43,10 @@ class TransportError(CloudError):
 
 class ApiRefusal(CloudError):
     def __init__(self, status: int, code: str | None, title: str | None = None, retry_after: float | None = None,
-                 errors: list | None = None) -> None:
+                 errors: list | None = None, reason: str | None = None) -> None:
         super().__init__(f"HTTP {status} {code or ''} {title or ''}".strip())
         self.status, self.code, self.title, self.retry_after, self.errors = status, code, title, retry_after, errors or []
+        self.reason = reason  # optional machine-readable refinement of code (for example 'paired_before_unowned')
 
 
 class DeviceRevoked(ApiRefusal):
@@ -155,12 +156,13 @@ class CloudClient:
 
 
 def _refusal(status: int, raw: bytes, retry_after: str | None) -> ApiRefusal:
-    code = title = None
+    code = title = reason = None
     errors: list = []
     try:
         doc = json.loads(raw.decode("utf-8")) if raw else {}
         if isinstance(doc, dict):
             code, title, errors = doc.get("code"), doc.get("title"), doc.get("errors") or []
+            reason = doc.get("reason") if isinstance(doc.get("reason"), str) else None
     except ValueError:
         pass
     ra = None
@@ -170,7 +172,7 @@ def _refusal(status: int, raw: bytes, retry_after: str | None) -> ApiRefusal:
         except ValueError:
             ra = None
     cls = DeviceRevoked if code == "device_revoked" else ApiRefusal
-    return cls(status, code, title, ra, errors)
+    return cls(status, code, title, ra, errors, reason)
 
 
 class DeviceSession:

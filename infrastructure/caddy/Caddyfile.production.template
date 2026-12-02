@@ -1,0 +1,80 @@
+# Technobren AI Vision: production front proxy for the tenant web app and API.
+# TEMPLATE: not deployed or tested on a real host yet (P9 single VM, CLOUD-DEPENDENT). Decisions D-084, D-099.
+#
+# Topology on the VM:
+#   internet :443 -> HAProxy (SNI passthrough, PROXY protocol) -> this Caddy on 127.0.0.1:8443 (TLS) -> loopback services
+#   app host:  /api/*      -> tenant API 127.0.0.1:8000 (straight to the API, not through Next)
+#              everything else (pages, /media WHEP proxy) -> Next 127.0.0.1:3100
+#   api host:  /edge/v1/*  -> tenant API 127.0.0.1:8000; nothing else is served there
+#   never:     the internal API (127.0.0.1:8001, /internal/*), the media agent or MediaMTX's API.
+#
+# Client-address contract with the API (backend/src/aivision_backend/api/app.py, docs/deployment/client-address-and-keys.md):
+#   * Every reverse_proxy OVERWRITES X-Forwarded-For with {remote_host}. A client's own X-Forwarded-For is never passed
+#     on. With the proxy_protocol listener below, {remote_host} is the address HAProxy received the connection from.
+#   * A client's X-Real-IP and Forwarded headers are removed; X-Forwarded-Proto and X-Forwarded-Host are set here.
+#   * The API runs with AIV_TRUSTED_PROXIES=127.0.0.1 (this Caddy's address on the loopback) and binds 127.0.0.1; Next
+#     binds 127.0.0.1 too. Nothing else on the host may connect to the API: every loopback peer is trusted.
+#   * Next must not sit between this proxy and the API unless it is also listed in AIV_TRUSTED_PROXIES. It keeps an
+#     existing X-Forwarded-For (it sets the header only when absent), so it is safe only behind this overwrite.
+#
+# Environment when Caddy starts: AIV_APP_HOST (e.g. app.example.com), AIV_API_HOST (e.g. api.example.com),
+# AIV_ACME_EMAIL. Check a filled-in copy with: caddy validate --adapter caddyfile --config <file>
+
+{
+	email {$AIV_ACME_EMAIL}
+	admin 127.0.0.1:2019
+	default_bind 127.0.0.1
+	http_port 8080
+	https_port 8443
+	servers {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 127.0.0.1/32
+			}
+			tls
+		}
+		protocols h1 h2
+	}
+}
+
+(to_api) {
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+		header_up -X-Real-IP
+		header_up -Forwarded
+	}
+}
+
+(to_web) {
+	reverse_proxy 127.0.0.1:3100 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+		header_up -X-Real-IP
+		header_up -Forwarded
+	}
+}
+
+{$AIV_APP_HOST} {
+	handle /internal/* {
+		respond 404
+	}
+	handle /api/* {
+		import to_api
+	}
+	handle {
+		import to_web
+	}
+}
+
+{$AIV_API_HOST} {
+	handle /edge/v1/* {
+		import to_api
+	}
+	handle {
+		respond 404
+	}
+}

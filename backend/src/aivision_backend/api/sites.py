@@ -6,15 +6,31 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from aivision_backend.api.deps import Principal, client_ip, require, scope_filter
-from aivision_backend.core import audit
+from aivision_backend.core import audit, security
 from aivision_backend.core.errors import ApiError
 
 router = APIRouter()
 
 SITE_COLS = "id, company_id, name, country, timezone, address, created_at, updated_at"
+
+
+def _site_name(v: str) -> str:
+    v = v.strip()
+    if not v:
+        raise ValueError("Enter a site name.")
+    return _plain(v)
+
+
+def _plain(v: str | None, *, newlines: bool = False) -> str | None:
+    """Control characters (NUL among them, which PostgreSQL refuses) and lone surrogates are a 422 field error, not a
+    500 from the database (round-1 verification: a NUL in name, address or timezone answered 500)."""
+    problem = None if v is None else security.text_problem(v, newlines=newlines)
+    if problem:
+        raise ValueError(problem)
+    return v
 
 
 class SiteIn(BaseModel):
@@ -23,12 +39,51 @@ class SiteIn(BaseModel):
     timezone: str = Field(min_length=1, max_length=64)
     address: str | None = Field(default=None, max_length=500)
 
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        return _site_name(v)
+
+    @field_validator("timezone")
+    @classmethod
+    def _timezone(cls, v: str) -> str:
+        return _plain(v)
+
+    @field_validator("address")
+    @classmethod
+    def _address(cls, v: str | None) -> str | None:
+        return _plain(v, newlines=True)  # a postal address may span lines
+
 
 class SitePatch(BaseModel):
+    """Only the fields sent are changed. name, country and timezone cannot be cleared: an explicit null is a field error
+    (422), not a server error (security review ACI-10). address may be null. Text with control characters is a 422."""
     name: str | None = Field(default=None, min_length=1, max_length=120)
     country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
     timezone: str | None = Field(default=None, min_length=1, max_length=64)
     address: str | None = Field(default=None, max_length=500)
+
+    @field_validator("name", "country", "timezone", mode="before")
+    @classmethod
+    def _not_null(cls, v):
+        if v is None:
+            raise ValueError("This field cannot be empty.")
+        return v
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        return None if v is None else _site_name(v)
+
+    @field_validator("timezone")
+    @classmethod
+    def _timezone(cls, v: str | None) -> str | None:
+        return _plain(v)
+
+    @field_validator("address")
+    @classmethod
+    def _address(cls, v: str | None) -> str | None:
+        return _plain(v, newlines=True)
 
 
 async def _valid_timezone(conn, tz: str) -> None:
@@ -71,7 +126,7 @@ async def create_site(body: SiteIn, request: Request, p: Principal = Depends(req
         company_id = await conn.fetchval("SELECT id FROM app.companies WHERE is_default")
         row = await conn.fetchrow(f"""INSERT INTO app.sites (tenant_id, company_id, name, country, timezone, address)
                                       VALUES (app.tenant_id(), $1, $2, $3, $4, $5) RETURNING {SITE_COLS}""",
-                                  company_id, body.name.strip(), body.country, body.timezone, body.address)
+                                  company_id, body.name, body.country, body.timezone, body.address)
         await audit.record(conn, tenant_id=p.tenant_id, actor_kind="user", actor_id=p.user_id, action="site.created",
                            target_type="site", target_id=row["id"], details={"name": row["name"]}, ip=client_ip(request))
     return dict(row)
@@ -92,8 +147,6 @@ async def update_site(site_id: uuid.UUID, body: SitePatch, request: Request, p: 
             return current
         if "timezone" in changes:
             await _valid_timezone(conn, changes["timezone"])
-        if "name" in changes:
-            changes["name"] = changes["name"].strip()
         cols = list(changes)
         sets = ", ".join(f"{c} = ${i + 2}" for i, c in enumerate(cols))
         row = await conn.fetchrow(f"UPDATE app.sites SET {sets}, updated_at = now() WHERE id = $1 AND deleted_at IS NULL RETURNING {SITE_COLS}",

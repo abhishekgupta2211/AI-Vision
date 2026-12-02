@@ -28,9 +28,12 @@ ERRORS: dict[str, ErrorSpec] = {
     "match_code_mismatch": ErrorSpec(422, "The confirmation code does not match the code on the edge device."),
     "device_revoked": ErrorSpec(401, "This edge device has been revoked."),
     "rate_limited": ErrorSpec(429, "Too many attempts. Wait and try again."),
+    "payload_too_large": ErrorSpec(413, "The request body is too large."),
     "site_not_empty": ErrorSpec(409, "Remove the edge devices and recorders of this site first."),
     "ticket_invalid": ErrorSpec(403, "The media ticket is not valid."),
     "forwarding_off": ErrorSpec(409, "Live view needs forwarding to be switched on for this camera."),
+    "recorder_owned_by_other_edge": ErrorSpec(409, "This recorder is served by another edge device."),
+    "assignment_changed": ErrorSpec(409, "The camera is no longer assigned for analysis under this lease."),
     "internal_error": ErrorSpec(500, "Something went wrong. Try again."),
 }
 

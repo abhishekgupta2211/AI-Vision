@@ -31,6 +31,10 @@ def _paired_camera(c, make, forwarding=True):
     return {"camera_id": cam_id, "edge": edge, "headers": h, "edge_id": dev["id"]}
 
 
+def MEDIA_AUTH(app_ctx) -> dict:  # noqa: N802  (the media agent's own service token)
+    return {"authorization": f"Service {app_ctx['settings'].service_tokens['media_agent']}"}
+
+
 @pytest.fixture()
 def internal_client(app_ctx):
     from asgi_client import Client
@@ -69,19 +73,25 @@ def test_viewer_session_needs_forwarding_and_returns_a_bound_view_ticket(client,
     assert run(c.post(f"/api/v1/viewer-sessions/{body['viewer_session_id']}/renew")).status_code == 409
 
 
-def test_edge_desired_carries_publish_ticket_only_for_forwarding_cameras(client, app_ctx):
+def test_edge_desired_carries_publish_ticket_only_for_forwarding_cameras(client, app_ctx, internal_client):
     c, _ = register_tenant(client, app_ctx["mailer"])
     cam = _paired_camera(c, client, forwarding=True)
     d = run(cam["edge"].get("/edge/v1/desired", headers=cam["headers"])).json()
     ch = d["recorders"][0]["channels"][0]
     key = app_ctx["settings"].keys["media_ticket"]
     assert ch["publish"]["url"].endswith("/" + media_path(uuid.UUID(cam["camera_id"]), key)) and ch["publish"]["user"] == "pub"
+    assert "publish_epoch" not in ch
     from aivision_contracts.tokens import verify_compact
     path = media_path(uuid.UUID(cam["camera_id"]), key)
+    sync = run(internal_client.get("/internal/v1/media/sync", headers=MEDIA_AUTH(app_ctx))).json()
+    row = next(p for p in sync["publish"] if p["path"] == path)
+    assert row["edge_device_id"] == cam["edge_id"] and set(row) == {"path", "edge_device_id", "epoch"}  # no tenant or camera ids
     assert len(f"pub:{ch['publish']['ticket']}") < 128  # fits FFmpeg's RTSP userinfo buffer
-    assert verify_compact(ch["publish"]["ticket"], key, path=path)["pur"] == "publish"
+    assert verify_compact(ch["publish"]["ticket"], key, path=path, device=cam["edge_id"], epoch=row["epoch"])["pur"] == "publish"
     with pytest.raises(security.TokenError):  # bound to this camera's path
-        verify_compact(ch["publish"]["ticket"], key, path="s" + "0" * 24)
+        verify_compact(ch["publish"]["ticket"], key, path="s" + "0" * 24, device=cam["edge_id"], epoch=row["epoch"])
+    with pytest.raises(security.TokenError):  # and to this edge
+        verify_compact(ch["publish"]["ticket"], key, path=path, device=str(uuid.uuid4()), epoch=row["epoch"])
     run(c.patch(f"/api/v1/cameras/{cam['camera_id']}", json={"forwarding_enabled": False}))
     d = run(cam["edge"].get("/edge/v1/desired", headers=cam["headers"])).json()
     assert "publish" not in d["recorders"][0]["channels"][0]
@@ -94,7 +104,7 @@ def test_internal_sync_requires_service_token_and_reflects_revocation(client, ap
     path = media_path(uuid.UUID(cam["camera_id"]), key)
     assert run(internal_client.get("/internal/v1/media/sync")).status_code == 401
     assert run(internal_client.get("/internal/v1/media/sync", headers={"authorization": "Service wrong"})).status_code == 401
-    auth = {"authorization": f"Service {app_ctx['settings'].internal_service_token}"}
+    auth = MEDIA_AUTH(app_ctx)
     sync = run(internal_client.get("/internal/v1/media/sync", headers=auth)).json()
     assert path in {p["path"] for p in sync["publish"]}
     view = run(c.post(f"/api/v1/cameras/{cam['camera_id']}/viewer-sessions")).json()

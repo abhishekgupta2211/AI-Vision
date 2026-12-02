@@ -2,7 +2,8 @@
 
 Proven settings from spikes P0-3a/P0-3b (ADR 0004): RTSP over TCP only, Basic only (the only RTSP scheme an HTTP hook
 can check), WHEP on loopback with ICE on UDP 127.0.0.1:8189 only, every unused server off, authMethod http to the media
-agent, api/metrics excluded from the hook and bound to loopback, recording off (L1).
+agent, api/metrics excluded from the hook and bound to loopback, recording off (L1), and no publisher override (a
+publisher holding a valid ticket cannot evict the one already on the path).
 """
 from __future__ import annotations
 
@@ -38,7 +39,8 @@ def cloud_config(node: NodeConfig, log_file: Path) -> dict:
         "webrtcLocalUDPAddress": node.ice_udp_address, "webrtcLocalTCPAddress": "",
         "webrtcIPsFromInterfaces": False, "webrtcIPsFromInterfacesList": [], "webrtcIPsFromInterfacesExcludeList": [],
         "webrtcAdditionalHosts": [node.ice_udp_address.split(":")[0]], "webrtcICEServers2": [],
-        "pathDefaults": {"rtspTransport": "tcp", "record": False},
+        # overridePublisher off: a second publisher is refused instead of evicting the current one (MAO-3/ACI-04)
+        "pathDefaults": {"rtspTransport": "tcp", "record": False, "overridePublisher": False},
         "paths": {"all_others": {}},
     }
 

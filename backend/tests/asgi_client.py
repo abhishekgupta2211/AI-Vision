@@ -14,6 +14,7 @@ class Response:
     headers: dict[str, str]
     raw_headers: list[tuple[str, str]]
     body: bytes
+    consumed: int = 0  # request body bytes the app read before answering
 
     def json(self):
         return _json.loads(self.body) if self.body else None
@@ -32,26 +33,31 @@ class Client:
     cookies: dict[str, str] = field(default_factory=dict)
     default_headers: dict[str, str] = field(default_factory=lambda: {"x-aiv-request": "1"})
 
-    async def request(self, method: str, path: str, *, json=None, headers: dict | None = None, params: dict | None = None,
-                      cookies: bool = True) -> Response:
-        body = b"" if json is None else _json.dumps(json, default=str).encode()
+    async def request(self, method: str, path: str, *, json=None, content: bytes | None = None, chunks: list[bytes] | None = None,
+                      headers: dict | None = None, params: dict | None = None, cookies: bool = True) -> Response:
+        """The body is `json`, raw `content`, or `chunks` sent as separate http.request messages (a streamed body without
+        Content-Length). A header given as None is left out."""
+        if chunks is None:
+            chunks = [content if content is not None else b"" if json is None else _json.dumps(json, default=str).encode()]
         hdrs = {"host": self.host, **self.default_headers, **(headers or {})}
-        if json is not None:
-            hdrs["content-type"] = "application/json"
+        if json is not None or content is not None or len(chunks) > 1:
+            hdrs.setdefault("content-type", "application/json")
         if cookies and self.cookies:
             hdrs["cookie"] = "; ".join(f"{k}={v}" for k, v in self.cookies.items())
         raw = [(k.lower().encode(), str(v).encode()) for k, v in hdrs.items() if v is not None]
         scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method.upper(), "scheme": self.scheme,
                  "path": path, "raw_path": path.encode(), "query_string": urlencode(params or {}).encode(), "headers": raw,
                  "client": (self.client_ip, 50000), "server": ("app.localhost", 8443), "root_path": ""}
-        sent = False
-        status, out_headers, chunks = 500, [], []
+        pending = list(chunks)
+        consumed = 0
+        status, out_headers, out_chunks = 500, [], []
 
         async def receive():
-            nonlocal sent
-            if not sent:
-                sent = True
-                return {"type": "http.request", "body": body, "more_body": False}
+            nonlocal consumed
+            if pending:
+                part = pending.pop(0)
+                consumed += len(part)
+                return {"type": "http.request", "body": part, "more_body": bool(pending)}
             await asyncio.sleep(3600)
             return {"type": "http.disconnect"}
 
@@ -61,7 +67,7 @@ class Client:
                 status = message["status"]
                 out_headers = [(k.decode(), v.decode()) for k, v in message.get("headers", [])]
             elif message["type"] == "http.response.body":
-                chunks.append(message.get("body", b""))
+                out_chunks.append(message.get("body", b""))
 
         await self.app(scope, receive, send)
         for k, v in out_headers:
@@ -73,7 +79,7 @@ class Client:
                         self.cookies.pop(name, None)
                     else:
                         self.cookies[name] = morsel.value
-        return Response(status, {k.lower(): v for k, v in out_headers}, out_headers, b"".join(chunks))
+        return Response(status, {k.lower(): v for k, v in out_headers}, out_headers, b"".join(out_chunks), consumed)
 
     async def get(self, path, **kw):
         return await self.request("GET", path, **kw)

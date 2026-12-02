@@ -215,7 +215,7 @@ def stack(tmp_path_factory):
                "AIV_ENV": "dev", "AIV_MAIL_DIR": str(S["mail"]), "AIV_PUBLIC_APP_ORIGIN": "https://app.localhost:8443",
                "AIV_DB_API_DSN": devdb.dsn("app_api", name)}
         api = Proc("api", [PY, "-m", "uvicorn", "--factory", "aivision_backend.api.app:create_app", "--host", "127.0.0.1",
-                           "--port", str(API_PORT), "--no-access-log"], env)
+                           "--port", str(API_PORT), "--no-access-log", "--no-proxy-headers"], env)
         procs.append(api)
 
         def healthy():
@@ -328,7 +328,7 @@ def test_04_wrong_password_makes_exactly_one_credentialed_attempt():
 def test_05_agent_online_forwarding_and_revocation():
     b = S["browser"]
     dev, rec_cloud = S["device"], S["recorder"]
-    agent = Proc("agent", edge_cmd("run"), edge_env())
+    agent = Proc("agent", edge_cmd("run", "--pump", "logging"), edge_env())  # decisions only; the FFmpeg pump: tests/media
     S["procs"].append(agent)
     t0 = time.monotonic()
 
@@ -406,7 +406,7 @@ def test_06_pair_again_after_revocation_moves_the_recorder_to_the_new_device():
     S["device_secret_2"] = SecretVault(S["dd"] / "vault.json", S["dd"] / "install.key").get("device_secret")
     marks = {ev: len(agent_events(ev)) for ev in ("cloud.retry", "recorder.registered", "recorder.unregistered", "forwarder.start")}
     rec_id, cam101 = S["recorder"]["id"], S["cameras"]["101"]["id"]
-    agent = Proc("agent-2", edge_cmd("run"), edge_env())
+    agent = Proc("agent-2", edge_cmd("run", "--pump", "logging"), edge_env())
     S["procs"].append(agent)
     try:
         def moved():

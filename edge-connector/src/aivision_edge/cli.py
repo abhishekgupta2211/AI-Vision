@@ -79,7 +79,9 @@ def build_parser() -> argparse.ArgumentParser:
     ra.add_argument("--allow-basic", action="store_true", help="allow HTTP Basic (password sent unencrypted) if Digest is not offered")
     rsub.add_parser("list", help="list recorders")
 
-    sub.add_parser("run", help="run the agent loop")
+    rr = sub.add_parser("run", help="run the agent loop")
+    rr.add_argument("--pump", choices=["ffmpeg", "logging"], default="ffmpeg",
+                    help="media pump for forwarding cameras: ffmpeg (default) or logging (decisions only, no video)")
     s = sub.add_parser("status", help="show pairing and agent status")
     s.add_argument("--json", action="store_true")
     u = sub.add_parser("unpair", help="erase the device secret locally")
@@ -186,7 +188,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "run":
             from aivision_edge.agent import Agent
-            rc = Agent(dd, log).run()
+            forwarder = None
+            if args.pump == "ffmpeg":
+                from aivision_edge.pump import FfmpegForwarder
+                forwarder = FfmpegForwarder(log, dd.path / "pump")
+            rc = Agent(dd, log, forwarder=forwarder).run()
             if rc == EXIT_REVOKED:
                 print("This edge device has been revoked in the dashboard. The agent stopped and erased its device secret. "
                       "Pair again with a new code to reconnect.", file=sys.stderr, flush=True)

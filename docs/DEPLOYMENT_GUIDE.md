@@ -21,6 +21,8 @@ All heavy runs go through `scripts\aiv.ps1 heavy` (lock plus RAM guard: warn bel
 
 Pilot VM (P9) and production rollouts (P11a) follow [CLOUD_DEPLOYMENT_DESIGN.md](CLOUD_DEPLOYMENT_DESIGN.md). They need the owner items in [external-needs.md](external-needs.md): cloud account, region, DNS, VM with public IPv4, second network and the code-signing certificate.
 
+Requirements already enforced by code (2026-12-02): [deployment/client-address-and-keys.md](deployment/client-address-and-keys.md). It covers the front proxy that overwrites X-Forwarded-For (`infrastructure/caddy/Caddyfile.production.template`), `AIV_TRUSTED_PROXIES` or `AIV_DIRECT_CLIENTS`, which production start requires, and one key directory per component. It also lists the media agent's required `AIV_AI_READER_IPS`, the service-token generator (`scripts/py/gen_service_token.py`) and the edge replacement order (revoke the old edge first, then pair the replacement).
+
 ## Decisions referenced in this document
 
 Full text from the decision log, which is authoritative.

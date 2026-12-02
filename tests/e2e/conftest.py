@@ -184,11 +184,13 @@ def stack():
             "AIV_DB_API_DSN": devdb.dsn("app_api", db_name),
             "AIV_MAIL_DIR": str(MAIL_DIR),
             "AIV_PUBLIC_APP_ORIGIN": APP_ORIGIN,
+            # evidence (event snapshots) of this run stays with its logs, not in the shared .local/objects
+            "AIV_OBJECT_DIR": str(LOGS / "objects"),
             "PYTHONUNBUFFERED": "1",
         })
         api_proc = subprocess.Popen(
             [str(PY), "-m", "uvicorn", "--factory", "aivision_backend.api.app:create_app", "--host", "127.0.0.1",
-             "--port", str(API_PORT)],
+             "--port", str(API_PORT), "--no-proxy-headers"],
             cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=api_log, stderr=subprocess.STDOUT, env=env)
         # /api/v1/regions reads the database as app_api (GET /readyz is not used: app_api cannot read
         # platform.schema_migrations in this build, so it answers 500)
@@ -202,7 +204,8 @@ def stack():
              str(WEB_PORT)],
             cwd=str(WEB), stdin=subprocess.DEVNULL, stdout=web_log, stderr=subprocess.STDOUT, env=web_env)
         wait_http(f"http://127.0.0.1:{WEB_PORT}/login", 60, web_proc)
-        yield {"db": db_name, "applied": applied, "logs": LOGS, "mail": MAIL_DIR}
+        # "env" is the tenant API's environment, so companion processes (the internal API) run with the same settings
+        yield {"db": db_name, "applied": applied, "logs": LOGS, "mail": MAIL_DIR, "env": env}
     finally:
         stop_tree(web_proc)
         stop_tree(api_proc)
