@@ -1,0 +1,153 @@
+// Shapes of the tenant API (/api/v1) as the backend returns them. Timestamps are ISO 8601 strings in UTC.
+
+export type Uuid = string;
+
+export interface Region {
+  key: string;
+  name: string;
+  country: string;
+}
+
+export type RoleKey = "company_admin" | "site_manager" | "security_operator" | "viewer";
+
+export interface Session {
+  user: { id: Uuid; email: string; display_name: string };
+  tenant: { id: Uuid; name: string; ref: string; status: string };
+  membership: { id: Uuid; role: RoleKey | string; scope_mode: string; site_ids: Uuid[] | null };
+  permissions: string[];
+  reauth_at: string | null;
+}
+
+export interface Company {
+  company: { id: Uuid; name: string; created_at: string };
+  tenant: {
+    id: Uuid;
+    ref: string;
+    name: string;
+    country: string;
+    home_region: string;
+    status: string;
+    service_profile: string;
+  };
+}
+
+export interface Site {
+  id: Uuid;
+  company_id: Uuid;
+  name: string;
+  country: string;
+  timezone: string;
+  address: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SiteListItem extends Site {
+  edge_count: number;
+  camera_count: number;
+}
+
+export interface SiteInput {
+  name: string;
+  country: string;
+  timezone: string;
+  address?: string | null;
+}
+
+export interface PairingCode {
+  pairing_id: Uuid;
+  code: string;
+  expires_at: string;
+}
+
+export type PairingStatus = "pending" | "claimed";
+
+export interface Pairing {
+  id: Uuid;
+  site_id: Uuid;
+  status: PairingStatus;
+  device_name: string | null;
+  device_hostname: string | null;
+  device_version: string | null;
+  created_at: string;
+  expires_at: string;
+  claimed_at: string | null;
+  confirmed_at: string | null;
+  device_id: Uuid | null;
+  confirm_failures: number;
+}
+
+export type EdgeConnection = "online" | "offline" | "revoked";
+
+export interface Edge {
+  id: Uuid;
+  site_id: Uuid;
+  name: string;
+  status: "active" | "revoked";
+  connection: EdgeConnection;
+  hostname: string | null;
+  version: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+  revoked_at: string | null;
+  revoked_reason: string | null;
+}
+
+export interface Recorder {
+  id: Uuid;
+  site_id: Uuid;
+  edge_device_id: Uuid | null;
+  name: string;
+  device_uid: string;
+  adapter_key: string;
+  vendor: string | null;
+  model: string | null;
+  firmware: string | null;
+  host: string;
+  port: number;
+  status: string;
+  last_seen_at: string | null;
+  created_at: string;
+}
+
+export interface Camera {
+  id: Uuid;
+  site_id: Uuid;
+  recorder_id: Uuid;
+  channel_key: string;
+  name: string;
+  input_kind: string;
+  forwarding_enabled: boolean;
+  status: string;
+  codec: string | null;
+  width: number | null;
+  height: number | null;
+  fps: number | null;
+  profile: string;
+  last_seen_at: string | null;
+  created_at: string;
+}
+
+export interface CameraListItem extends Camera {
+  recorder_name: string;
+}
+
+export interface RecorderDetail extends Recorder {
+  channels: Camera[];
+}
+
+export interface CameraPatch {
+  name?: string;
+  forwarding_enabled?: boolean;
+}
+
+export interface ViewerSession {
+  viewer_session_id: Uuid;
+  whep_url: string;
+  token: string;
+  expires_at: string;
+}
+
+export interface Items<T> {
+  items: T[];
+}

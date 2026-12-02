@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Technobren brand: primary #ae3135, ink #3a3937; everything else is neutral. */
+@theme {
+  --color-brand-50: #fbf3f3;
+  --color-brand-100: #f6e1e2;
+  --color-brand-200: #ecc0c2;
+  --color-brand-500: #c2464a;
+  --color-brand-600: #ae3135;
+  --color-brand-700: #92272b;
+  --color-brand-800: #771f22;
+  --color-ink: #3a3937;
+  --color-line: #e3e1de;
+  --color-canvas: #f7f6f4;
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
+}
+
+@keyframes aiv-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Loading indicators wait 150 ms before they appear, so fast responses do not flash. */
+.aiv-delayed {
+  animation: aiv-fade-in 0.2s ease-out 150ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aiv-delayed {
+    animation: none;
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "aivision-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Technobren AI Vision customer web app. Dependencies are exactly the owner-approved Phase 0 set (scripts/locks/phase0-web).",
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/node": "24.19.4",
+    "@biomejs/biome": "2.6.9",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/postcss": "4.3.5"
+  },
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3100",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 3100",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "biome check app lib components"
+  }
+}

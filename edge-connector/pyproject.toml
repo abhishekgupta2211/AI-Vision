@@ -1,7 +1,7 @@
 [project]
 name = "aivision-edge"
-version = "0.0.0"
-description = "Phase 0 stub. Windows Edge Connector (built from P3)."
+version = "0.1.0"
+description = "Windows Edge Connector: pairing, DPAPI secret store, recorder adapters, canary-safe RTSP checks, agent loop (standard library only)."
 requires-python = ">=3.13,<3.14"
 dependencies = []
 
