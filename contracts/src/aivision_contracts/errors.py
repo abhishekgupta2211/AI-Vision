@@ -18,6 +18,8 @@ ERRORS: dict[str, ErrorSpec] = {
     "session_expired": ErrorSpec(401, "Your session has ended. Sign in again."),
     "reauth_required": ErrorSpec(403, "Confirm your password to continue."),
     "forbidden": ErrorSpec(403, "You do not have permission for this action."),
+    "cannot_change_self": ErrorSpec(403, "You cannot change your own membership."),
+    "last_admin": ErrorSpec(409, "This is the last company admin; assign another admin first."),
     "csrf_failed": ErrorSpec(403, "The request was rejected by the cross-site request check."),
     "not_found": ErrorSpec(404, "Not found."),
     "conflict": ErrorSpec(409, "The request conflicts with the current state."),

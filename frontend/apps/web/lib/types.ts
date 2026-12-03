@@ -152,6 +152,75 @@ export interface Items<T> {
   items: T[];
 }
 
+// ------------------------------------------------------------------------------------------------ team (users)
+
+/** How broadly a membership or invitation can see the tenant: every site, or a named set of sites. */
+export type ScopeMode = "all" | "sites";
+export type MemberStatus = "active" | "disabled";
+
+/** A person's membership in the signed-in tenant. `is_self` marks the viewer's own row (it has no actions). */
+export interface Member {
+  membership_id: Uuid;
+  user_id: Uuid;
+  email: string;
+  display_name: string;
+  role_key: RoleKey;
+  scope_mode: ScopeMode;
+  site_ids: Uuid[];
+  status: MemberStatus;
+  is_self: boolean;
+  last_seen_at: string | null;
+}
+
+export type InvitationStatus = "pending" | "accepted" | "revoked" | "expired";
+
+export interface Invitation {
+  id: Uuid;
+  email: string;
+  role_key: RoleKey;
+  scope_mode: ScopeMode;
+  site_ids: Uuid[];
+  status: InvitationStatus;
+  invited_by: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
+/** Fields a company admin may change on a membership. Omitted fields are left as they are. */
+export interface MemberPatch {
+  role_key?: RoleKey;
+  scope_mode?: ScopeMode;
+  site_ids?: Uuid[];
+  status?: MemberStatus;
+}
+
+export interface InvitationInput {
+  email: string;
+  role_key: RoleKey;
+  scope_mode: ScopeMode;
+  site_ids?: Uuid[];
+}
+
+/** What the public accept-invite page learns about a token before the person joins. */
+export interface InvitationLookup {
+  email: string;
+  company_name: string;
+  role_key: RoleKey;
+  /** True when the invitee has no account yet and must set a name and password to join. */
+  needs_account: boolean;
+}
+
+export interface AcceptInvitationInput {
+  token: string;
+  password?: string;
+  display_name?: string;
+}
+
+export interface AcceptInvitationResult {
+  tenant_id: Uuid;
+  membership_id: Uuid;
+}
+
 // ------------------------------------------------------------------------------------------------ AI and events
 
 export type AiModuleKey = "person_detection" | "restricted_zone_intrusion";

@@ -54,6 +54,8 @@ COMPLETE_IP = (3600, 30)
 LOGIN_IP = (300, 30)
 LOGIN_PAIR = (900, 10)
 LOGIN_EMAIL = (900, 50)
+INVITE_LOOKUP_IP = (3600, 60)      # accept-invite page token lookups per address
+INVITE_ACCEPT_IP = (3600, 30)      # invitation acceptances per address
 LOGIN_KNOWN_S = 30 * 86400         # an address that signed in to the account this recently is "known" for it
 REAUTH_SESSION = (900, 10)
 REGISTER_ALL_KEY, REGISTER_ALL = "register:all", (3600, 300)  # registration requests per hour, all addresses together
@@ -115,6 +117,21 @@ class LoginIn(BaseModel):
 
 class ReauthIn(BaseModel):
     password: str = Field(min_length=1, max_length=512)
+
+
+class InviteLookupIn(BaseModel):
+    token: str = Field(min_length=16, max_length=200)
+
+
+class InviteAcceptIn(BaseModel):
+    token: str = Field(min_length=16, max_length=200)
+    password: str | None = Field(default=None, max_length=512)
+    display_name: str | None = Field(default=None, max_length=120)
+
+    @field_validator("display_name")
+    @classmethod
+    def _display_name(cls, v: str | None) -> str | None:
+        return None if v is None else _plain_text(v, "your name")
 
 
 def _set_session_cookie(response: Response, token: str) -> None:
@@ -309,3 +326,47 @@ async def reauth(body: ReauthIn, request: Request, p: Principal = Depends(curren
         await audit.record(conn, tenant_id=p.tenant_id, actor_kind="user", actor_id=p.user_id, action="auth.reauth",
                            target_type="session", target_id=p.session_id, ip=client_ip(request))
     return {"reauth_at": at}
+
+
+@router.post("/auth/invitations/lookup")
+async def invitation_lookup(body: InviteLookupIn, request: Request):
+    """Public: the accept-invite page reads the invitation before sign-in. The answer is uniform (token_invalid /
+    already_used), so nothing about who was invited can be enumerated. needs_account tells the page whether to ask for a
+    password and name (no account yet for this email) or just a confirmation (an existing user joining another tenant)."""
+    await _count(request, (f"invite_lookup:ip:{_ip_key(request)}", INVITE_LOOKUP_IP))
+    async with request.app.state.db.tx() as conn:
+        row = await conn.fetchrow("SELECT * FROM authn.invitation_lookup($1)", security.token_hash(body.token))
+    return {"email": row["r_email"], "company_name": row["r_company_name"], "role_key": row["r_role_key"],
+            "needs_account": row["r_needs_account"]}
+
+
+@router.post("/auth/invitations/accept", status_code=201)
+async def invitation_accept(body: InviteAcceptIn, request: Request, response: Response):
+    """Public: consume a pending invitation. A brand-new email needs a password (validated like registration, email not
+    allowed in it) and a display name and gets an account; an existing user is reused. Either way a membership and a
+    session are created and the browser is signed in. Replaying an accepted link is 409 already_used."""
+    await _count(request, (f"invite_accept:ip:{_ip_key(request)}", INVITE_ACCEPT_IP))
+    link = security.token_hash(body.token)
+    async with request.app.state.db.tx() as conn:
+        # the link is checked before any scrypt work; its email feeds the password rule (ACI-06/ACI-12)
+        info = await conn.fetchrow("SELECT * FROM authn.invitation_lookup($1)", link)
+    password_hash = display_name = None
+    if info["r_needs_account"]:
+        if not body.password or not body.display_name:
+            field = "password" if not body.password else "display_name"
+            raise ApiError("validation_failed", extra={"errors": [{"field": field, "message": "This field is required."}]})
+        problem = security.password_problem(body.password, info["r_email"])
+        if problem:
+            raise ApiError("validation_failed", extra={"errors": [{"field": "password", "message": problem}]})
+        password_hash = await _password_work(security.hash_password_async(body.password))
+        display_name = body.display_name.strip()
+    session_token = security.new_token()
+    async with request.app.state.db.tx() as conn:
+        row = await conn.fetchrow("SELECT * FROM authn.invitation_accept($1, $2, $3, $4, $5, $6, $7, $8)", link,
+                                  password_hash, display_name, security.token_hash(session_token), timings.SESSION_IDLE_S,
+                                  timings.SESSION_ABSOLUTE_S, audit.ip_or_none(client_ip(request)), request.headers.get("user-agent", ""))
+        await set_tenant(conn, row["r_tenant_id"])
+        await audit.record(conn, tenant_id=row["r_tenant_id"], actor_kind="user", actor_id=row["r_user_id"],
+                           action="user.joined", target_type="membership", target_id=row["r_membership_id"], ip=client_ip(request))
+    _set_session_cookie(response, session_token)
+    return {"tenant_id": row["r_tenant_id"], "membership_id": row["r_membership_id"]}

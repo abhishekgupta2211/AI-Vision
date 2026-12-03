@@ -79,6 +79,16 @@ export function EventsIcon(p: IconProps) {
   );
 }
 
+export function UsersIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20" />
+      <circle cx="9" cy="7" r="3.2" />
+      <path d="M16.5 4.2a3.2 3.2 0 0 1 0 6.1M22 20v-1.5a4 4 0 0 0-3-3.87" />
+    </Svg>
+  );
+}
+
 export function BellIcon(p: IconProps) {
   return (
     <Svg {...p}>
@@ -124,5 +134,7 @@ export function NavGlyph({ icon, className }: { icon: NavIcon; className?: strin
       return <CamerasIcon className={className} />;
     case "events":
       return <EventsIcon className={className} />;
+    case "users":
+      return <UsersIcon className={className} />;
   }
 }

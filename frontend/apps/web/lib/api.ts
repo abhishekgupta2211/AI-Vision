@@ -4,6 +4,8 @@
 
 import { noteServerDate } from "./clock";
 import type {
+  AcceptInvitationInput,
+  AcceptInvitationResult,
   AiConfig,
   AiConfigInput,
   AiEvent,
@@ -14,7 +16,12 @@ import type {
   Edge,
   EventStatus,
   EventTransition,
+  Invitation,
+  InvitationInput,
+  InvitationLookup,
   Items,
+  Member,
+  MemberPatch,
   NotificationList,
   Pairing,
   PairingCode,
@@ -337,6 +344,20 @@ export const api = {
   reauth: (password: string) =>
     apiRequest<{ reauth_at: string }>("/auth/reauth", { method: "POST", body: { password }, authRedirect: true }),
 
+  lookupInvitation: (token: string, signal?: AbortSignal) =>
+    apiRequest<InvitationLookup>("/auth/invitations/lookup", {
+      method: "POST",
+      body: { token },
+      authRedirect: false,
+      signal,
+    }),
+  acceptInvitation: (input: AcceptInvitationInput) =>
+    apiRequest<AcceptInvitationResult>("/auth/invitations/accept", {
+      method: "POST",
+      body: input,
+      authRedirect: false,
+    }),
+
   company: (signal?: AbortSignal) => apiRequest<Company>("/company", { signal }),
 
   listSites: (signal?: AbortSignal) => apiRequest<Items<SiteListItem>>("/sites", { signal }),
@@ -407,4 +428,17 @@ export const api = {
     apiRequest<NotificationList>(`/notifications${query({ limit })}`, { signal }),
   markNotificationsRead: (target: { ids: string[] } | { all: true }) =>
     apiRequest<{ marked: number }>("/notifications/read", { method: "POST", body: target }),
+
+  listUsers: (signal?: AbortSignal) => apiRequest<Items<Member>>("/users", { signal }),
+  getUser: (membershipId: string, signal?: AbortSignal) => apiRequest<Member>(`/users/${id(membershipId)}`, { signal }),
+  updateUser: (membershipId: string, patch: MemberPatch) =>
+    apiRequest<Member>(`/users/${id(membershipId)}`, { method: "PATCH", body: patch }),
+  removeUser: (membershipId: string) => apiRequest<void>(`/users/${id(membershipId)}`, { method: "DELETE" }),
+
+  listInvitations: (signal?: AbortSignal) => apiRequest<Items<Invitation>>("/invitations", { signal }),
+  createInvitation: (input: InvitationInput) => apiRequest<Invitation>("/invitations", { method: "POST", body: input }),
+  revokeInvitation: (invitationId: string) =>
+    apiRequest<void>(`/invitations/${id(invitationId)}`, { method: "DELETE" }),
+  resendInvitation: (invitationId: string) =>
+    apiRequest<Invitation>(`/invitations/${id(invitationId)}/resend`, { method: "POST" }),
 };

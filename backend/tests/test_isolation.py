@@ -63,10 +63,12 @@ def two_tenants(app_ctx):
     assert run(a.patch(f"/api/v1/cameras/{objs['camera_id']}", json={"forwarding_enabled": True})).status_code == 200
     viewer = run(a.post(f"/api/v1/cameras/{objs['camera_id']}/viewer-sessions")).json()
     event_id = _seed_event(app_ctx, sa, site_a["id"], objs["camera_id"])
+    invitation_id = run(a.post("/api/v1/invitations", json={"email": "iso-invite@example.com", "role_key": "viewer", "scope_mode": "all"})).json()["invitation_id"]
     return {"a": a, "b": b, "sa": sa, "sb": sb, "make": make,
             "ids": {"site_id": site_a["id"], "edge_id": objs["edge_id"], "recorder_id": objs["recorder_id"],
                     "camera_id": objs["camera_id"], "pairing_id": pending["pairing_id"],
-                    "viewer_session_id": viewer["viewer_session_id"], "event_id": event_id}, "token": objs["token"]}
+                    "viewer_session_id": viewer["viewer_session_id"], "event_id": event_id,
+                    "membership_id": sa["membership"]["id"], "invitation_id": invitation_id}, "token": objs["token"]}
 
 
 def _api_routes(app):
