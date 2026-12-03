@@ -76,6 +76,8 @@ def env() -> dict:
     e = dict(os.environ)
     e.update({"PYTHONPATH": os.pathsep.join(str(p) for p in SRC), "AIV_ENV": "dev", "AIV_PUBLIC_APP_ORIGIN": "http://localhost:3100",
               "AIV_INTERNAL_URL": "http://127.0.0.1:8001", "AIV_MEDIAMTX_API": "http://127.0.0.1:9997",
+              # the Super Admin console is served from the same web origin at /admin, so its CSRF origin is the web origin too
+              "AIV_ADMIN_ORIGIN": "http://localhost:3100", "AIV_ADMIN_API_ORIGIN": "http://127.0.0.1:8010",
               "AIV_API_ORIGIN": "http://127.0.0.1:8000", "AIV_MEDIA_ORIGIN": "http://127.0.0.1:8889", "NEXT_TELEMETRY_DISABLED": "1"})
     return e
 
