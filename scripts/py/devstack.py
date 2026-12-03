@@ -5,8 +5,8 @@
   python scripts/py/devstack.py status                              health of every component
   python scripts/py/devstack.py down                                stop everything this script started
 
-Ports (all 127.0.0.1): PostgreSQL 15432, API 8000, internal API 8001, media agent 8020, MediaMTX RTSP 8554 / WHEP 8889 /
-ICE UDP 8189 / API 9997, web 3100 (open http://localhost:3100). Logs and PIDs live in .local/stack. Nothing is exposed
+Ports (all 127.0.0.1): PostgreSQL 15432, API 8000, internal API 8001, Super Admin API 8010, media agent 8020, MediaMTX
+RTSP 8554 / WHEP 8889 / ICE UDP 8189 / API 9997, web 3100 (open http://localhost:3100). Logs and PIDs live in .local/stack. Nothing is exposed
 beyond loopback, no system setting is changed, and the RAM guard refuses to start below 300 MB available.
 
 Process safety (MAO-6): every started component is recorded with its pid, create time, executable and command line.
@@ -46,9 +46,12 @@ SRC = [ROOT / p for p in ("contracts/src", "backend/src", "media/agent/src", "ai
 for p in SRC:
     sys.path.insert(0, str(p))
 
+ADMIN_PORT = int(os.environ.get("AIV_PLATFORM_PORT", "8010"))
+
 CHECKS = {
     "api": "http://127.0.0.1:8000/readyz",
     "internal": "http://127.0.0.1:8001/healthz",
+    "admin": f"http://127.0.0.1:{ADMIN_PORT}/healthz",
     "media-agent": "http://127.0.0.1:8020/healthz",
     "mediamtx": "http://127.0.0.1:9997/v3/paths/list",
     "web": "http://127.0.0.1:3100/login",
@@ -56,6 +59,7 @@ CHECKS = {
 PORTS: dict[str, tuple[tuple[str, str, int], ...]] = {
     "api": (("tcp", "127.0.0.1", 8000),),
     "internal": (("tcp", "127.0.0.1", 8001),),
+    "admin": (("tcp", "127.0.0.1", ADMIN_PORT),),
     "media-agent": (("tcp", "127.0.0.1", 8020),),
     "mediamtx": (("tcp", "127.0.0.1", 8554), ("tcp", "127.0.0.1", 8889), ("tcp", "127.0.0.1", 9997), ("udp", "127.0.0.1", 8189)),
     "web": (("tcp", "127.0.0.1", 3100),),
@@ -251,6 +255,7 @@ def plan(a) -> tuple[list[tuple[str, list, Path | None]], list[str]]:
     items: list[tuple[str, list, Path | None]] = [
         ("api", UVICORN + ["--port", "8000", "aivision_backend.api.app:create_app"], None),
         ("internal", UVICORN + ["--port", "8001", "aivision_backend.internal.app:create_app"], None),
+        ("admin", UVICORN + ["--port", str(ADMIN_PORT), "aivision_backend.admin.app:create_app"], None),
         ("media-agent", UVICORN + ["--port", "8020", "aivision_media_agent.app:create_app"], None),
         ("mediamtx", [MEDIAMTX, STACK / "cloud-mediamtx.yml"], STACK),
     ]
@@ -323,6 +328,9 @@ def _up(a) -> int:
 
     devdb.init()
     print("database: migrations applied", asyncio.run(migrate(devdb.dsn("app_migrator"))) or "(up to date)")
+    # Create the dev Super Admin once (idempotent; prints only the email, writes creds to .local/secrets/admin.json).
+    gen = subprocess.run([str(PY), str(ROOT / "scripts" / "py" / "gen_admin.py")], env=env(), capture_output=True, text=True)
+    print("admin:", (gen.stdout or gen.stderr).strip() or f"gen_admin exited {gen.returncode}")
     from aivision_media_agent.mediamtx import NodeConfig, cloud_config, write_config
 
     write_config(STACK / "cloud-mediamtx.yml", cloud_config(NodeConfig(allow_origins=("http://localhost:3100", "http://127.0.0.1:8889")),

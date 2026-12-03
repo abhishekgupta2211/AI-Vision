@@ -81,9 +81,15 @@ def test_secret_columns_not_readable(app_ctx):
 
 @pytest.mark.parametrize("role", ["app_platform", "app_eraser", "app_backup"])
 def test_other_roles_cannot_call_definer_functions(admin_conn, role):
-    rows = run(admin_conn.fetch("""SELECT p.oid::regprocedure::text AS f FROM pg_proc p
+    """app_platform may execute ONLY the platform_adm super-admin definers (0015), its sole reach into data; app_eraser
+    and app_backup may execute no SECURITY DEFINER function at all."""
+    rows = run(admin_conn.fetch("""SELECT p.oid::regprocedure::text AS f, n.nspname AS schema
+                                   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                                    WHERE p.prosecdef AND has_function_privilege($1, p.oid, 'EXECUTE')""", role))
-    assert [r["f"] for r in rows] == []
+    allowed = {"platform_adm"} if role == "app_platform" else set()
+    assert [r["f"] for r in rows if r["schema"] not in allowed] == []
+    if role == "app_platform":
+        assert rows, "app_platform must be able to call the platform_adm super-admin definer functions"
 
 
 def test_app_api_cannot_delete(app_ctx):

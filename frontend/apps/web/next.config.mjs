@@ -16,6 +16,10 @@ function origin(name, fallback) {
 }
 
 const apiOrigin = origin("AIV_API_ORIGIN", "http://127.0.0.1:8000");
+// The Super Admin (platform) API is a SEPARATE service: /admin-api/* is proxied to it so the __Host-aiv_adm cookie and
+// the X-AIV-Admin CSRF header stay same-origin, exactly as /api/* is for the tenant API. It never shares the tenant API
+// origin, cookie or session table.
+const adminApiOrigin = origin("AIV_ADMIN_API_ORIGIN", "http://127.0.0.1:8010");
 const cpus = process.env.AIV_NEXT_CPUS ? Number(process.env.AIV_NEXT_CPUS) : undefined;
 
 const securityHeaders = [
@@ -35,7 +39,10 @@ const config = {
   images: { unoptimized: true },
   experimental: cpus ? { cpus } : {},
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${apiOrigin}/api/:path*` },
+      { source: "/admin-api/:path*", destination: `${adminApiOrigin}/admin/v1/:path*` },
+    ];
   },
   async redirects() {
     return [{ source: "/", destination: "/dashboard", permanent: false }];
@@ -45,7 +52,7 @@ const config = {
     // anything else under /media (the WHEP route handlers set the same headers themselves) at least nosniff and no
     // framing.
     return [
-      { source: "/((?!api/|media/).*)", headers: securityHeaders },
+      { source: "/((?!api/|admin-api/|media/).*)", headers: securityHeaders },
       {
         source: "/media/:rest*",
         headers: [
