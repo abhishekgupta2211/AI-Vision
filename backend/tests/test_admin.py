@@ -15,7 +15,7 @@ from aivision_backend.core import security, totp
 from aivision_backend.db import devdb
 from conftest import run
 
-PASSWORD = "correct horse battery staple 42"  # test-only; passes the policy
+PASSPHRASE = "correct horse battery staple 42"  # test-only; passes the policy
 
 # Canary strings that the column allowlist must keep hidden.
 CAM_NAME = "SECRET-CAM-GATE-7"
@@ -105,7 +105,7 @@ def _enrolled_admin(admin_env, app_ctx, email: str | None = None) -> tuple[objec
     email = email or f"admin-{secrets.token_hex(4)}@ops.example"
     token = _bootstrap_admin(app_ctx, email)
     c = admin_client(admin_env)
-    r = run(c.post("/admin/v1/auth/activate", json={"token": token, "password": PASSWORD, "display_name": "Operator"}))
+    r = run(c.post("/admin/v1/auth/activate", json={"token": token, "password": PASSPHRASE, "display_name": "Operator"}))
     assert r.status_code == 201, r.text
     assert r.json()["stage"] == "enroll"
     enroll = run(c.post("/admin/v1/auth/totp/enroll")).json()
@@ -126,11 +126,11 @@ def test_activate_enroll_confirm_then_login_with_totp(admin_env, app_ctx):
 
     # a brand-new client: password alone is not enough, password + a correct TOTP code is.
     fresh = admin_client(admin_env)
-    r = run(fresh.post("/admin/v1/auth/login", json={"email": c.email, "password": PASSWORD}))
+    r = run(fresh.post("/admin/v1/auth/login", json={"email": c.email, "password": PASSPHRASE}))
     assert r.status_code == 401, r.text  # enrolled, but no code
-    r = run(fresh.post("/admin/v1/auth/login", json={"email": c.email, "password": PASSWORD, "totp_code": "000000"}))
+    r = run(fresh.post("/admin/v1/auth/login", json={"email": c.email, "password": PASSPHRASE, "totp_code": "000000"}))
     assert r.status_code == 401  # wrong code
-    r = run(fresh.post("/admin/v1/auth/login", json={"email": c.email, "password": PASSWORD, "totp_code": totp.totp(secret)}))
+    r = run(fresh.post("/admin/v1/auth/login", json={"email": c.email, "password": PASSPHRASE, "totp_code": totp.totp(secret)}))
     assert r.status_code == 200 and r.json()["stage"] == "full", r.text
     assert run(fresh.get("/admin/v1/auth/session")).json()["stage"] == "full"
 
@@ -147,7 +147,7 @@ def test_session_required_and_reauth(admin_env, app_ctx):
     assert run(anon.get("/admin/v1/auth/session")).status_code == 401
     assert run(anon.get("/admin/v1/overview")).status_code == 401
     c, _ = _enrolled_admin(admin_env, app_ctx)
-    r = run(c.post("/admin/v1/auth/reauth", json={"password": PASSWORD}))
+    r = run(c.post("/admin/v1/auth/reauth", json={"password": PASSPHRASE}))
     assert r.status_code == 200 and r.json()["reauth_at"], r.text
 
 
